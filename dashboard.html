@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Velora Intelligence secure business workspace dashboard.">
+<title>Command Centre | Velora Intelligence</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52;--danger:#ff9d9d}
+*{box-sizing:border-box}body{margin:0;padding:20px 14px 48px;font:15px/1.5 system-ui,Arial,sans-serif;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink)}
+main{width:min(1100px,100%);margin:auto}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.brand{font-weight:850;letter-spacing:.06em;color:var(--accent)}h1{margin:10px 0 4px;font-size:clamp(2rem,5vw,3rem)}h2{font-size:1.2rem;margin:0 0 12px}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px}.stat{font-size:1.8rem;font-weight:800;color:var(--accent)}label{display:block;margin:10px 0 5px;font-weight:650}input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#07111f;color:var(--ink);font:inherit}textarea{min-height:76px;resize:vertical}button,.btn{display:inline-block;padding:10px 14px;border:0;border-radius:8px;background:var(--accent);color:#062018;font:inherit;font-weight:750;cursor:pointer;text-decoration:none;margin:10px 7px 0 0}button.secondary,.btn.secondary{background:transparent;border:1px solid var(--line);color:var(--ink)}button:disabled{opacity:.55;cursor:wait}.status{padding:11px;background:#07111f;border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;margin-top:12px}.error{color:var(--danger)}.item{border-top:1px solid var(--line);padding:12px 0}.item:first-child{border-top:0}.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:2px 9px;color:var(--accent);font-size:.82rem}.hidden{display:none}.small{font-size:.88rem}a{color:var(--accent)}
+</style>
+</head>
+<body><main>
+<div class="top"><div class="brand">VELORA INTELLIGENCE</div><div><a class="btn secondary" href="./index.html">Public website</a><button id="signout" class="secondary">Sign out</button></div></div>
+<h1>Command Centre</h1><p class="muted">Manage your organisation's clients, projects, tasks and payment records in one secure workspace.</p>
+<div id="status" class="status">Connecting to your workspace…</div>
+<section id="app" class="hidden">
+<div class="panel"><div class="top"><div><div class="muted small">ACTIVE WORKSPACE</div><h2 id="org-name">Loading…</h2></div><span class="pill" id="role">Member</span></div><div class="grid"><div><div class="muted small">CLIENTS</div><div class="stat" id="client-count">0</div></div><div><div class="muted small">PROJECTS</div><div class="stat" id="project-count">0</div></div><div><div class="muted small">OPEN TASKS</div><div class="stat" id="task-count">0</div></div><div><div class="muted small">PAYMENT RECORDS</div><div class="stat" id="payment-count">0</div></div></div></div>
+<div class="grid">
+<section class="panel"><h2>Add a client</h2><form id="client-form"><label>Client / company name</label><input name="name" required maxlength="200"><label>Email (optional)</label><input name="email" type="email"><label>Country (optional)</label><input name="country"><label>Notes (optional)</label><textarea name="notes"></textarea><button>Add client</button></form></section>
+<section class="panel"><h2>Create a project</h2><form id="project-form"><label>Project title</label><input name="title" required maxlength="200"><label>Client (optional)</label><select name="client_id" id="project-client"><option value="">No client selected</option></select><label>Description</label><textarea name="description"></textarea><label>Currency</label><select name="currency_code"><option>NGN</option><option>USD</option><option>EUR</option><option>GBP</option><option>GHS</option><option>KES</option><option>ZAR</option></select><label>Agreed amount</label><input name="contract_amount" type="number" min="0" step="0.01" value="0"><label>Due date</label><input name="due_date" type="date"><button>Create project</button></form></section>
+<section class="panel"><h2>Add a task</h2><form id="task-form"><label>Project</label><select name="project_id" id="task-project" required><option value="">Choose a project</option></select><label>Task title</label><input name="title" required maxlength="200"><label>Details</label><textarea name="details"></textarea><label>Due date</label><input name="due_date" type="date"><button>Add task</button></form></section>
+<section class="panel"><h2>Record a payment status</h2><p class="muted small">This is an internal record only. It does not collect, transfer or verify money.</p><form id="payment-form"><label>Project</label><select name="project_id" id="payment-project" required><option value="">Choose a project</option></select><label>Amount</label><input name="amount" type="number" min="0.01" step="0.01" required><label>Currency</label><select name="currency_code"><option>NGN</option><option>USD</option><option>EUR</option><option>GBP</option><option>GHS</option><option>KES</option><option>ZAR</option></select><label>Status</label><select name="status"><option value="expected">Expected</option><option value="received">Received</option><option value="refunded">Refunded</option><option value="cancelled">Cancelled</option></select><label>Reference / note</label><input name="reference_note"><button>Save payment record</button></form></section>
+</div>
+<div class="grid"><section class="panel"><h2>Clients</h2><div id="clients-list" class="muted">No clients yet.</div></section><section class="panel"><h2>Projects</h2><div id="projects-list" class="muted">No projects yet.</div></section><section class="panel"><h2>Tasks</h2><div id="tasks-list" class="muted">No tasks yet.</div></section><section class="panel"><h2>Payment records</h2><div id="payments-list" class="muted">No payment records yet.</div></section></div>
+</section>
+<p class="small muted">Early workspace release. Access is controlled by Supabase authentication and row-level security. Keep your account password private. Payment entries are bookkeeping records, not payment processing. AI agents, live opportunity feeds and automated transactions are not enabled here.</p>
+</main>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const supabase=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
+const statusNode=document.getElementById('status');
+const app=document.getElementById('app');
+let orgId=null, clients=[], projects=[], tasks=[], payments=[];
+function message(s,isError){statusNode.textContent=s;statusNode.classList.toggle('error',!!isError);}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function formObject(form){return Object.fromEntries(new FormData(form).entries());}
+function money(v,c){return esc(c||'NGN')+' '+Number(v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+function render(){
+ document.getElementById('client-count').textContent=clients.length;
+ document.getElementById('project-count').textContent=projects.length;
+ document.getElementById('task-count').textContent=tasks.filter(x=>x.status!=='done').length;
+ document.getElementById('payment-count').textContent=payments.length;
+ document.getElementById('clients-list').innerHTML=clients.length?clients.map(x=>'<div class="item"><strong>'+esc(x.name)+'</strong><div class="muted small">'+esc(x.email||'No email')+' · '+esc(x.country||'Country not set')+'</div><div class="small">'+esc(x.notes||'')+'</div></div>').join(''):'No clients yet.';
+ document.getElementById('projects-list').innerHTML=projects.length?projects.map(x=>'<div class="item"><strong>'+esc(x.title)+'</strong> <span class="pill">'+esc(x.status)+'</span><div class="muted small">'+money(x.contract_amount,x.currency_code)+' · Due '+esc(x.due_date||'not set')+'</div><div class="small">'+esc(x.description||'')+'</div></div>').join(''):'No projects yet.';
+ document.getElementById('tasks-list').innerHTML=tasks.length?tasks.map(x=>'<div class="item"><strong>'+esc(x.title)+'</strong> <span class="pill">'+esc(x.status)+'</span><div class="muted small">'+esc((projects.find(p=>p.id===x.project_id)||{}).title||'Project')+' · Due '+esc(x.due_date||'not set')+'</div></div>').join(''):'No tasks yet.';
+ document.getElementById('payments-list').innerHTML=payments.length?payments.map(x=>'<div class="item"><strong>'+money(x.amount,x.currency_code)+'</strong> <span class="pill">'+esc(x.status)+'</span><div class="muted small">'+esc((projects.find(p=>p.id===x.project_id)||{}).title||'Project')+' · '+esc(x.reference_note||'No reference')+'</div></div>').join(''):'No payment records yet.';
+ const opts='<option value="">Choose a project</option>'+projects.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('');
+ document.getElementById('task-project').innerHTML=opts;
+ document.getElementById('payment-project').innerHTML=opts;
+ document.getElementById('project-client').innerHTML='<option value="">No client selected</option>'+clients.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
+}
+async function loadData(){
+ const results=await Promise.all([
+  supabase.from('clients').select('*').eq('organization_id',orgId).order('created_at',{ascending:false}),
+  supabase.from('projects').select('*').eq('organization_id',orgId).order('created_at',{ascending:false}),
+  supabase.from('project_tasks').select('*').eq('organization_id',orgId).order('created_at',{ascending:false}),
+  supabase.from('project_payment_records').select('*').eq('organization_id',orgId).order('created_at',{ascending:false})
+ ]);
+ const names=['clients','projects','tasks','payment records'];
+ for(let i=0;i<results.length;i++){if(results[i].error)throw new Error('Could not load '+names[i]+': '+results[i].error.message);}
+ clients=results[0].data||[];projects=results[1].data||[];tasks=results[2].data||[];payments=results[3].data||[];render();
+}
+async function runForm(id,table,makePayload,success){
+ const form=document.getElementById(id);form.addEventListener('submit',async function(e){e.preventDefault();const btn=form.querySelector('button');btn.disabled=true;try{const payload=makePayload(formObject(form));const {error}=await supabase.from(table).insert(payload);if(error)throw error;form.reset();message(success,false);await loadData();}catch(err){message(err.message||'Could not save record.',true);}finally{btn.disabled=false;}});
+}
+async function start(){
+ try{
+  const {data:{session},error:sessionError}=await supabase.auth.getSession();if(sessionError)throw sessionError;
+  if(!session){message('You are not signed in. Please sign in first.',true);return;}
+  const {data:members,error:memberError}=await supabase.from('organization_members').select('organization_id,role').eq('user_id',session.user.id);
+  if(memberError)throw memberError;if(!members||!members.length){message('No workspace membership was found for this account.',true);return;}
+  orgId=members[0].organization_id;document.getElementById('role').textContent=members[0].role;
+  const {data:org,error:orgError}=await supabase.from('organizations').select('id,name').eq('id',orgId).single();if(orgError)throw orgError;
+  document.getElementById('org-name').textContent=org.name;app.classList.remove('hidden');
+  await loadData();
+  await runForm('client-form','clients',x=>({organization_id:orgId,name:x.name.trim(),email:x.email||null,country:x.country||null,notes:x.notes||null}),'Client saved.');
+  await runForm('project-form','projects',x=>({organization_id:orgId,title:x.title.trim(),client_id:x.client_id||null,description:x.description||null,currency_code:x.currency_code,contract_amount:Number(x.contract_amount||0),due_date:x.due_date||null}),'Project saved.');
+  await runForm('task-form','project_tasks',x=>({organization_id:orgId,project_id:x.project_id,title:x.title.trim(),details:x.details||null,due_date:x.due_date||null}),'Task saved.');
+  await runForm('payment-form','project_payment_records',x=>({organization_id:orgId,project_id:x.project_id,amount:Number(x.amount),currency_code:x.currency_code,status:x.status,reference_note:x.reference_note||null,received_at:x.status==='received'?new Date().toISOString():null}),'Payment status record saved.');
+  message('Connected. Your workspace data is loaded from Supabase.',false);
+ }catch(err){message(err.message||'Workspace could not be loaded.',true);}
+}
+document.getElementById('signout').addEventListener('click',async()=>{const {error}=await supabase.auth.signOut();if(error)message(error.message,true);else location.href='./auth.html';});
+start();
+</script>
+</body></html>
