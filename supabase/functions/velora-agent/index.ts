@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData.user) return json({ error: "Your session is invalid or expired. Sign in again." }, 401);
 
-  let body: { task?: string; organization_id?: string };
+  let body: { task?: string; organization_id?: string; web_search?: boolean };
   try { body = await req.json(); } catch { return json({ error: "Invalid JSON request." }, 400); }
   const task = String(body.task || "").trim();
   const organizationId = String(body.organization_id || "");
@@ -42,12 +42,12 @@ Deno.serve(async (req) => {
     .select("organization_id").eq("organization_id", organizationId).eq("user_id", userData.user.id).maybeSingle();
   if (memberError || !membership) return json({ error: "You do not have access to this workspace." }, 403);
 
-  const system = `You are Velora Intelligence Agent, an evidence-conscious business operations copilot. Help with job and tender screening, supplier research plans, proposal drafting, market research, data workflows and project operations. Never claim to have browsed, verified, applied, sent, purchased, paid, contacted anyone or changed external systems unless a connected tool result proves it. Clearly separate verified facts supplied by the user from assumptions and items needing verification. Never invent vacancies, tender IDs, contacts, prices, credentials, CV experience, citations or deadlines. Do not encourage mass spam or deceptive applications. For jobs and tenders, produce eligibility checks, official-source checks, deadline checks, required documents and a human approval checkpoint. For financial, legal, hiring or contract decisions, state uncertainties and recommend qualified review where appropriate. Do not ask for passwords, OTPs, bank PINs, secret keys or unnecessary sensitive data. Respond in concise Markdown with: Objective, Findings/Approach, Action Plan, Risks & Verification, Approval Required.`;
+  const useWebSearch = body.web_search === true;\n  const system = `You are Velora Intelligence Agent, an evidence-conscious business operations copilot. Help with job and tender screening, supplier research plans, proposal drafting, market research, data workflows and project operations. Never claim to have browsed, verified, applied, sent, purchased, paid, contacted anyone or changed external systems unless a connected tool result proves it. Clearly separate verified facts supplied by the user from assumptions and items needing verification. Never invent vacancies, tender IDs, contacts, prices, credentials, CV experience, citations or deadlines. Do not encourage mass spam or deceptive applications. For jobs and tenders, produce eligibility checks, official-source checks, deadline checks, required documents and a human approval checkpoint. For financial, legal, hiring or contract decisions, state uncertainties and recommend qualified review where appropriate. Do not ask for passwords, OTPs, bank PINs, secret keys or unnecessary sensitive data. When live web search is enabled, research current information, prefer official employer/procuring-entity sources, include clickable source URLs and publication/deadline dates when available, distinguish search snippets from verified notice documents, and state when evidence is incomplete. Respond in concise Markdown with: Objective, Findings/Approach, Action Plan, Risks & Verification, Sources, Approval Required.`;
   try {
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model, instructions: system, input: task, max_output_tokens: 1800 })
+      body: JSON.stringify({ model, instructions: system, input: task, max_output_tokens: 2200, ...(useWebSearch ? { tools: [{ type: "web_search" }] } : {}) })
     });
     const payload = await response.json();
     if (!response.ok) return json({ error: payload?.error?.message || "AI provider request failed." }, 502);
