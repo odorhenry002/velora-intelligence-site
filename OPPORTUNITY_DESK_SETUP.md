@@ -16,7 +16,7 @@ The Cloud Opportunity Desk stores opportunity records in the existing Velora Sup
 3. Add a real opportunity and its official source URL. Confirm the record appears in the pipeline.
 
 ## Important
-- This tracker is not a live vacancy feed and does not submit applications.
+- The Cloud Opportunity Desk is connected to Supabase and currently searches public listings from Remote OK, Jobicy and Arbeitnow. It does not submit applications. See `sources.html` for official procurement and employer source links; those portals are not all automatically ingested.
 - Check employer legitimacy, eligibility, deadline and application requirements yourself.
 - Never pay an application or recruitment fee without independently verifying the organisation.
 - Applications, tenders, contracts and payments require your approval.
