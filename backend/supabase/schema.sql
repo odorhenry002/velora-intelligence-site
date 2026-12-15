@@ -143,10 +143,32 @@ create policy "profile_select_self" on public.profiles for select to authenticat
 drop policy if exists "profile_update_self" on public.profiles;
 create policy "profile_update_self" on public.profiles for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
--- Organisation: owner and members may read; only owner creates/deletes/updates.
+-- SECURITY DEFINER membership helper avoids recursive RLS policy evaluation.
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to authenticated;
+
+create or replace function private.is_org_member(p_org_id uuid, p_roles text[] default null)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.organization_members m
+    where m.organization_id = p_org_id
+      and m.user_id = (select auth.uid())
+      and (p_roles is null or m.role = any(p_roles))
+  );
+$$;
+revoke all on function private.is_org_member(uuid, text[]) from public;
+grant execute on function private.is_org_member(uuid, text[]) to authenticated;
+
+-- Organisation: owner and members may read; only owner changes organisation details.
 drop policy if exists "org_select_member" on public.organizations;
 create policy "org_select_member" on public.organizations for select to authenticated
-using (exists (select 1 from public.organization_members m where m.organization_id = id and m.user_id = (select auth.uid())));
+using (private.is_org_member(id));
 drop policy if exists "org_insert_owner" on public.organizations;
 create policy "org_insert_owner" on public.organizations for insert to authenticated with check (owner_id = (select auth.uid()));
 drop policy if exists "org_update_owner" on public.organizations;
@@ -155,49 +177,44 @@ using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()
 drop policy if exists "org_delete_owner" on public.organizations;
 create policy "org_delete_owner" on public.organizations for delete to authenticated using (owner_id = (select auth.uid()));
 
--- Membership: members can view their own membership; owners/admins manage membership.
+-- Membership: users see their own membership; owners/admins manage membership.
 drop policy if exists "membership_select_org" on public.organization_members;
 create policy "membership_select_org" on public.organization_members for select to authenticated
-using (user_id = (select auth.uid()) or exists (
-  select 1 from public.organization_members mine
-  where mine.organization_id = organization_id and mine.user_id = (select auth.uid()) and mine.role in ('owner','admin')
-));
+using (user_id = (select auth.uid()) or private.is_org_member(organization_id, array['owner','admin']));
 drop policy if exists "membership_insert_admin" on public.organization_members;
 create policy "membership_insert_admin" on public.organization_members for insert to authenticated
-with check (exists (
-  select 1 from public.organization_members mine
-  where mine.organization_id = organization_id and mine.user_id = (select auth.uid()) and mine.role in ('owner','admin')
-));
+with check (private.is_org_member(organization_id, array['owner','admin']));
 drop policy if exists "membership_delete_admin" on public.organization_members;
 create policy "membership_delete_admin" on public.organization_members for delete to authenticated
-using (exists (
-  select 1 from public.organization_members mine
-  where mine.organization_id = organization_id and mine.user_id = (select auth.uid()) and mine.role = 'owner'
-));
+using (private.is_org_member(organization_id, array['owner']));
 
--- Organisation-scoped records: membership is checked in the database on every request.
+-- Organisation-scoped records. Membership is enforced inside the database on every request.
 do $$
 declare t text;
 begin
   foreach t in array array['clients','projects','project_tasks','project_payment_records'] loop
     execute format('drop policy if exists %I on public.%I', t || '_select_member', t);
-    execute format('create policy %I on public.%I for select to authenticated using (exists (select 1 from public.organization_members m where m.organization_id = organization_id and m.user_id = (select auth.uid())))', t || '_select_member', t);
-    execute format('drop policy if exists %I on public.%I', t || '_insert_member', t);
-    execute format('create policy %I on public.%I for insert to authenticated with check (created_by = (select auth.uid()) and exists (select 1 from public.organization_members m where m.organization_id = organization_id and m.user_id = (select auth.uid())))', t || '_insert_member', t);
+    execute format('create policy %I on public.%I for select to authenticated using (private.is_org_member(organization_id))', t || '_select_member', t);
     execute format('drop policy if exists %I on public.%I', t || '_update_member', t);
-    execute format('create policy %I on public.%I for update to authenticated using (exists (select 1 from public.organization_members m where m.organization_id = organization_id and m.user_id = (select auth.uid()))) with check (exists (select 1 from public.organization_members m where m.organization_id = organization_id and m.user_id = (select auth.uid())))', t || '_update_member', t);
+    execute format('create policy %I on public.%I for update to authenticated using (private.is_org_member(organization_id)) with check (private.is_org_member(organization_id))', t || '_update_member', t);
     execute format('drop policy if exists %I on public.%I', t || '_delete_admin', t);
-    execute format('create policy %I on public.%I for delete to authenticated using (exists (select 1 from public.organization_members m where m.organization_id = organization_id and m.user_id = (select auth.uid()) and m.role in (''owner'',''admin'')))', t || '_delete_admin', t);
+    execute format('create policy %I on public.%I for delete to authenticated using (private.is_org_member(organization_id, array[''owner'',''admin'']))', t || '_delete_admin', t);
   end loop;
 end $$;
 
--- Task and payment inserts use created_by/recorded_by respectively.
+-- Insert ownership is checked separately because the audit column differs by table.
+drop policy if exists "clients_insert_member" on public.clients;
+create policy "clients_insert_member" on public.clients for insert to authenticated
+with check (created_by = (select auth.uid()) and private.is_org_member(organization_id));
+drop policy if exists "projects_insert_member" on public.projects;
+create policy "projects_insert_member" on public.projects for insert to authenticated
+with check (created_by = (select auth.uid()) and private.is_org_member(organization_id));
 drop policy if exists "project_tasks_insert_member" on public.project_tasks;
 create policy "project_tasks_insert_member" on public.project_tasks for insert to authenticated
-with check (created_by = (select auth.uid()) and exists (select 1 from public.organization_members m where m.organization_id = organization_id and m.user_id = (select auth.uid())));
+with check (created_by = (select auth.uid()) and private.is_org_member(organization_id));
 drop policy if exists "project_payment_records_insert_member" on public.project_payment_records;
 create policy "project_payment_records_insert_member" on public.project_payment_records for insert to authenticated
-with check (recorded_by = (select auth.uid()) and exists (select 1 from public.organization_members m where m.organization_id = organization_id and m.user_id = (select auth.uid())));
+with check (recorded_by = (select auth.uid()) and private.is_org_member(organization_id));
 
 -- Prevent clients from changing ownership/audit columns through ordinary updates.
 grant select, insert, update, delete on public.organizations, public.organization_members,
