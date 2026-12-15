@@ -9,7 +9,7 @@
 
 ## Important current status
 
-This repository is hosted as a static GitHub Pages site. The cloud database is **not connected yet**. No accounts, cloud sync or shared records are live until a Supabase project is created, the SQL is applied, and the frontend is integrated with Supabase Auth and its database API.
+This repository is hosted as a static GitHub Pages site. **Current deployment status:** Supabase Auth, the VELORA INTELLIGENCE workspace, Command Centre and Cloud Opportunity Desk have since been connected and tested. This file remains as the original foundation/setup reference; follow the current dashboard and agent-specific guides for new features.
 
 ## Create a free Supabase project
 
@@ -33,7 +33,7 @@ This repository is hosted as a static GitHub Pages site. The cloud database is *
 
 ## Next integration stage
 
-After the project exists and the SQL has run successfully, the next code change can add Supabase Auth sign-in and replace local-only storage with authenticated database operations. That work requires the Project URL and publishable key to be configured safely. It must be tested with separate accounts before real customer data is entered.
+The next stages are multi-user invitation and role-management, additional cloud-backed workflows, audit/monitoring, and the AI Edge Function deployment described in `AI_AGENT_SETUP.md`. Test with separate accounts before entering customer data.
 
 ## References
 
