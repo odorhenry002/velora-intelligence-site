@@ -1,7 +1,7 @@
-// Velora Intelligence AI Agent — Groq free-tier configuration
+// Velora Intelligence AI Agent — Gemini API configuration
 // Deploy as Supabase Edge Function: velora-agent
-// Required Supabase Function secret: GROQ_API_KEY
-// Optional secret: GROQ_MODEL (defaults to openai/gpt-oss-120b)
+// Required Supabase Function secret: GEMINI_API_KEY
+// Optional secret: GEMINI_MODEL (defaults to gemini-3.5-flash-lite)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const cors = {
@@ -21,10 +21,10 @@ Deno.serve(async (req) => {
 
   const url = Deno.env.get("SUPABASE_URL");
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
-  const groqKey = Deno.env.get("GROQ_API_KEY");
-  const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-120b";
-  if (!url || !anon || !groqKey) {
-    return json({ error: "Groq backend is not configured. Add GROQ_API_KEY in Supabase Edge Function secrets." }, 503);
+  const apiKey = Deno.env.get("GEMINI_API_KEY");
+  const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
+  if (!url || !anon || !apiKey) {
+    return json({ error: "Gemini backend is not configured. Check the GEMINI_API_KEY secret in Supabase Edge Function secrets." }, 503);
   }
 
   const auth = req.headers.get("Authorization") || "";
@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
   const organizationId = String(body.organization_id || "");
   if (task.length < 10 || task.length > 12000) return json({ error: "Enter a task between 10 and 12,000 characters." }, 400);
   if (!/^[0-9a-f-]{36}$/i.test(organizationId)) return json({ error: "Select a valid workspace." }, 400);
-  if (body.web_search === true) return json({ error: "Live web research is not enabled in this free-tier configuration yet. Turn off the live search option and retry." }, 400);
+  if (body.web_search === true) return json({ error: "Live web research is not enabled in this configuration yet. Turn off live search and retry." }, 400);
 
   const { data: membership, error: memberError } = await supabase.from("organization_members")
     .select("organization_id").eq("organization_id", organizationId).eq("user_id", userData.user.id).maybeSingle();
@@ -48,30 +48,30 @@ Deno.serve(async (req) => {
   const system = `You are Velora Intelligence Agent, an evidence-conscious business operations copilot. You can draft, analyse and plan, but this deployment has NO live web search or external browsing. Never claim to have searched the web, verified current vacancies or tenders, applied, sent, purchased, paid, contacted anyone or changed external systems. Clearly label all unverified or time-sensitive information and direct the user to official sources for confirmation. Never invent vacancies, tender IDs, contacts, prices, credentials, CV experience, citations or deadlines. Help with job and tender screening based on supplied material, supplier research plans, proposal drafting, market research, data workflows and project operations. Do not encourage mass spam or deceptive applications. For jobs and tenders, produce eligibility checks, official-source checks, deadline checks, required documents and a human approval checkpoint. For financial, legal, hiring or contract decisions, state uncertainties and recommend qualified review where appropriate. Do not ask for passwords, OTPs, bank PINs, secret keys or unnecessary sensitive data. Respond in concise Markdown with: Objective, Findings/Approach, Action Plan, Risks & Verification, Sources to Check, Approval Required.`;
 
   try {
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
-      headers: { "Authorization": `Bearer ${groqKey}`, "Content-Type": "application/json" },
+      headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model,
-        messages: [{ role: "system", content: system }, { role: "user", content: task }],
-        max_tokens: 2200,
-        temperature: 0.3
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts: [{ text: task }] }],
+        generationConfig: { maxOutputTokens: 2200, temperature: 0.3 }
       })
     });
     const payload = await response.json();
     if (!response.ok) {
-      const providerMessage = payload?.error?.message || "Groq API request failed.";
-      const status = response.status === 429 ? 429 : 502;
+      const providerMessage = payload?.error?.message || "Gemini API request failed.";
+      const status = response.status === 429 ? 429 : (response.status >= 500 ? 502 : response.status);
       return json({ error: providerMessage }, status);
     }
-    const output = String(payload?.choices?.[0]?.message?.content || "").trim();
-    if (!output) return json({ error: "Groq returned no text. Please try again." }, 502);
+    const output = (payload?.candidates?.[0]?.content?.parts || [])
+      .map((part: { text?: string }) => part.text || "").join("").trim();
+    if (!output) return json({ error: "Gemini returned no text. Check the model's availability and try again." }, 502);
     const { error: saveError } = await supabase.from("agent_runs").insert({
       organization_id: organizationId, user_id: userData.user.id, task, output, status: "completed", model
     });
     if (saveError) return json({ error: "Agent completed, but the run could not be saved to workspace history: " + saveError.message }, 500);
-    return json({ output, model, saved: true, provider: "Groq" });
+    return json({ output, model, saved: true, provider: "Google Gemini" });
   } catch (_error) {
-    return json({ error: "The agent service could not reach Groq. Check the network and try again." }, 502);
+    return json({ error: "The agent service could not reach Gemini. Check the network and try again." }, 502);
   }
 });
