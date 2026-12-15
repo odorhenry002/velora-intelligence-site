@@ -133,12 +133,9 @@ document.getElementById('create-org').addEventListener('click', async () => {
   const button = document.getElementById('create-org');
   button.disabled = true;
   try {
-    const { data, error } = await supabase.from('organizations')
-      .insert({ name, owner_id: user.id })
-      .select('id,name')
-      .single();
+    const { data, error } = await supabase.rpc('create_organization', { p_name: name });
     if (error) throw error;
-    showMessage(workspaceStatus, 'Workspace created successfully: ' + data.name + '. Your account is its owner. Workspace ID: ' + data.id);
+    showMessage(workspaceStatus, 'Workspace created successfully: ' + name + '. Your account is its owner. Workspace ID: ' + data);
   } catch (error) {
     showMessage(workspaceStatus, error.message || 'Workspace creation failed. Check that the SQL setup completed and the Data API is enabled.', true);
   } finally { button.disabled = false; }
