@@ -183,7 +183,7 @@ create policy "membership_select_org" on public.organization_members for select 
 using (user_id = (select auth.uid()) or private.is_org_member(organization_id, array['owner','admin']));
 drop policy if exists "membership_insert_admin" on public.organization_members;
 create policy "membership_insert_admin" on public.organization_members for insert to authenticated
-with check (private.is_org_member(organization_id, array['owner','admin']));
+with check (private.is_org_member(organization_id, array['owner']) or (role = 'member' and private.is_org_member(organization_id, array['admin'])));
 drop policy if exists "membership_delete_admin" on public.organization_members;
 create policy "membership_delete_admin" on public.organization_members for delete to authenticated
 using (private.is_org_member(organization_id, array['owner']));
