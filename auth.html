@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Sign in to your Velora Intelligence workspace.">
+<title>Workspace Access | Velora Intelligence</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px 14px;font:16px/1.55 system-ui,Arial,sans-serif;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink)}
+main{width:min(560px,100%);margin:5vh auto}.brand{font-weight:800;letter-spacing:.06em;color:var(--accent)}h1{line-height:1.15}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin:18px 0}
+label{display:block;font-weight:650;margin:14px 0 6px}input{width:100%;padding:13px;border-radius:9px;border:1px solid var(--line);background:#07111f;color:var(--ink);font:inherit}
+button,.linkbtn{display:inline-block;border:0;border-radius:9px;padding:12px 16px;margin:12px 8px 0 0;background:var(--accent);color:#062018;font-weight:800;font:inherit;text-decoration:none;cursor:pointer}
+button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}button:disabled{opacity:.55;cursor:wait}
+.status{padding:12px;border-radius:9px;background:#07111f;border:1px solid var(--line);white-space:pre-wrap;margin-top:14px}.hidden{display:none}.small{font-size:.9rem}.warning{color:#ffd38a}a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<div class="brand">VELORA INTELLIGENCE</div>
+<h1>Your global business workspace</h1>
+<p class="muted">Create an account or sign in. Use an email address you control. If email confirmation is enabled, confirm the message Supabase sends before signing in.</p>
+<section class="panel" id="auth-panel">
+<h2>Account access</h2>
+<form id="auth-form">
+<label for="email">Email address</label><input id="email" type="email" autocomplete="email" required maxlength="254">
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128">
+<button type="submit" id="signin">Sign in</button>
+<button type="button" class="secondary" id="signup">Create account</button>
+<button type="button" class="secondary" id="reset">Reset password</button>
+</form>
+<div id="auth-status" class="status" role="status" aria-live="polite">Connecting securely to Velora...</div>
+</section>
+<section class="panel hidden" id="workspace-panel">
+<h2>Workspace setup</h2>
+<p id="signed-in" class="muted"></p>
+<label for="org-name">Organisation or workspace name</label>
+<input id="org-name" maxlength="160" placeholder="e.g. Velora Intelligence">
+<button id="create-org">Create workspace</button>
+<button id="signout" class="secondary">Sign out</button>
+<div id="workspace-status" class="status" role="status" aria-live="polite">Your account is connected.</div>
+</section>
+<p class="small muted">Security: this page uses only the Supabase project URL and publishable key. Never put a Supabase secret or service-role key in browser code. Your organisation records are protected by database Row Level Security.</p>
+<p><a href="./index.html">← Back to Velora homepage</a></p>
+</main>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://gecptrxvdjwdtlktmmry.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM';
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+const authPanel = document.getElementById('auth-panel');
+const workspacePanel = document.getElementById('workspace-panel');
+const authStatus = document.getElementById('auth-status');
+const workspaceStatus = document.getElementById('workspace-status');
+const form = document.getElementById('auth-form');
+const emailInput = document.getElementById('email');
+const passwordInput = document.getElementById('password');
+
+function showMessage(node, message, isError=false) {
+  node.textContent = message;
+  node.style.borderColor = isError ? '#d97777' : 'var(--line)';
+}
+function showSession(session) {
+  const signedIn = Boolean(session?.user);
+  authPanel.classList.toggle('hidden', signedIn);
+  workspacePanel.classList.toggle('hidden', !signedIn);
+  if (signedIn) {
+    document.getElementById('signed-in').textContent = 'Signed in as ' + session.user.email;
+    showMessage(workspaceStatus, 'Your account is connected. Create your organisation workspace to become its owner.');
+  }
+}
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = document.getElementById('signin');
+  button.disabled = true;
+  showMessage(authStatus, 'Signing in...');
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: emailInput.value.trim(),
+      password: passwordInput.value
+    });
+    if (error) throw error;
+    showSession(data.session);
+  } catch (error) {
+    showMessage(authStatus, error.message || 'Sign-in failed. Please try again.', true);
+  } finally { button.disabled = false; }
+});
+
+document.getElementById('signup').addEventListener('click', async () => {
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+  if (!email || password.length < 8) {
+    showMessage(authStatus, 'Enter a valid email and a password of at least 8 characters.', true);
+    return;
+  }
+  showMessage(authStatus, 'Creating your account...');
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email, password,
+      options: { emailRedirectTo: window.location.href.split('#')[0] }
+    });
+    if (error) throw error;
+    if (data.session) showSession(data.session);
+    else showMessage(authStatus, 'Account request received. Check your email for the Supabase confirmation link, confirm it, then return here to sign in.');
+  } catch (error) {
+    showMessage(authStatus, error.message || 'Account creation failed.', true);
+  }
+});
+
+document.getElementById('reset').addEventListener('click', async () => {
+  const email = emailInput.value.trim();
+  if (!email) { showMessage(authStatus, 'Enter your email address first.', true); return; }
+  showMessage(authStatus, 'Requesting password reset...');
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.href.split('#')[0]
+    });
+    if (error) throw error;
+    showMessage(authStatus, 'If an account exists for that address, Supabase will send a password-reset email.');
+  } catch (error) {
+    showMessage(authStatus, error.message || 'Password reset request failed.', true);
+  }
+});
+
+document.getElementById('create-org').addEventListener('click', async () => {
+  const name = document.getElementById('org-name').value.trim();
+  if (!name) { showMessage(workspaceStatus, 'Enter a workspace name.', true); return; }
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) { showMessage(workspaceStatus, 'Your session has expired. Please sign in again.', true); return; }
+  const button = document.getElementById('create-org');
+  button.disabled = true;
+  try {
+    const { data, error } = await supabase.from('organizations')
+      .insert({ name, owner_id: user.id })
+      .select('id,name')
+      .single();
+    if (error) throw error;
+    showMessage(workspaceStatus, 'Workspace created successfully: ' + data.name + '. Your account is its owner. Workspace ID: ' + data.id);
+  } catch (error) {
+    showMessage(workspaceStatus, error.message || 'Workspace creation failed. Check that the SQL setup completed and the Data API is enabled.', true);
+  } finally { button.disabled = false; }
+});
+
+document.getElementById('signout').addEventListener('click', async () => {
+  const { error } = await supabase.auth.signOut();
+  if (error) showMessage(workspaceStatus, error.message, true);
+  else { showSession(null); showMessage(authStatus, 'You have signed out.'); }
+});
+
+supabase.auth.onAuthStateChange((_event, session) => showSession(session));
+supabase.auth.getSession().then(({ data, error }) => {
+  if (error) showMessage(authStatus, error.message, true);
+  showSession(data?.session || null);
+  if (!data?.session && !error) showMessage(authStatus, 'Connected. Sign in or create an account to continue.');
+});
+</script>
+</body>
+</html>
