@@ -100,7 +100,7 @@ document.getElementById('signup').addEventListener('click', async () => {
   try {
     const { data, error } = await supabase.auth.signUp({
       email, password,
-      options: { emailRedirectTo: window.location.href.split('#')[0] }
+      options: { emailRedirectTo: 'https://odorhenry002.github.io/velora-intelligence-site/auth.html' }
     });
     if (error) throw error;
     if (data.session) showSession(data.session);
@@ -116,7 +116,7 @@ document.getElementById('reset').addEventListener('click', async () => {
   showMessage(authStatus, 'Requesting password reset...');
   try {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.href.split('#')[0]
+      redirectTo: 'https://odorhenry002.github.io/velora-intelligence-site/auth.html'
     });
     if (error) throw error;
     showMessage(authStatus, 'If an account exists for that address, Supabase will send a password-reset email.');
