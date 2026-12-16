@@ -40,7 +40,31 @@ welo:{title:'AI Trainers Network — Yoruba',organisation:'Welo Data',country:'R
 };
 async function saveCurated(key,b){const j=curatedRoles[key];if(!j)return;b.disabled=true;try{if(rows.some(r=>r.source_url===j.url&&r.title===j.title)){b.textContent='Already in workspace';return;}const {error}=await db.from('opportunities').insert({organization_id:orgId,title:j.title,category:'Remote job',organisation:j.organisation,country:j.country,source_url:j.url,skills:j.skills,notes:j.notes});if(error)throw error;await load();b.textContent='Saved to workspace';msg('Saved '+j.title+' to your cloud opportunity pipeline. Starting AI-first screening…');await screenNextOpportunities();}catch(e){b.disabled=false;msg('Could not save curated opportunity: '+e.message,true);}}
 document.querySelectorAll('.curated-save').forEach(b=>{const j=curatedRoles[b.dataset.key];if(j&&rows.some(r=>r.source_url===j.url&&r.title===j.title)){b.disabled=true;b.textContent='Already in workspace';}b.addEventListener('click',()=>saveCurated(b.dataset.key,b));});
-async function discover(){const b=$('discover');b.disabled=true;$('job-results').innerHTML='';discoverMsg('Searching authenticated public job feeds through Velora…');try{const response=await fetch('https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/freelance-discovery',{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM','Authorization':'Bearer '+session.access_token},body:JSON.stringify({keyword:$('job-search').value.trim(),location:'',limit:100})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Discovery service unavailable');jobs=Array.isArray(data.results)?data.results:[];renderJobs();const feedSummary=(data.feeds||[]).map(x=>x.source+': '+x.count+(x.error?' (unavailable)':'')).join(' · ');discoverMsg(jobs.length+' matching public listings returned from '+(data.total_before_filters||0)+' records. '+feedSummary+'. Retrieved '+new Date(data.retrieved_at).toLocaleString()+'. '+(data.note||'Verify each original listing before applying.'));if(!jobs.length)discoverMsg('No matching roles were returned. Try broader keywords or remove the location filter. '+feedSummary);}catch(e){discoverMsg('Discovery failed: '+e.message,true);}finally{b.disabled=false;}}\nasync function screenNextOpportunities(){
+async function discover(){
+ const button=$('discover');
+ button.disabled=true;
+ $('job-results').innerHTML='';
+ discoverMsg('Searching broad remote-job feeds. Country eligibility will be checked after retrieval.');
+ try{
+  const response=await fetch('https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/freelance-discovery',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','apikey':'sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM','Authorization':'Bearer '+session.access_token},
+   body:JSON.stringify({keyword:$('job-search').value.trim(),location:'',limit:100})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Discovery service unavailable');
+  jobs=Array.isArray(data.results)?data.results:[];
+  renderJobs();
+  const feedSummary=(data.feeds||[]).map(x=>x.source+': '+x.count+(x.error?' (unavailable)':'')).join(' | ');
+  discoverMsg(jobs.length+' matching listings returned from '+(data.total_before_filters||0)+' records. '+feedSummary+'. Verify country eligibility on each employer page.');
+  if(!jobs.length)discoverMsg('No listings returned. Try broader keywords or choose All remote listings. '+feedSummary);
+ }catch(e){
+  discoverMsg('Discovery failed: '+e.message,true);
+ }finally{
+  button.disabled=false;
+ }
+}
+async function screenNextOpportunities(){
  const button=$('ai-screen-next'),statusBox=$('ai-screen-status');
  const pending=rows.filter(r=>!String(r.notes||'').includes('[VELORA AI SCREENED]'));
  if(!pending.length){statusBox.textContent='All currently saved opportunities have an AI screening record. Add new opportunities and run this again.';return;}
