@@ -22,7 +22,7 @@
 <label>Instructions and source material<br><textarea id="taskInstructions" rows="5" maxlength="12000" placeholder="Paste the task details or source information. Do not include passwords, API keys, bank PINs or other secrets."></textarea></label>
 <button id="queueTask" class="btn">Add task to AI queue</button><button id="runWorker" class="btn alt">Run AI worker (up to 2 tasks)</button><button id="refreshQueue" class="btn alt">Refresh queue</button>
 <div id="workerStatus" class="notice" aria-live="polite">Waiting for workspace connection.</div>
-<div class="tablewrap"><table><thead><tr><th>Task</th><th>Type</th><th>Status</th><th>Attempts</th><th>Result / error</th></tr></thead><tbody id="automationRows"><tr><td colspan="5">Queue not loaded.</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Task</th><th>Type</th><th>Status</th><th>Attempts</th><th>Result / error</th><th>Human approval</th></tr></thead><tbody id="automationRows"><tr><td colspan="5">Queue not loaded.</td></tr></tbody></table></div>
 </section>
 <section class="panel"><h2>Open operational workspaces</h2><div class="links">
 <a class="btn alt" href="tools/global-opportunity-engine.html">Funding & opportunity engine</a>
@@ -85,13 +85,31 @@ actions.sort((a,b)=>a.at-b.at);const ar=$('actions');ar.replaceChildren();if(!ac
 const recent=[];fo.forEach(x=>recent.push({title:x.programme_title,area:'Funding notice',status:(x.verification_status||'unverified')+' / '+x.opportunity_status,date:x.deadline_at,at:x.created_at}));f.forEach(x=>recent.push({title:x.application_title,area:'Funding application',status:x.application_status,date:x.deadline_at,at:x.created_at}));j.forEach(x=>recent.push({title:x.role_title,area:'Job application',status:x.status,date:x.deadline,at:x.created_at}));o.forEach(x=>recent.push({title:x.title,area:x.category,status:x.status,date:x.deadline,at:x.created_at}));t.forEach(x=>recent.push({title:x.title,area:'Procurement',status:(x.verification_status||'unverified')+' / '+x.review_status,date:x.submission_deadline,at:x.created_at}));p.forEach(x=>recent.push({title:x.company_name,area:'Sales prospect',status:x.verification_status+' / '+x.lead_status,date:x.follow_up_at,at:x.created_at}));s.forEach(x=>recent.push({title:x.title,area:'Market signal',status:x.verification_status+' / '+x.status,date:x.follow_up_date,at:x.created_at}));tableRows(recent);
 $('updated').textContent='Updated '+new Date().toLocaleString();$('status').textContent='Dashboard refreshed. '+results.length+' workspace tables queried; records are organisation-scoped.';$('refresh').disabled=false;}
 
+async function decideAutomation(jobId,approve){
+ const message=approve?'Approve this task for internal processing?':'Reject and cancel this task?';
+ if(!window.confirm(message))return;
+ const {data,error}=await db.rpc('approve_automation_job',{p_job_id:jobId,p_approve:approve,p_reason:approve?'Approved by workspace owner':'Rejected in workspace dashboard'});
+ if(error){$('workerStatus').textContent='Approval action failed: '+error.message;return;}
+ $('workerStatus').textContent=approve?'Approval recorded. Task returned to queue.':'Task rejected and cancelled.';
+ await loadAutomation();
+}
 async function loadAutomation(){
  if(!orgId||!session)return;
- const {data,error}=await db.from('automation_jobs').select('id,title,job_type,status,attempts,max_attempts,output,last_error,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(30);
+ const {data,error}=await db.from('automation_jobs').select('id,title,job_type,status,attempts,max_attempts,output,last_error,created_at,requires_human_approval,approval_reason').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(30);
  if(error){$('workerStatus').textContent='Automation queue unavailable: '+error.message;return;}
  const body=$('automationRows');body.replaceChildren();
- if(!data?.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='No queued tasks yet.';tr.appendChild(td);body.appendChild(tr);return;}
- data.forEach(job=>{const tr=document.createElement('tr');[job.title,job.job_type,job.status,job.attempts+'/'+job.max_attempts,(job.last_error||job.output?.output||'—')].forEach((v,i)=>{const td=document.createElement('td');td.textContent=String(v??'—').slice(0,1400);tr.appendChild(td);});body.appendChild(tr);});
+ if(!data?.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='No queued tasks yet.';tr.appendChild(td);body.appendChild(tr);return;}
+ data.forEach(job=>{
+ const tr=document.createElement('tr');
+ [job.title,job.job_type,job.status,job.attempts+'/'+job.max_attempts,(job.last_error||job.output?.output||'—')].forEach(v=>{const td=document.createElement('td');td.textContent=String(v??'—').slice(0,1400);tr.appendChild(td);});
+ const action=document.createElement('td');
+ if(job.status==='waiting_human'&&job.requires_human_approval){
+  const reason=document.createElement('div');reason.className='small muted';reason.textContent=job.approval_reason||'Human approval requested';action.appendChild(reason);
+  const yes=document.createElement('button');yes.className='btn';yes.textContent='Approve';yes.addEventListener('click',()=>decideAutomation(job.id,true));action.appendChild(yes);
+  const no=document.createElement('button');no.className='btn alt';no.textContent='Reject';no.addEventListener('click',()=>decideAutomation(job.id,false));action.appendChild(no);
+ }else action.textContent=job.requires_human_approval?'Approval gate enabled':'—';
+ tr.appendChild(action);body.appendChild(tr);
+ });
 }
 $('queueTask').addEventListener('click',async()=>{
  const title=$('taskTitle').value.trim(),instructions=$('taskInstructions').value.trim(),job_type=$('taskType').value;
