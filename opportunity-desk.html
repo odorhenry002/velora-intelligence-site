@@ -42,7 +42,7 @@ async function saveCurated(key,b){const j=curatedRoles[key];if(!j)return;b.disab
 document.querySelectorAll('.curated-save').forEach(b=>{const j=curatedRoles[b.dataset.key];if(j&&rows.some(r=>r.source_url===j.url&&r.title===j.title)){b.disabled=true;b.textContent='Already in workspace';}b.addEventListener('click',()=>saveCurated(b.dataset.key,b));});
 async function autoSaveDiscoveredListings(listings){
  const country=$('job-location').value.trim()||'Nigeria';
- const candidates=listings.filter(j=>j&&j.title&&j.url&&/^https?:\\/\\//i.test(j.url)).map(j=>({...j,geo:geography(j)})).filter(j=>j.geo.key!=='restricted');
+ const candidates=listings.filter(j=>j&&j.title&&j.url&&(j.url.startsWith('https://')||j.url.startsWith('http://'))).map(j=>({...j,geo:geography(j)})).filter(j=>j.geo.key!=='restricted');
  if(!candidates.length)return {saved:0,skipped:listings.length,eligible:0};
  const payloads=candidates.map(j=>({
   organization_id:orgId,
