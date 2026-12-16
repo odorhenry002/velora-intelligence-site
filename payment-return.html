@@ -8,7 +8,7 @@ const params=new URLSearchParams(location.search);
 const reference=params.get('reference')||params.get('trxref');
 try{
  const {data:{session}}=await supabase.auth.getSession();
- if(!session){node.textContent='Payment return received. Sign in with the same account, then reopen this page to verify your order.';}
+ if(!session){const next='payment-return.html'+(reference?'?reference='+encodeURIComponent(reference):'');const link=document.createElement('a');link.href='./auth.html?next='+encodeURIComponent(next);link.textContent='Sign in to verify this payment';node.textContent='Payment return received. Your order has not been marked paid. ';node.appendChild(link);node.append(' with the same account to continue verification.');}
  else if(!reference){node.textContent='No payment reference was supplied. Check your Paystack receipt or contact support.';}
  else{
   const {data,error}=await supabase.functions.invoke('paystack-verify',{body:{reference}});
