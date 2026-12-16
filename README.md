@@ -10,7 +10,7 @@ Velora is a multi-sector commerce, procurement, sourcing, opportunity intelligen
 - [Global Command Dashboard](https://odorhenry002.github.io/velora-intelligence-site/global-command-dashboard.html)
 - [Global Sector & Revenue Engine](https://odorhenry002.github.io/velora-intelligence-site/global-sector-revenue-engine.html)
 - [Supplier Sourcing Workspace](https://odorhenry002.github.io/velora-intelligence-site/sector-sourcing-workspace.html)
-- [Operations Control Centre](https://odorhenry002.github.io/veloria-intelligence-site/operations-control-centre.html)
+- [Operations Control Centre](https://odorhenry002.github.io/velora-intelligence-site/operations-control-centre.html)
 - [Store and service catalogue](https://odorhenry002.github.io/velora-intelligence-site/store.html)
 
 All workspace links above use the repository's current GitHub Pages base path.
