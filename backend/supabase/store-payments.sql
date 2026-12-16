@@ -42,4 +42,4 @@ insert into public.store_products (slug,name,description,product_type,amount_kob
 ('digital-templates','Digital Templates','A downloadable template bundle. This item stays unpublished until the files and delivery workflow are ready.','digital',500000,false),
 ('business-guides','Business Guides','A practical digital guide collection. This item stays unpublished until the files and delivery workflow are ready.','digital',1000000,false),
 ('premium-digital-toolkit','Premium Digital Toolkit','A premium digital toolkit. This item stays unpublished until the files and delivery workflow are ready.','digital',2000000,false)
-on conflict (slug) do update set name=excluded.name, description=excluded.description, product_type=excluded.product_type, amount_kobo=excluded.amount_kobo, updated_at=now();
+on conflict (slug) do update set name=excluded.name, description=excluded.description, product_type=excluded.product_type, amount_kobo=excluded.amount_kobo, is_published=excluded.is_published, updated_at=now();
