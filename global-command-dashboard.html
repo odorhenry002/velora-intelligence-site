@@ -24,6 +24,13 @@
 <div id="workerStatus" class="notice" aria-live="polite">Waiting for workspace connection.</div>
 <div class="tablewrap"><table><thead><tr><th>Task</th><th>Type</th><th>Status</th><th>Attempts</th><th>Result / error</th><th>Human approval</th></tr></thead><tbody id="automationRows"><tr><td colspan="5">Queue not loaded.</td></tr></tbody></table></div>
 </section>
+<section class="panel" id="portfolioPanel"><h2>Client delivery & portfolio review</h2>
+<p class="small muted">Completed AI drafts can be added to an internal review queue. A draft is not proof of client delivery, acceptance, payment, a successful outcome or permission to publish.</p>
+<div class="grid"><label>Completed task to review<br><select id="portfolioJob"><option value="">Choose a completed task…</option></select></label><label>Link to existing client (optional)<br><select id="portfolioClient"><option value="">No client linked</option></select></label></div>
+<button id="createPortfolioDraft" class="btn">Create internal portfolio review draft</button>
+<div id="portfolioStatus" class="notice" aria-live="polite">Portfolio records have not loaded yet.</div>
+<div class="tablewrap"><table><thead><tr><th>Work item</th><th>Client</th><th>Delivery status</th><th>Publish permission</th><th>Client feedback / evidence</th></tr></thead><tbody id="portfolioRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
+</section>
 <section class="panel"><h2>Open operational workspaces</h2><div class="links">
 <a class="btn alt" href="tools/global-opportunity-engine.html">Funding & opportunity engine</a>
 <a class="btn alt" href="global-opportunity-intelligence.html">Global opportunity intelligence</a>
@@ -47,7 +54,7 @@ function metric(label,value){const d=document.createElement('div');d.className='
 function setMetrics(id,items){const r=$(id);r.replaceChildren();items.forEach(x=>r.appendChild(metric(x[0],x[1])));}
 function addCurrencyTotals(el,rows,field,currencyField){const map={};(rows||[]).forEach(x=>{const n=Number(x[field]);if(Number.isFinite(n)&&n>0){const cur=(x[currencyField]||'Unspecified currency').toUpperCase?.()||'Unspecified currency';map[cur]=(map[cur]||0)+n;}});const bits=Object.entries(map).map(([c,n])=>c+' '+fmt(n));el.textContent=bits.length?bits.join(' · '):'No recorded amounts.';}
 function tableRows(rows){const root=$('recent');root.replaceChildren();if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.textContent='No recent records found.';tr.appendChild(td);root.appendChild(tr);return;}rows.sort((a,b)=>new Date(b.at||0)-new Date(a.at||0)).slice(0,18).forEach(x=>{const tr=document.createElement('tr');[x.title,x.area,x.status,x.date].forEach(v=>{const td=document.createElement('td');td.textContent=safe(v);tr.appendChild(td);});root.appendChild(tr);});}
-async function init(){try{const {data,error}=await db.auth.getSession();if(error)throw error;session=data.session;if(!session){$('status').textContent='Sign in through Velora Workspace Sign In to view your organisation dashboard.';return;}const {data:members,error:me}=await db.from('organization_members').select('organization_id,organizations(name)').eq('user_id',session.user.id).order('created_at',{ascending:true});if(me)throw me;if(!members?.length)throw new Error('No organisation membership found for this account.');const preferred=members.find(x=>String(x.organizations?.name||'').trim()==='VELORA INTELLIGENCE')||members[0];orgId=preferred.organization_id;$('status').textContent='Connected to '+(preferred.organizations?.name||'your workspace')+'. Loading workspace records…';await refresh();await loadAutomation();}catch(e){$('status').textContent='Workspace connection error: '+(e.message||'Unknown error');}}
+async function init(){try{const {data,error}=await db.auth.getSession();if(error)throw error;session=data.session;if(!session){$('status').textContent='Sign in through Velora Workspace Sign In to view your organisation dashboard.';return;}const {data:members,error:me}=await db.from('organization_members').select('organization_id,organizations(name)').eq('user_id',session.user.id).order('created_at',{ascending:true});if(me)throw me;if(!members?.length)throw new Error('No organisation membership found for this account.');const preferred=members.find(x=>String(x.organizations?.name||'').trim()==='VELORA INTELLIGENCE')||members[0];orgId=preferred.organization_id;$('status').textContent='Connected to '+(preferred.organizations?.name||'your workspace')+'. Loading workspace records…';await refresh();await loadAutomation();await loadPortfolio();}catch(e){$('status').textContent='Workspace connection error: '+(e.message||'Unknown error');}}
 async function refresh(){if(!session||!orgId)return;$('refresh').disabled=true;$('status').textContent='Refreshing live workspace records…';const specs=[
 ['fundingApps','global_funding_applications','id,application_title,application_status,deadline_at,next_follow_up_at,requested_amount,currency_code,created_at'],
 ['fundingOpps','global_funding_opportunities','id,programme_title,opportunity_status,verification_status,deadline_at,maximum_amount,currency_code,created_at'],
@@ -135,6 +142,46 @@ $('runWorker').addEventListener('click',async()=>{
  }catch(e){$('workerStatus').textContent='Worker could not run: '+(e.message||'Unknown error');}
  finally{$('runWorker').disabled=false;}
 });
+
+async function loadPortfolio(){
+ if(!orgId||!session)return;
+ const [records,clients,jobs]=await Promise.all([
+  db.from('client_portfolio_records').select('id,project_title,client_display_name,delivery_status,permission_to_publish,client_feedback,evidence_url,client_rating,outcome_summary,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(100),
+  db.from('clients').select('id,name').eq('organization_id',orgId).order('name').limit(500),
+  db.from('automation_jobs').select('id,title,job_type,status,output').eq('organization_id',orgId).eq('status','completed').order('created_at',{ascending:false}).limit(100)
+ ]);
+ if(records.error||clients.error||jobs.error){
+  $('portfolioStatus').textContent='Portfolio queue could not load: '+[records.error,clients.error,jobs.error].filter(Boolean).map(e=>e.message).join(' | ');return;
+ }
+ const clientSelect=$('portfolioClient');clientSelect.replaceChildren();
+ const noClient=document.createElement('option');noClient.value='';noClient.textContent='No client linked';clientSelect.appendChild(noClient);
+ (clients.data||[]).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;clientSelect.appendChild(o);});
+ const eligible=(jobs.data||[]).filter(j=>typeof j.output?.output==='string'&&j.output.output.trim()&&j.output.human_review_required===true&&j.output.deliverable_status==='draft_ready_for_human_review');
+ const jobSelect=$('portfolioJob');jobSelect.replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent='Choose a completed task…';jobSelect.appendChild(empty);
+ eligible.forEach(j=>{const o=document.createElement('option');o.value=j.id;o.textContent=j.title+' · '+j.job_type;jobSelect.appendChild(o);});
+ $('portfolioStatus').textContent=eligible.length+' completed AI draft(s) eligible for internal review. '+(records.data||[]).length+' portfolio record(s) currently recorded.';
+ const tbody=$('portfolioRows');tbody.replaceChildren();
+ if(!records.data?.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='No portfolio review records yet.';tr.appendChild(td);tbody.appendChild(tr);}
+ (records.data||[]).forEach(r=>{
+  const tr=document.createElement('tr');
+  const values=[r.project_title,r.client_display_name||'Not linked',r.delivery_status,r.permission_to_publish?'Explicit permission recorded':'Not authorised to publish',(r.client_feedback||'No client feedback recorded')+(r.client_rating?' · Rating: '+r.client_rating+'/5':'')+(r.evidence_url?' · Evidence: '+r.evidence_url:'')+(r.outcome_summary?' · Outcome: '+r.outcome_summary:'')];
+  values.forEach((v,i)=>{const td=document.createElement('td');if(i===4&&r.evidence_url){const a=document.createElement('a');a.href=r.evidence_url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=String(v).slice(0,1000);td.appendChild(a);}else td.textContent=String(v??'—').slice(0,1200);tr.appendChild(td);});
+  tbody.appendChild(tr);
+ });
+}
+$('createPortfolioDraft').addEventListener('click',async()=>{
+ const jobId=$('portfolioJob').value,clientId=$('portfolioClient').value||null;
+ if(!jobId){$('portfolioStatus').textContent='Choose a completed AI draft first.';return;}
+ if(!window.confirm('Create an internal portfolio review record? This will not mark the work delivered, accepted or publishable.'))return;
+ $('createPortfolioDraft').disabled=true;
+ try{
+  const response=await fetch('https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/velora-portfolio-draft',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':'sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM'},body:JSON.stringify({organization_id:orgId,job_id:jobId,client_id:clientId})});
+  const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Portfolio request failed.');
+  $('portfolioStatus').textContent=payload.note||'Internal portfolio review record created.';await loadPortfolio();
+ }catch(e){$('portfolioStatus').textContent='Could not create portfolio review record: '+(e.message||'Unknown error');}
+ finally{$('createPortfolioDraft').disabled=false;}
+});
+
 $('refreshQueue').addEventListener('click',loadAutomation);
 $('refresh').addEventListener('click',refresh);init();
 </script></body></html>
