@@ -67,7 +67,8 @@ async function loadDailyResults(){
  const range=localDayRange();
  const queries=await Promise.all([
   supabase.from('opportunities').select('id',{count:'exact',head:true}).eq('organization_id',orgId).gte('created_at',range.start).lt('created_at',range.end),
-  supabase.from('job_applications').select('id,status,updated_at').eq('organization_id',orgId).gte('updated_at',range.start).lt('updated_at',range.end),\n  supabase.from('job_applications').select('id',{count:'exact',head:true}).eq('organization_id',orgId).not('submitted_at','is',null).gte('submitted_at',range.start).lt('submitted_at',range.end),
+  supabase.from('job_applications').select('id,status,updated_at').eq('organization_id',orgId).gte('updated_at',range.start).lt('updated_at',range.end),
+  supabase.from('job_applications').select('id',{count:'exact',head:true}).eq('organization_id',orgId).not('submitted_at','is',null).gte('submitted_at',range.start).lt('submitted_at',range.end),
   supabase.from('clients').select('id',{count:'exact',head:true}).eq('organization_id',orgId).gte('created_at',range.start).lt('created_at',range.end),
   supabase.from('projects').select('id',{count:'exact',head:true}).eq('organization_id',orgId).gte('created_at',range.start).lt('created_at',range.end),
   supabase.from('project_payment_records').select('id',{count:'exact',head:true}).eq('organization_id',orgId).eq('status','received').gte('received_at',range.start).lt('received_at',range.end)
@@ -77,9 +78,9 @@ async function loadDailyResults(){
  document.getElementById('daily-opportunities').textContent=queries[0].count??0;
  document.getElementById('daily-prepared').textContent=appsToday.filter(x=>['Preparing','Ready for review'].includes(x.status)).length;
  document.getElementById('daily-submitted').textContent=queries[2].count??0;
- document.getElementById('daily-clients').textContent=queries[2].count??0;
- document.getElementById('daily-projects').textContent=queries[3].count??0;
- document.getElementById('daily-payments').textContent=queries[4].count??0;
+ document.getElementById('daily-clients').textContent=queries[3].count??0;
+ document.getElementById('daily-projects').textContent=queries[4].count??0;
+ document.getElementById('daily-payments').textContent=queries[5].count??0;
  document.getElementById('daily-updated').textContent='Updated '+new Date().toLocaleString()+' · local day: '+new Date().toLocaleDateString();
 }
 async function runForm(id,table,makePayload,success){
