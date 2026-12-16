@@ -26,21 +26,12 @@ Do not use a publishable key in place of a secret key. Use test credentials for 
 
 ## Scheduled discovery key
 
-The four scheduled source importers authenticate with the named Supabase API secret `velora_scheduler`.
+The four scheduled source importers and the internal task worker authenticate with the named Supabase API secret `velora_scheduler`.
 
 1. In Supabase Project Settings → API Keys, create or confirm a **secret** key named exactly `velora_scheduler`.
-2. Copy that key directly into the Supabase SQL Editor; do not send it to ChatGPT or put it in GitHub.
-3. Run this once, replacing the quoted instruction text with the copied key:
-
-```sql
-select vault.create_secret(
-  'PASTE_THE_velora_scheduler_SECRET_KEY_HERE',
-  'velora_scheduler',
-  'Velora scheduled Edge Function invocation credential'
-);
-```
-
-4. Confirm it exists without displaying its value:
+2. Open Supabase Dashboard → Vault → Secrets → Add new secret.
+3. Set the secret name to `velora_scheduler` and paste the copied key as its value. Save it directly in Vault; do not send it to ChatGPT, put it in GitHub, or paste it into a shared document.
+4. Confirm that the secret exists without displaying its value:
 
 ```sql
 select name, created_at
@@ -49,7 +40,7 @@ where name = 'velora_scheduler';
 ```
 
 5. Run `backend/supabase/activate-scheduler.sql` in the SQL Editor.
-6. Confirm four discovery jobs exist:
+6. Confirm six scheduled jobs exist:
 
 ```sql
 select jobname, schedule, active
