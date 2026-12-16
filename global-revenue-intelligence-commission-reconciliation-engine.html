@@ -68,7 +68,7 @@ async function verifyEntry(id){
 }
 $('entryForm').addEventListener('submit',async ev=>{
  ev.preventDefault();const form=ev.currentTarget,btn=form.querySelector('button[type=submit]'),d=Object.fromEntries(new FormData(form).entries());
- if(d.deal_id&&d.prospect_id){msg('Link an entry to a deal or a prospect, not both.',true);return;}if(d.evidence_url&&!/^https?:\\/\\//i.test(d.evidence_url)){msg('Evidence links must use http or https.',true);return;}
+ if(d.deal_id&&d.prospect_id){msg('Link an entry to a deal or a prospect, not both.',true);return;}if(d.evidence_url&&!/^https?:\/\//i.test(d.evidence_url)){msg('Evidence links must use http or https.',true);return;}
  if(d.entry_type==='receipt'&&d.status==='forecast')d.status='reported';
  if(d.entry_type==='receipt'&&d.status==='verified'&&!['owner','admin'].includes(role)){msg('Only workspace owners or admins can verify a receipt.',true);return;}
  btn.disabled=true;
