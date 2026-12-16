@@ -1,0 +1,60 @@
+name: Velora release verification v2
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: velora-release-verification-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify-site:
+    name: verify-site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate local HTML, links, scripts and secret literals
+        run: node tools/validate-site.mjs
+      - name: Check published workspaces
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://odorhenry002.github.io/velora-intelligence-site"
+          paths=(
+            "/" "/auth.html" "/dashboard.html" "/store.html" "/payment-return.html"
+            "/opportunity-desk.html" "/application-vault.html" "/application-engine.html"
+            "/agent.html" "/sources.html" "/global-command-dashboard.html"
+            "/global-sector-revenue-engine.html" "/operations-control-centre.html"
+            "/sector-sourcing-workspace.html" "/project-delivery-workspace.html"
+            "/project-scope-acceptance.html" "/proposal-quotation-studio.html"
+            "/services-delivery-catalogue.html" "/store-revenue-delivery-control.html"
+            "/global-agriculture-food-livestock-agro-industrial-commerce.html"
+            "/global-aviation-aircraft-commerce.html"
+            "/global-construction-infrastructure-engineering-commerce.html"
+            "/global-energy-commodities-exchange.html"
+            "/global-financial-services-banking-insurance-investment-commerce.html"
+            "/global-healthcare-pharmaceuticals-medical-supply-commerce.html"
+            "/global-logistics-freight-exchange.html"
+            "/global-manufacturing-industrial-supply-factory-network.html"
+            "/global-maritime-shipping-commerce.html"
+            "/global-mining-minerals-natural-resources-commerce.html"
+            "/global-real-estate-property-development-infrastructure-assets.html"
+            "/global-software-ai-platforms-enterprise-saas-commerce.html"
+            "/global-telecom-digital-infrastructure-data-centres.html"
+            "/global-government-public-sector-ppp-development-commerce.html"
+          )
+          for path in "${paths[@]}"; do
+            code="$(curl --location --silent --show-error --output /dev/null --write-out "%{http_code}" --connect-timeout 10 --max-time 30 "${base}${path}" || true)"
+            echo "${path} -> HTTP ${code}"
+            if [[ ! "${code}" =~ ^[23][0-9][0-9]$ ]]; then
+              echo "Published page check failed: ${path}"
+              exit 1
+            fi
+          done
