@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Global opportunity discovery, source coverage, freshness, run history and duplicate-aware procurement intake for Velora Intelligence.">
+<title>Global Opportunity Discovery & Source Reliability | Velora Intelligence</title>
+<style>
+:root{color-scheme:dark;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52;--warn:#ffd38a;--danger:#ff9d9d}
+*{box-sizing:border-box}body{margin:0;padding:18px 13px 50px;font:15px/1.5 system-ui,Arial,sans-serif;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink)}main{width:min(1180px,100%);margin:auto}.top,.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.brand{font-weight:850;letter-spacing:.06em;color:var(--accent)}h1{font-size:clamp(2rem,5vw,3rem);margin:12px 0 4px}h2{font-size:1.2rem;margin:0 0 12px}.muted,.small{color:var(--muted)}.small{font-size:.88rem}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;margin:15px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.stat{font-size:1.9rem;font-weight:850;color:var(--accent)}.label{font-size:.82rem;color:var(--muted)}.card{border-top:1px solid var(--line);padding:13px 0}.card:first-child{border-top:0}.tag{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:2px 9px;color:var(--accent);font-size:.78rem;margin:2px 4px 2px 0}.warning{color:var(--warn)}.danger{color:var(--danger)}a{color:var(--accent)}button,.btn{display:inline-block;padding:10px 13px;border:0;border-radius:8px;background:var(--accent);color:#062018;font:inherit;font-weight:750;cursor:pointer;text-decoration:none;margin:7px 6px 0 0}button.secondary,.btn.secondary{background:transparent;border:1px solid var(--line);color:var(--ink)}button:disabled{opacity:.55;cursor:wait}.status{padding:11px;background:#07111f;border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;margin:12px 0}.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#07111f;color:var(--ink);font:inherit}label{display:block;margin:8px 0 4px;font-weight:650}.hidden{display:none}.meter{height:8px;background:#263b52;border-radius:9px;overflow:hidden}.meter span{display:block;height:100%;background:var(--accent)}
+</style></head><body><main>
+<div class="top"><div class="brand">VELORA INTELLIGENCE · GLOBAL DISCOVERY</div><div><a href="./dashboard.html">Command Centre</a> · <a href="./global-tender-contract-radar.html">Tender Radar</a> · <button id="refresh" class="secondary">Refresh</button> <button id="signout" class="secondary">Sign out</button></div></div>
+<h1>Global Opportunity Discovery</h1><p class="muted">A transparent source register and reliability monitor for public opportunities. Track which feeds are actually integrated, which are reference portals, and how each search performed.</p>
+<div id="status" class="status">Connecting to your private Velora workspace…</div>
+<div id="app" class="hidden">
+<div class="grid">
+<div class="panel"><div class="stat" id="sourceCount">0</div><div class="label">Registered sources</div></div>
+<div class="panel"><div class="stat" id="connectedCount">0</div><div class="label">Configured integrations</div></div>
+<div class="panel"><div class="stat" id="catalogCount">0</div><div class="label">Portal-only sources</div></div>
+<div class="panel"><div class="stat" id="successCount">0</div><div class="label">Successful searches (30 days)</div></div>
+<div class="panel"><div class="stat" id="failureCount">0</div><div class="label">Failed / partial searches (30 days)</div></div>
+</div>
+<div class="panel"><h2>Source coverage register</h2><p class="small">Only World Bank and TED have deployed search functions in this workspace. “Configured” means a function exists—not that every request succeeds. Other portals are reference links, not live integrations.</p><div id="sources">Loading sources…</div></div>
+<div class="panel"><h2>Run discovery</h2><div class="filters"><div><label for="keyword">Opportunity keywords</label><input id="keyword" value="energy infrastructure" maxlength="100" placeholder="e.g. crude oil, logistics, medical supplies"></div><div><label for="country">Country filter (World Bank only)</label><input id="country" maxlength="80" placeholder="e.g. Nigeria"></div><div><label for="limit">Results per source</label><select id="limit"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option></select></div></div><button id="runBoth">Search both configured feeds</button> <button id="runWB" class="secondary">World Bank only</button> <button id="runTED" class="secondary">TED only</button><div class="small muted">The engine does not scrape portal-only sites or bypass logins, CAPTCHAs, access controls or provider rate limits.</div></div>
+<div class="panel"><div class="row"><h2>Latest discovery results</h2><span id="resultMeta" class="small muted">No search performed in this session</span></div><div id="results" class="muted">Run a search to view current notices.</div></div>
+<div class="panel"><h2>Reliability & run history</h2><div id="history" class="muted">Loading history…</div></div>
+<div class="panel"><h2>Coverage roadmap</h2><p class="small">The register separates live integrations from public websites that still need API access, a permitted feed or an approved connector. It does not claim global coverage. Future connectors require provider terms review, stable identifiers, pagination, rate-limit handling, source attribution, deduplication and error monitoring.</p><p class="small warning">A source record is not proof that a tender is open, that a supplier qualifies, or that Velora has authority to bid or broker. Verify the original notice and all amendments before commercial action.</p></div>
+</div></main>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const supabase=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
+const $=id=>document.getElementById(id);let orgId=null,userId=null,sources=[],history=[],results=[];
+const SOURCE_DEFS=[
+{source_code:'world_bank',display_name:'World Bank Group Procurement Notices',source_url:'https://projects.worldbank.org/en/projects-operations/opportunities',source_type:'api',integration_status:'connected',coverage_description:'Deployed authenticated Edge Function; World Bank-financed procurement notices. Live response still needs monitoring.'},
+{source_code:'ted',display_name:'TED — Tenders Electronic Daily',source_url:'https://ted.europa.eu/en/',source_type:'api',integration_status:'connected',coverage_description:'Deployed Search API Edge Function; EU public procurement notices. API response reliability is not yet confirmed.'},
+{source_code:'ungm',display_name:'United Nations Global Marketplace',source_url:'https://www.ungm.org/Public/Notice',source_type:'public_portal',integration_status:'catalog_only',coverage_description:'Public notice portal link only; no API connector is deployed.'},
+{source_code:'afdb',display_name:'African Development Bank Procurement',source_url:'https://www.afdb.org/en/projects-and-operations/procurement',source_type:'public_portal',integration_status:'catalog_only',coverage_description:'Public procurement information portal; no live connector is deployed.'},
+{source_code:'sam_gov',display_name:'SAM.gov Contract Opportunities',source_url:'https://sam.gov/content/opportunities',source_type:'public_portal',integration_status:'catalog_only',coverage_description:'US federal opportunities portal; no API credentials or connector configured.'},
+{source_code:'uk_find_tender',display_name:'UK Find a Tender',source_url:'https://www.find-tender.service.gov.uk/',source_type:'public_portal',integration_status:'catalog_only',coverage_description:'UK public procurement portal; no live connector deployed.'},
+{source_code:'canada_buys',display_name:'CanadaBuys Tender Opportunities',source_url:'https://canadabuys.canada.ca/en/tender-opportunities',source_type:'public_portal',integration_status:'catalog_only',coverage_description:'Canadian public procurement portal; no live connector deployed.'},
+{source_code:'nigeria_bpp',display_name:'Nigeria Bureau of Public Procurement',source_url:'https://www.bpp.gov.ng/',source_type:'public_portal',integration_status:'catalog_only',coverage_description:'Nigerian public procurement regulator website; no verified public API connector deployed.'}
+];
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function msg(v,bad=false){$('status').textContent=v;$('status').style.borderColor=bad?'#ff9d9d':'#263b52';}
+function val(v){if(Array.isArray(v))return v.length?val(v[0]):'';if(v&&typeof v==='object')return v.value??v.text??v['@value']??v.label??'';return v??'';}
+function pick(o,keys){for(const k of keys){const v=val(o?.[k]);if(v!==''&&v!=null)return String(v);}return '';}
+function dateOnly(v){const s=String(v||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(s)?s:null;}
+function normalize(source,raw){
+ const id=pick(raw,['publication-number','publicationNumber','id','notice_id','noticeId','project_id'])||JSON.stringify(raw).slice(0,100);
+ const title=pick(raw,['notice-title','title','project_name','bid_description','description'])||source.toUpperCase()+' notice '+id;
+ const ted=source==='ted';
+ const buyer=pick(raw,['buyer-name','buyerName','buyer_name','project_name']);
+ const country=pick(raw,['buyer-country','buyerCountry','buyer_country','project_ctry_name','country']);
+ const pub=dateOnly(pick(raw,['publication-date','publicationDate','publication_date']));
+ const deadline=dateOnly(pick(raw,['deadline-date-lot','deadlineDateLot','submission_deadline_date']));
+ const sourceUrl=ted?'https://ted.europa.eu/en/search/result?query='+encodeURIComponent(id):pick(raw,['url','notice_url','link'])||'https://projects.worldbank.org/en/projects-operations/opportunities';
+ return {source_code:source,external_notice_id:id,title,buyer_name:buyer||null,buyer_country:country||null,notice_type:pick(raw,['notice_type','notice-type','procurement_method'])|| (ted?'TED notice':'World Bank procurement notice'),publication_date:pub,submission_deadline:deadline,description:pick(raw,['bid_description','description','notice-title','notice-title'])||JSON.stringify(raw).slice(0,8000),category:pick(raw,['procurement_category','category'])||'Public procurement',source_url:sourceUrl,raw_notice:raw};
+}
+function renderSources(){
+ $('sourceCount').textContent=sources.length;$('connectedCount').textContent=sources.filter(s=>s.integration_status==='connected').length;$('catalogCount').textContent=sources.filter(s=>s.integration_status==='catalog_only').length;
+ $('sources').innerHTML=sources.map(s=>{const label=s.integration_status==='connected'?'Function deployed · API unverified':s.integration_status==='catalog_only'?'Portal link only':s.integration_status;const recent=history.find(h=>h.source_code===s.source_code);return '<div class="card"><div class="row"><strong>'+esc(s.display_name)+'</strong><span class="tag">'+esc(label)+'</span></div><div class="small muted">'+esc(s.coverage_description||'')+'</div><div class="small">Last checked: '+esc(s.last_checked_at?new Date(s.last_checked_at).toLocaleString():'Never')+' · Last successful run: '+esc(s.last_success_at?new Date(s.last_success_at).toLocaleString():'Not yet recorded')+' · Last results: '+Number(s.last_result_count||0)+'</div><a href="'+esc(s.source_url)+'" target="_blank" rel="noopener">Open official source ↗</a></div>';}).join('');
+}
+function renderResults(){
+ $('resultMeta').textContent=results.length+' unique notice(s) returned';$('results').innerHTML=results.length?results.map((x,i)=>'<div class="card"><div class="row"><strong>'+esc(x.title)+'</strong><span class="tag">'+esc(x.source_code.toUpperCase())+'</span></div><div class="small muted">'+esc([x.buyer_name,x.buyer_country,x.category].filter(Boolean).join(' · '))+'</div><div class="small">Publication: '+esc(x.publication_date||'Not stated')+' · Deadline: <strong>'+esc(x.submission_deadline||'Not stated')+'</strong></div><p class="small">'+esc((x.description||'').slice(0,400))+'</p><a href="'+esc(x.source_url)+'" target="_blank" rel="noopener">Open original source ↗</a><br><button data-save="'+i+'">Save to procurement radar</button></div>').join(''):'<div class="muted">No records returned. Try a broader keyword or open the source portal directly.</div>';
+ document.querySelectorAll('[data-save]').forEach(b=>b.addEventListener('click',()=>saveNotice(results[Number(b.dataset.save)],b)));
+}
+function renderHistory(){
+ const since=Date.now()-30*86400000;const recent=history.filter(h=>new Date(h.retrieved_at).getTime()>=since);
+ $('successCount').textContent=recent.filter(h=>h.run_status==='success').length;$('failureCount').textContent=recent.filter(h=>h.run_status!=='success').length;
+ $('history').innerHTML=history.length?history.slice(0,30).map(h=>'<div class="card"><div class="row"><strong>'+esc(h.source_code.toUpperCase())+' · '+esc(h.run_status.toUpperCase())+'</strong><span class="tag">'+Number(h.result_count||0)+' results</span></div><div class="small muted">'+esc(h.query_text||'No query')+' · '+new Date(h.retrieved_at).toLocaleString()+' · '+(h.duration_ms==null?'duration unknown':h.duration_ms+' ms')+'</div><div class="small">Duplicates detected: '+Number(h.duplicate_count||0)+(h.error_message?' · <span class="danger">'+esc(h.error_message)+'</span>':'')+'</div></div>').join(''):'No discovery runs recorded yet.';
+}
+async function seedSources(){
+ const payload=SOURCE_DEFS.map(s=>({...s,organization_id:orgId,created_by:userId,updated_at:new Date().toISOString()}));
+ const {error}=await supabase.from('global_discovery_sources').upsert(payload,{onConflict:'organization_id,source_code'});if(error)throw error;
+}
+async function loadAll(){
+ const [sr,hr]=await Promise.all([
+ supabase.from('global_discovery_sources').select('*').eq('organization_id',orgId).order('display_name'),
+ supabase.from('global_discovery_run_history').select('*').eq('organization_id',orgId).order('retrieved_at',{ascending:false}).limit(100)
+ ]);
+ if(sr.error)throw sr.error;if(hr.error)throw hr.error;sources=sr.data||[];history=hr.data||[];renderSources();renderHistory();
+}
+async function logRun(source,query,country,status,count,duplicates,duration,errorText){
+ const s=sources.find(x=>x.source_code===source);
+ const payload={organization_id:orgId,source_id:s?.id||null,created_by:userId,source_code:source,query_text:query,country_filter:country||null,run_status:status,result_count:count,duplicate_count:duplicates,duration_ms:duration,error_message:errorText||null,retrieved_at:new Date().toISOString()};
+ const {error}=await supabase.from('global_discovery_run_history').insert(payload);if(error)throw error;
+ const update={last_checked_at:new Date().toISOString(),last_result_count:count,last_error:errorText||null,updated_at:new Date().toISOString()};
+ if(status==='success')update.last_success_at=new Date().toISOString();
+ if(s)await supabase.from('global_discovery_sources').update(update).eq('id',s.id).eq('organization_id',orgId);
+}
+async function runOne(source,keyword,country,limit){
+ const start=performance.now(),fn=source==='ted'?'market-discovery':'worldbank-discovery';let status='failed',rows=[],errorText=null;
+ try{
+  const body={organization_id:orgId,keyword,limit};if(source==='world_bank'&&country)body.country=country;
+  const {data,error}=await supabase.functions.invoke(fn,{body});
+  if(error)throw new Error(error.message);if(data?.error)throw new Error(data.error);
+  const raw=Array.isArray(data?.results)?data.results:[];rows=raw.map(x=>normalize(source,x));status='success';
+ }catch(e){errorText=String(e.message||e).slice(0,1000);}
+ const elapsed=Math.round(performance.now()-start);
+ const unique=new Map();for(const x of rows){const key=x.source_code+'|'+x.external_notice_id;unique.set(key,x);}
+ const duplicates=rows.length-unique.size;
+ await logRun(source,keyword,country,status,unique.size,duplicates,elapsed,errorText);
+ return {source,rows:[...unique.values()],status,error:errorText,duration:elapsed,duplicates};
+}
+async function runDiscovery(mode){
+ const keyword=$('keyword').value.trim(),country=$('country').value.trim(),limit=Number($('limit').value);if(keyword.length<2){msg('Enter at least two characters.',true);return;}
+ const buttons=['runBoth','runWB','runTED'];buttons.forEach(id=>$(id).disabled=true);results=[];$('results').textContent='Querying configured source functions…';
+ try{
+  const selected=mode==='both'?['world_bank','ted']:[mode];const outcomes=await Promise.all(selected.map(s=>runOne(s,keyword,country,limit)));
+  const all=outcomes.flatMap(o=>o.rows);const unique=new Map();for(const x of all){const k=x.source_code+'|'+x.external_notice_id;unique.set(k,x);}results=[...unique.values()];
+  const errors=outcomes.filter(o=>o.status!=='success');renderResults();await loadAll();
+  msg(errors.length?'Discovery completed with '+errors.length+' source failure(s). Check the run history.':'Discovery completed. Check the source timestamp and original notice before acting.',errors.length>0);
+ }catch(e){msg('Discovery logging or refresh failed: '+e.message,true);}finally{buttons.forEach(id=>$(id).disabled=false);}
+}
+async function saveNotice(x,btn){
+ btn.disabled=true;try{
+  const {data:existing,error:findError}=await supabase.from('global_procurement_notices').select('id,review_status,verification_status,next_action').eq('organization_id',orgId).eq('source_code',x.source_code).eq('external_notice_id',x.external_notice_id).maybeSingle();
+  if(findError)throw findError;
+  const fields={title:x.title,buyer_name:x.buyer_name,buyer_country:x.buyer_country,notice_type:x.notice_type,publication_date:x.publication_date,submission_deadline:x.submission_deadline,description:x.description,category:x.category,source_url:x.source_url,raw_notice:x.raw_notice,updated_at:new Date().toISOString()};
+  if(existing){const {error}=await supabase.from('global_procurement_notices').update(fields).eq('id',existing.id).eq('organization_id',orgId);if(error)throw error;msg('Duplicate source notice refreshed. Your existing review and verification states were preserved.');}
+  else{const {error}=await supabase.from('global_procurement_notices').insert({...fields,organization_id:orgId,created_by:userId,source_code:x.source_code,external_notice_id:x.external_notice_id,review_status:'saved',verification_status:'unverified',next_action:'Open original notice and verify status, eligibility, documents and deadline'});if(error)throw error;msg('New notice saved privately as unverified.');}
+ }catch(e){msg('Could not save notice: '+e.message,true);}finally{btn.disabled=false;}
+}
+async function start(){
+ try{const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;if(!session)throw new Error('Sign in to Velora first.');userId=session.user.id;
+ const {data:members,error:me}=await supabase.from('organization_members').select('organization_id').eq('user_id',userId);if(me)throw me;if(!members?.length)throw new Error('No workspace membership found.');
+ const {data:orgs,error:oe}=await supabase.from('organizations').select('id,name').in('id',members.map(m=>m.organization_id));if(oe)throw oe;const org=orgs.find(o=>o.name==='VELORA INTELLIGENCE')||orgs[0];orgId=org.id;
+ $('app').classList.remove('hidden');await seedSources();await loadAll();msg('Connected to '+org.name+'. Two source functions are configured; other entries are portal links only.');
+ }catch(e){msg(e.message||'Could not connect.',true);}
+}
+$('runBoth').addEventListener('click',()=>runDiscovery('both'));$('runWB').addEventListener('click',()=>runDiscovery('world_bank'));$('runTED').addEventListener('click',()=>runDiscovery('ted'));$('refresh').addEventListener('click',()=>loadAll().then(()=>msg('Source register and run history refreshed.')).catch(e=>msg(e.message,true)));$('signout').addEventListener('click',async()=>{await supabase.auth.signOut();location.href='./auth.html';});start();
+</script></body></html>
