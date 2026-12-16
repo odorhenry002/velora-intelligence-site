@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Create clear, client-ready service proposals and quotations with scope, milestones, assumptions and payment terms."><title>Proposal & Quotation Studio | Velora</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52}*{box-sizing:border-box}body{margin:0;padding:18px 14px 50px;font:15px/1.55 system-ui,Arial,sans-serif;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink)}main{width:min(1100px,100%);margin:auto}.top,.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}a{color:var(--accent)}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1}.muted{color:var(--muted)}.panel,.paper{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;margin:15px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}label{display:block;font-weight:650;margin:9px 0 4px}input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#07111f;color:var(--ink);font:inherit}textarea{min-height:90px}button,.btn{display:inline-block;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--accent);color:#062018;font:inherit;font-weight:750;cursor:pointer;text-decoration:none}.secondary{background:transparent;color:var(--ink)}.paper{background:#fff;color:#172334;padding:26px}.paper h2,.paper h3{color:#172334}.paper .muted{color:#526174}.paper pre{white-space:pre-wrap;font:inherit}.note{border-left:3px solid var(--accent);padding:10px 13px;background:#0a1928}.small{font-size:.88rem}@media print{body{background:#fff;color:#172334;padding:0}.top,.form-panel,.actions,.note{display:none!important}main{width:100%}.paper{border:0;border-radius:0;margin:0;padding:12mm;background:#fff;color:#172334;break-inside:avoid}.paper h2,.paper h3{color:#172334}.paper .muted{color:#526174}}
+</style></head><body><main>
+<div class="top"><strong>VELORA INTELLIGENCE · COMMERCIAL WORKSPACE</strong><nav><a href="./global-income-command-centre.html">Income Command Centre</a> · <a href="./services-delivery-catalogue.html">Service Catalogue</a> · <a href="./dashboard.html">Dashboard</a></nav></div>
+<h1>Proposal & Quotation Studio</h1><p class="muted">Turn a genuine client brief into a clear, editable service proposal. Complete the fields, review every term, then print or save as PDF from your browser.</p>
+<div class="note small"><strong>Commercial safeguard:</strong> this tool drafts documents from information you enter. It does not verify a client, create a contract, send an offer, guarantee payment or provide legal advice. Do not invent references, credentials, delivery capacity or client approvals.</div>
+<section class="panel form-panel"><h2>Proposal details</h2>
+<div class="grid">
+<div><label>Your business / trading name</label><input id="seller" value="Velora Intelligence"></div>
+<div><label>Client / organisation</label><input id="client" placeholder="Client's legal or trading name"></div>
+<div><label>Client contact (optional)</label><input id="contact" placeholder="Name or department"></div>
+<div><label>Proposal reference</label><input id="reference" placeholder="e.g. VEL-PROP-001"></div>
+<div><label>Project / service title</label><input id="project" placeholder="e.g. Business website design"></div>
+<div><label>Currency</label><select id="currency"><option value="USD">USD</option><option value="NGN">NGN</option><option value="GBP">GBP</option><option value="EUR">EUR</option><option value="GHS">GHS</option><option value="KES">KES</option><option value="ZAR">ZAR</option><option value="AED">AED</option></select></div>
+<div><label>Quotation amount</label><input id="amount" type="number" min="0" step="0.01" placeholder="0.00"></div>
+<div><label>Offer validity (days)</label><input id="validity" type="number" min="1" max="90" value="14"></div>
+<div><label>Estimated delivery period</label><input id="timeline" placeholder="e.g. 10 business days after kickoff"></div>
+<div><label>Proposed start condition</label><input id="start" value="After written acceptance, agreed deposit and receipt of required materials"></div>
+</div>
+<label>Client's stated objective / problem</label><textarea id="objective" placeholder="Summarise the client's actual request."></textarea>
+<label>Scope and deliverables (one per line)</label><textarea id="scope" placeholder="Responsive five-page business website&#10;Contact form and WhatsApp link&#10;Basic search-engine metadata&#10;Deployment and handover"></textarea>
+<label>Milestones and payment schedule (one per line)</label><textarea id="milestones" placeholder="40% kickoff deposit — before work begins&#10;40% after design approval / working draft&#10;20% after final handover"></textarea>
+<label>Client responsibilities / assumptions</label><textarea id="assumptions" placeholder="Client supplies approved text, images, domain access and feedback within agreed timeframes."></textarea>
+<label>Exclusions / items priced separately</label><textarea id="exclusions" placeholder="Domain registration, hosting, paid plugins, third-party subscriptions, major scope changes."></textarea>
+<label>Support, revisions and acceptance terms</label><textarea id="terms" placeholder="Includes two reasonable revision rounds within the agreed scope. Client reviews deliverables within five business days. Additional work requires written approval and a separate quotation."></textarea>
+<div class="actions"><button id="generate" type="button">Generate proposal</button><button id="copy" class="secondary" type="button">Copy proposal text</button><button id="print" class="secondary" type="button">Print / Save PDF</button></div>
+<p id="status" class="small muted" aria-live="polite">Fill in the actual client brief and pricing before generating.</p>
+</section>
+<section class="paper" id="preview"><h2>Service Proposal & Quotation</h2><p class="muted">Your generated proposal will appear here.</p></section>
+<footer class="small muted">Velora Intelligence · Review currency, tax, local law, scope, intellectual-property ownership and payment terms before sending. A proposal is not a signed contract.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const val=id=>$(id).value.trim();
+let proposal='';
+function lines(id){return val(id).split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function money(){const n=Number(val('amount'));return val('amount')!==''&&Number.isFinite(n)?new Intl.NumberFormat(undefined,{style:'currency',currency:val('currency'),maximumFractionDigits:2}).format(n):'To be agreed'}
+function generate(){
+const today=new Date().toLocaleDateString();const expiry=Math.max(1,Math.min(90,Number(val('validity'))||14));const end=new Date(Date.now()+expiry*86400000).toLocaleDateString();
+const list=(items)=>items.length?'<ul>'+items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p class="muted">Not specified — complete before sending.</p>';
+const fields=[['Prepared by',val('seller')||'Not specified'],['Prepared for',val('client')||'Client name required'],['Attention',val('contact')||'—'],['Reference',val('reference')||'Not assigned'],['Date',today],['Valid until',end]];
+proposal='SERVICE PROPOSAL & QUOTATION\n\n'+fields.map(x=>x[0]+': '+x[1]).join('\n')+'\n\nPROJECT: '+(val('project')||'Project title required')+'\nOBJECTIVE: '+(val('objective')||'Not specified')+'\n\nSCOPE & DELIVERABLES\n'+lines('scope').map(x=>'• '+x).join('\n')+'\n\nPRICE: '+money()+'\nDELIVERY: '+(val('timeline')||'To be agreed')+'\nSTART CONDITION: '+(val('start')||'To be agreed')+'\n\nMILESTONES & PAYMENT SCHEDULE\n'+lines('milestones').map(x=>'• '+x).join('\n')+'\n\nCLIENT RESPONSIBILITIES & ASSUMPTIONS\n'+lines('assumptions').map(x=>'• '+x).join('\n')+'\n\nEXCLUSIONS\n'+lines('exclusions').map(x=>'• '+x).join('\n')+'\n\nSUPPORT, REVISIONS & ACCEPTANCE\n'+(val('terms')||'To be agreed')+'\n\nACCEPTANCE\nIf these terms are acceptable, the parties should confirm acceptance in writing and execute any required agreement before work begins. This proposal is not a signed contract.\n\nPrepared by '+(val('seller')||'Velora Intelligence');
+$('preview').innerHTML='<h2>Service Proposal & Quotation</h2><p><strong>'+esc(val('project')||'Project title required')+'</strong></p><div class="grid">'+fields.map(x=>'<div><strong>'+esc(x[0])+'</strong><br>'+esc(x[1])+'</div>').join('')+'</div><h3>1. Client objective</h3><p>'+esc(val('objective')||'Not specified')+'</p><h3>2. Scope and deliverables</h3>'+list(lines('scope'))+'<h3>3. Price and delivery</h3><p><strong>'+esc(money())+'</strong> · '+esc(val('timeline')||'Delivery period to be agreed')+'</p><p>Start condition: '+esc(val('start')||'To be agreed')+'</p><h3>4. Milestones and payment schedule</h3>'+list(lines('milestones'))+'<h3>5. Client responsibilities and assumptions</h3>'+list(lines('assumptions'))+'<h3>6. Exclusions</h3>'+list(lines('exclusions'))+'<h3>7. Support, revisions and acceptance</h3><p>'+esc(val('terms')||'To be agreed')+'</p><h3>8. Acceptance</h3><p>If these terms are acceptable, the parties should confirm acceptance in writing and execute any required agreement before work begins. This proposal is not a signed contract.</p><p class="muted">Prepared by '+esc(val('seller')||'Velora Intelligence')+'. This draft must be reviewed before issue.</p>';
+$('status').textContent='Proposal generated locally. Review every field and confirm the commercial terms before sending.';
+}
+$('generate').addEventListener('click',generate);
+$('copy').addEventListener('click',async()=>{if(!proposal)generate();try{await navigator.clipboard.writeText(proposal);$('status').textContent='Proposal text copied.'}catch(e){$('status').textContent='Copy unavailable in this browser. Use Print / Save PDF instead.'}});
+$('print').addEventListener('click',()=>{if(!proposal)generate();window.print()});
+</script></body></html>
