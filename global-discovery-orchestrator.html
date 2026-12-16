@@ -72,7 +72,7 @@ async function saveResults(){
  let savedCount=0,existingCount=0,errors=[];
  const known=new Set(),pendingKeys=new Set(),fresh=[];
  try{
-  for(let offset=0;offset<5000;offset+=1000){
+  for(let offset=0;offset<50000;offset+=1000){
    const {data,error}=await db.from('opportunities').select('source_url').eq('organization_id',orgId).not('source_url','is',null).range(offset,offset+999);
    if(error)throw error;
    for(const row of data||[]){const key=canonicalUrl(row.source_url);if(key)known.add(key);}
@@ -88,10 +88,10 @@ async function saveResults(){
    const chunk=payload.slice(i,i+100);
    const {data,error}=await db.from('opportunities').insert(chunk).select('id');
    if(error)errors.push('Batch '+(Math.floor(i/100)+1)+': '+error.message);
-   else{const count=data?.length||0;savedCount+=count;for(const x of fresh.slice(i,i+100))x.saved=true;}
+   else{const count=data?.length||0;savedCount+=count;for(const x of fresh.slice(i,i+count))x.saved=true;if(count<chunk.length)errors.push('Batch '+(Math.floor(i/100)+1)+': database returned '+count+' saved rows for '+chunk.length+' submitted records.');}
   }
   $('saveStatus').textContent='New leads saved: '+savedCount+'. Existing or repeated links skipped: '+existingCount+'. '+(errors.length?'Some batches failed: '+errors.join(' | '):'All new records saved as unverified leads.');
- }catch(e){$('saveStatus').textContent='Duplicate check failed; nothing was inserted: '+(e?.message||String(e));}
+ }catch(e){$('saveStatus').textContent='Duplicate check or save process was interrupted; review the workspace before retrying: '+(e?.message||String(e));}
  render();
 }
 $('launch').addEventListener('click',launch);$('stop').addEventListener('click',()=>{stopRequested=true;$('progressText').textContent='Stop requested; current requests will finish.';});$('export').addEventListener('click',exportCsv);$('save').addEventListener('click',saveResults);$('filter').addEventListener('input',render);$('typeFilter').addEventListener('change',render);start();
