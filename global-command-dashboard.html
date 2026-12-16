@@ -73,7 +73,43 @@
 <h3>Comparable quotations</h3>
 <div class="tablewrap"><table><thead><tr><th>Supplier / country</th><th>Item / specification</th><th>Quantity</th><th>Unit price</th><th>Goods subtotal</th><th>Complete landed total</th><th>Currency</th><th>Evidence / verification</th></tr></thead><tbody id="supplierQuoteRows"><tr><td colspan="8">Loading…</td></tr></tbody></table></div>
 </section>
-<section class="panel"><h2>Open operational workspaces</h2><div class="links">
+
+<section class="panel" id="sourcingPanel"><h2>Supplier sourcing & RFQ tracker</h2>
+<p class="small muted">Create a structured sourcing brief, register potential suppliers with source URLs, and prepare RFQ drafts. This workspace does not scrape restricted websites or send emails/messages. A lead is not verified merely because a URL is recorded.</p>
+<h3>New sourcing brief</h3>
+<div class="grid">
+<label>Request title<br><input id="sourcingTitle" maxlength="240" placeholder="e.g. Source industrial diesel suppliers"></label>
+<label>Product / service<br><input id="sourcingProduct" maxlength="2000" placeholder="What do you need?"></label>
+<label>Comparable item key<br><input id="sourcingKey" maxlength="180" placeholder="e.g. diesel-en590-50ppm"></label>
+<label>Specification<br><input id="sourcingSpec" maxlength="1000" placeholder="Grade, standard, model, scope"></label>
+<label>Quantity<br><input id="sourcingQty" type="number" min="0" step="any"></label>
+<label>Unit<br><input id="sourcingUnit" maxlength="40" placeholder="litres, tonnes, units"></label>
+<label>Target supplier country<br><input id="sourcingCountry" maxlength="100"></label>
+<label>Delivery location<br><input id="sourcingLocation" maxlength="180" placeholder="City, port, country"></label>
+<label>Required by<br><input id="sourcingDate" type="date"></label>
+<label>Preferred currency<br><input id="sourcingCurrency" maxlength="3" placeholder="NGN, USD, EUR"></label>
+<label>Budget (optional)<br><input id="sourcingBudget" type="number" min="0" step="any"></label>
+</div>
+<label>Sourcing notes / evaluation criteria<br><textarea id="sourcingNotes" rows="3" maxlength="4000" placeholder="Quality, certifications, minimum order, delivery and evaluation criteria"></textarea></label>
+<button id="saveSourcingRequest" class="btn">Save sourcing brief</button>
+<hr style="border-color:var(--line);margin:20px 0">
+<h3>Register a supplier lead</h3>
+<div class="grid">
+<label>Related sourcing brief<br><select id="leadRequest"><option value="">Select request (optional)</option></select></label>
+<label>Supplier name<br><input id="leadSupplierName" maxlength="240"></label>
+<label>Country<br><input id="leadCountry" maxlength="100"></label>
+<label>Website (HTTPS)<br><input id="leadWebsite" type="url" placeholder="https://..."></label>
+<label>Source page / evidence (HTTPS)<br><input id="leadSource" type="url" placeholder="https://..."></label>
+<label>Match reason<br><input id="leadMatchReason" maxlength="500" placeholder="Why this supplier may fit"></label>
+</div>
+<label>Evidence summary (what the source actually states)<br><textarea id="leadEvidence" rows="2" maxlength="2000"></textarea></label>
+<button id="saveSupplierLead" class="btn">Save supplier lead</button><button id="refreshSourcing" class="btn alt">Refresh sourcing tracker</button>
+<div id="sourcingStatus" class="notice" aria-live="polite">Sourcing tracker not loaded yet.</div>
+<h3>Saved sourcing requests</h3>
+<div class="tablewrap"><table><thead><tr><th>Request</th><th>Product / spec</th><th>Quantity</th><th>Destination</th><th>Required by</th><th>Status</th></tr></thead><tbody id="sourcingRequestRows"><tr><td colspan="6">Loading…</td></tr></tbody></table></div>
+<h3>Supplier leads</h3>
+<div class="tablewrap"><table><thead><tr><th>Supplier</th><th>Country</th><th>Related request</th><th>Source / evidence</th><th>Verification</th><th>Outreach</th></tr></thead><tbody id="supplierLeadRows"><tr><td colspan="6">Loading…</td></tr></tbody></table></div>
+</section>\n<section class="panel"><h2>Open operational workspaces</h2><div class="links">
 <a class="btn alt" href="tools/global-opportunity-engine.html">Funding & opportunity engine</a>
 <a class="btn alt" href="global-opportunity-intelligence.html">Global opportunity intelligence</a>
 <a class="btn alt" href="global-discovery-orchestrator.html">Global discovery orchestrator</a>
@@ -96,7 +132,7 @@ function metric(label,value){const d=document.createElement('div');d.className='
 function setMetrics(id,items){const r=$(id);r.replaceChildren();items.forEach(x=>r.appendChild(metric(x[0],x[1])));}
 function addCurrencyTotals(el,rows,field,currencyField){const map={};(rows||[]).forEach(x=>{const n=Number(x[field]);if(Number.isFinite(n)&&n>0){const cur=(x[currencyField]||'Unspecified currency').toUpperCase?.()||'Unspecified currency';map[cur]=(map[cur]||0)+n;}});const bits=Object.entries(map).map(([c,n])=>c+' '+fmt(n));el.textContent=bits.length?bits.join(' · '):'No recorded amounts.';}
 function tableRows(rows){const root=$('recent');root.replaceChildren();if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.textContent='No recent records found.';tr.appendChild(td);root.appendChild(tr);return;}rows.sort((a,b)=>new Date(b.at||0)-new Date(a.at||0)).slice(0,18).forEach(x=>{const tr=document.createElement('tr');[x.title,x.area,x.status,x.date].forEach(v=>{const td=document.createElement('td');td.textContent=safe(v);tr.appendChild(td);});root.appendChild(tr);});}
-async function init(){try{const {data,error}=await db.auth.getSession();if(error)throw error;session=data.session;if(!session){$('status').textContent='Sign in through Velora Workspace Sign In to view your organisation dashboard.';return;}const {data:members,error:me}=await db.from('organization_members').select('organization_id,organizations(name)').eq('user_id',session.user.id).order('created_at',{ascending:true});if(me)throw me;if(!members?.length)throw new Error('No organisation membership found for this account.');const preferred=members.find(x=>String(x.organizations?.name||'').trim()==='VELORA INTELLIGENCE')||members[0];orgId=preferred.organization_id;$('status').textContent='Connected to '+(preferred.organizations?.name||'your workspace')+'. Loading workspace records…';await refresh();await loadAutomation();await loadPortfolio();await loadSupplierIntelligence();}catch(e){$('status').textContent='Workspace connection error: '+(e.message||'Unknown error');}}
+async function init(){try{const {data,error}=await db.auth.getSession();if(error)throw error;session=data.session;if(!session){$('status').textContent='Sign in through Velora Workspace Sign In to view your organisation dashboard.';return;}const {data:members,error:me}=await db.from('organization_members').select('organization_id,organizations(name)').eq('user_id',session.user.id).order('created_at',{ascending:true});if(me)throw me;if(!members?.length)throw new Error('No organisation membership found for this account.');const preferred=members.find(x=>String(x.organizations?.name||'').trim()==='VELORA INTELLIGENCE')||members[0];orgId=preferred.organization_id;$('status').textContent='Connected to '+(preferred.organizations?.name||'your workspace')+'. Loading workspace records…';await refresh();await loadAutomation();await loadPortfolio();await loadSupplierIntelligence();await loadSourcingTracker();}catch(e){$('status').textContent='Workspace connection error: '+(e.message||'Unknown error');}}
 async function refresh(){if(!session||!orgId)return;$('refresh').disabled=true;$('status').textContent='Refreshing live workspace records…';const specs=[
 ['fundingApps','global_funding_applications','id,application_title,application_status,deadline_at,next_follow_up_at,requested_amount,currency_code,created_at'],
 ['fundingOpps','global_funding_opportunities','id,programme_title,opportunity_status,verification_status,deadline_at,maximum_amount,currency_code,created_at'],
@@ -249,7 +285,44 @@ $('createPortfolioDraft').addEventListener('click',async()=>{
 });
 
 
-async function loadSupplierIntelligence(){
+
+async function loadSourcingTracker(){
+ if(!orgId||!session)return;
+ const [requests,leads]=await Promise.all([
+  db.from('supplier_sourcing_requests').select('id,request_title,item_key,product_or_service,specification,quantity,unit_of_measure,target_country,delivery_location,required_by,status').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300),
+  db.from('supplier_sourcing_leads').select('id,supplier_name,country,request_id,source_url,evidence_summary,verification_status,outreach_status').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(500)
+ ]);
+ if(requests.error||leads.error){$('sourcingStatus').textContent='Sourcing tracker error: '+[requests.error,leads.error].filter(Boolean).map(x=>x.message).join(' | ');return;}
+ const reqSel=$('leadRequest');reqSel.replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent='Select request (optional)';reqSel.appendChild(empty);
+ (requests.data||[]).forEach(r=>{const o=document.createElement('option');o.value=r.id;o.textContent=r.request_title;reqSel.appendChild(o);});
+ const reqBody=$('sourcingRequestRows');reqBody.replaceChildren();
+ if(!requests.data?.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='No sourcing briefs created.';tr.appendChild(td);reqBody.appendChild(tr);}
+ (requests.data||[]).forEach(r=>{const tr=document.createElement('tr');[r.request_title,r.product_or_service+(r.specification?' · '+r.specification:''),r.quantity===null?'Not specified':r.quantity+' '+(r.unit_of_measure||''),(r.delivery_location||'Not specified')+(r.target_country?' · '+r.target_country:''),r.required_by||'Not specified',r.status].forEach(v=>{const td=document.createElement('td');td.textContent=String(v??'—');tr.appendChild(td);});reqBody.appendChild(tr);});
+ const leadBody=$('supplierLeadRows');leadBody.replaceChildren();const reqMap=new Map((requests.data||[]).map(r=>[r.id,r.request_title]));
+ if(!leads.data?.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='No supplier leads registered.';tr.appendChild(td);leadBody.appendChild(tr);}
+ (leads.data||[]).forEach(l=>{const tr=document.createElement('tr');const vals=[l.supplier_name,l.country||'—',reqMap.get(l.request_id)||'Unlinked',l.evidence_summary||'No evidence summary',l.verification_status,l.outreach_status];vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=String(v??'—');if(i===3){const a=document.createElement('a');a.href=l.source_url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open source';td.append(document.createTextNode(' · '),a);}tr.appendChild(td);});leadBody.appendChild(tr);});
+ $('sourcingStatus').textContent=(requests.data||[]).length+' sourcing brief(s), '+(leads.data||[]).length+' supplier lead(s) loaded. No outreach has been sent.';
+}
+$('saveSourcingRequest').addEventListener('click',async()=>{
+ const request_title=$('sourcingTitle').value.trim(),product_or_service=$('sourcingProduct').value.trim(),quantity=$('sourcingQty').value.trim()===''?null:Number($('sourcingQty').value),budget_amount=$('sourcingBudget').value.trim()===''?null:Number($('sourcingBudget').value),preferred_currency=$('sourcingCurrency').value.trim().toUpperCase()||null;
+ if(request_title.length<3||product_or_service.length<2||(quantity!==null&&!(quantity>0))||(budget_amount!==null&&budget_amount<0)||(preferred_currency&&!/^[A-Z]{3}$/.test(preferred_currency))){$('sourcingStatus').textContent='Check request title, product/service, quantity, budget and 3-letter currency code.';return;}
+ const row={organization_id:orgId,created_by:session.user.id,request_title,product_or_service,item_key:$('sourcingKey').value.trim()||null,specification:$('sourcingSpec').value.trim()||null,quantity,unit_of_measure:$('sourcingUnit').value.trim()||null,target_country:$('sourcingCountry').value.trim()||null,delivery_location:$('sourcingLocation').value.trim()||null,required_by:$('sourcingDate').value||null,preferred_currency,budget_amount,sourcing_notes:$('sourcingNotes').value.trim()||null,status:'draft'};
+ $('saveSourcingRequest').disabled=true;const {error}=await db.from('supplier_sourcing_requests').insert(row);$('saveSourcingRequest').disabled=false;
+ if(error){$('sourcingStatus').textContent='Could not save sourcing brief: '+error.message;return;}
+ ['sourcingTitle','sourcingProduct','sourcingKey','sourcingSpec','sourcingQty','sourcingUnit','sourcingCountry','sourcingLocation','sourcingDate','sourcingCurrency','sourcingBudget','sourcingNotes'].forEach(id=>$(id).value='');
+ $('sourcingStatus').textContent='Sourcing brief saved as draft. Review its requirements before moving it to sourcing.';await loadSourcingTracker();
+});
+$('saveSupplierLead').addEventListener('click',async()=>{
+ const supplier_name=$('leadSupplierName').value.trim(),source_url=$('leadSource').value.trim(),website_url=$('leadWebsite').value.trim();
+ if(supplier_name.length<2||!source_url.startsWith('https://')||(website_url&&!website_url.startsWith('https://'))){$('sourcingStatus').textContent='Enter a supplier name and a valid HTTPS source URL; website must also use HTTPS.';return;}
+ const row={organization_id:orgId,created_by:session.user.id,request_id:$('leadRequest').value||null,supplier_name,country:$('leadCountry').value.trim()||null,website_url:website_url||null,source_url,evidence_summary:$('leadEvidence').value.trim()||null,match_reason:$('leadMatchReason').value.trim()||null};
+ $('saveSupplierLead').disabled=true;const {error}=await db.from('supplier_sourcing_leads').insert(row);$('saveSupplierLead').disabled=false;
+ if(error){$('sourcingStatus').textContent='Could not save supplier lead: '+error.message;return;}
+ ['leadSupplierName','leadCountry','leadWebsite','leadSource','leadEvidence','leadMatchReason'].forEach(id=>$(id).value='');$('leadRequest').value='';
+ $('sourcingStatus').textContent='Supplier lead saved as unverified. Source evidence still requires human review.';await loadSourcingTracker();
+});
+$('refreshSourcing').addEventListener('click',loadSourcingTracker);
+\nasync function loadSupplierIntelligence(){
  if(!orgId||!session)return;
  const [suppliers,quotes]=await Promise.all([
   db.from('supplier_directory').select('id,supplier_name,country,verification_status').eq('organization_id',orgId).order('supplier_name').limit(500),
