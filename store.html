@@ -4,36 +4,60 @@
 :root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52}*{box-sizing:border-box}body{margin:0;padding:24px 14px;font:16px/1.6 system-ui,Arial,sans-serif;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink)}main{width:min(1000px,100%);margin:auto}a{color:var(--accent)}.brand,.tag{color:var(--accent);font-weight:800;letter-spacing:.08em}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}.muted{color:var(--muted)}button{background:var(--accent);color:#062018;border:0;border-radius:8px;padding:12px 16px;font:inherit;font-weight:800;cursor:pointer}button:disabled{opacity:.5}.status{padding:12px;border:1px solid var(--line);border-radius:8px;margin:16px 0;white-space:pre-wrap}.price{font-size:1.5rem;font-weight:800}
 </style></head><body><main>
 <p class="brand">VELORA INTELLIGENCE</p><h1>Velora Store</h1><p class="muted">Business research, supplier intelligence and procurement support. Prices are in Nigerian naira. Service scope and delivery dates are confirmed before work begins.</p><p class="status">Checkout is currently in Paystack test mode. Use test payment details only; do not treat a test transaction as customer revenue. Live checkout will open after a successful end-to-end test and owner approval.</p>
-<div id="status" class="status">Loading the published catalogue…</div><p><a href="auth.html">Sign in / create account</a> · <a href="index.html">Homepage</a></p>
+<div id="status" class="status" role="status" aria-live="polite">Connecting to the published catalogue…</div><button id="retry" type="button" hidden>Retry catalogue loading</button><p><a href="auth.html">Sign in / create account</a> · <a href="index.html">Homepage</a></p>
 <div id="products" class="grid"></div>
 <script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-const supabase=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
-const status=document.getElementById('status'), grid=document.getElementById('products');
+const status=document.getElementById('status'), grid=document.getElementById('products'), retry=document.getElementById('retry');
 const requestedCheckout=new URLSearchParams(location.search).get('checkout');
-const money=k=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:0}).format(k/100);
+const money=k=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:0}).format(Number(k)/100);
 function msg(s){status.textContent=s}
+function showRetry(){retry.hidden=false}
+retry.addEventListener('click',()=>{retry.hidden=true;grid.replaceChildren();load()});
 async function load(){
- const {data,error}=await supabase.from('store_products').select('slug,name,description,amount_kobo,currency_code').eq('is_published',true).order('amount_kobo');
- if(error){msg('Catalogue could not load: '+error.message);return}
- if(!data?.length){msg('No products are published yet.');return}
- msg('Catalogue loaded. Sign in before checkout.');
- for(const p of data){
-  const card=document.createElement('article');card.className='card';
-  const name=document.createElement('h2');name.textContent=p.name;
-  const desc=document.createElement('p');desc.className='muted';desc.textContent=p.description;
-  const price=document.createElement('p');price.className='price';price.textContent=money(p.amount_kobo);
-  const btn=document.createElement('button');btn.textContent='Start test checkout';btn.dataset.productSlug=p.slug;
-  btn.addEventListener('click',()=>startCheckout(p,btn));
-  card.append(name,desc,price,btn);grid.append(card);
- }
- if(requestedCheckout){
-  const product=data.find(x=>x.slug===requestedCheckout);
-  const {data:{session}}=await supabase.auth.getSession();
-  if(product&&session){const button=[...grid.querySelectorAll('button')].find(x=>x.dataset.productSlug===requestedCheckout);if(button)await startCheckout(product,button);}
+ retry.hidden=true;
+ grid.replaceChildren();
+ msg('Connecting to the published catalogue…');
+ try{
+  const moduleUrl='https://esm.sh/@supabase/supabase-js@2';
+  const {createClient}=await import(moduleUrl);
+  const supabase=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM',{
+   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+  });
+  msg('Connected. Loading available services…');
+  let timeoutId;
+  const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('The catalogue request timed out. Check your internet connection and try again.')),15000)});
+  let result;
+  try{
+   result=await Promise.race([
+    supabase.from('store_products').select('slug,name,description,amount_kobo,currency_code').eq('is_published',true).order('amount_kobo'),
+    timeout
+   ]);
+  }finally{clearTimeout(timeoutId)}
+  const {data,error}=result;
+  if(error)throw new Error('Catalogue service error: '+(error.message||'Request rejected')+(error.code?' ('+error.code+')':''));
+  if(!Array.isArray(data)||!data.length){msg('No services are currently published. Please check back later.');return}
+  for(const p of data){
+   const card=document.createElement('article');card.className='card';
+   const name=document.createElement('h2');name.textContent=p.name||'Service';
+   const desc=document.createElement('p');desc.className='muted';desc.textContent=p.description||'Service details will be confirmed before checkout.';
+   const price=document.createElement('p');price.className='price';price.textContent=money(p.amount_kobo);
+   const btn=document.createElement('button');btn.textContent='Start test checkout';btn.dataset.productSlug=p.slug;
+   btn.addEventListener('click',()=>startCheckout(p,btn,supabase));
+   card.append(name,desc,price,btn);grid.append(card);
+  }
+  msg('Catalogue loaded. Sign in before checkout.');
+  if(requestedCheckout){
+   const product=data.find(x=>x.slug===requestedCheckout);
+   const {data:{session}}=await supabase.auth.getSession();
+   if(product&&session){const button=[...grid.querySelectorAll('button')].find(x=>x.dataset.productSlug===requestedCheckout);if(button)await startCheckout(product,button,supabase);}
+  }
+ }catch(e){
+  console.error('Velora catalogue load failed:',e);
+  msg('We could not load the catalogue. '+(e?.message||'Please try again.'))
+  showRetry();
  }
 }
-async function startCheckout(product,btn){
+async function startCheckout(product,btn,supabase){
  btn.disabled=true;msg('Checking your account and preparing secure checkout…');
  try{
   const {data:{session}}=await supabase.auth.getSession();
@@ -42,7 +66,7 @@ async function startCheckout(product,btn){
   if(error){
    let detail='';
    try{const response=error.context;if(response&&typeof response.json==='function'){const body=await response.json();detail=body?.error||body?.message||''}}catch{}
-   throw new Error(detail||error.message||'Checkout request failed. Open Supabase function logs for details.');
+   throw new Error(detail||error.message||'Checkout request failed. Please try again.');
   }
   if(!data?.authorization_url)throw new Error(data?.error||'Checkout link was not returned.');
   location.href=data.authorization_url;
