@@ -15,6 +15,8 @@ main{width:min(1100px,100%);margin:auto}.top{display:flex;justify-content:space-
 <h1>Command Centre</h1><p><a class="btn secondary" href="./opportunity-desk.html">Open Cloud Opportunity Desk</a> <a class="btn secondary" href="./application-vault.html">Private CV &amp; Application Vault</a> <a class="btn secondary" href="./application-engine.html">Application Engine</a></p><p class="muted">Manage your organisation's clients, projects, tasks and payment records in one secure workspace.</p>
 <div id="status" class="status">Connecting to your workspace…</div>
 <section id="app" class="hidden">
+<div class="panel"><div class="top"><div><h2>Today's global activity</h2><div class="muted small">A live daily scorecard from records actually saved in your Velora workspace.</div></div><button id="refresh-daily" class="secondary" type="button">Refresh results</button></div><div class="grid"><div><div class="muted small">OPPORTUNITIES ADDED TODAY</div><div class="stat" id="daily-opportunities">—</div></div><div><div class="muted small">APPLICATIONS PREPARED TODAY</div><div class="stat" id="daily-prepared">—</div></div><div><div class="muted small">APPLICATIONS SUBMITTED TODAY</div><div class="stat" id="daily-submitted">—</div></div><div><div class="muted small">NEW CLIENTS TODAY</div><div class="stat" id="daily-clients">—</div></div><div><div class="muted small">PROJECTS OPENED TODAY</div><div class="stat" id="daily-projects">—</div></div><div><div class="muted small">PAYMENTS MARKED RECEIVED TODAY</div><div class="stat" id="daily-payments">—</div></div></div><div id="daily-updated" class="muted small">Daily results have not been refreshed yet.</div><p class="small muted">Only saved records are counted. A prepared application is not a submitted application; a payment is counted only when recorded as received. This scorecard does not imply that Velora is running continuously in the background.</p></div>
+
 <div class="panel"><div class="top"><div><div class="muted small">ACTIVE WORKSPACE</div><h2 id="org-name">Loading…</h2></div><span class="pill" id="role">Member</span></div><div class="grid"><div><div class="muted small">CLIENTS</div><div class="stat" id="client-count">0</div></div><div><div class="muted small">PROJECTS</div><div class="stat" id="project-count">0</div></div><div><div class="muted small">OPEN TASKS</div><div class="stat" id="task-count">0</div></div><div><div class="muted small">PAYMENT RECORDS</div><div class="stat" id="payment-count">0</div></div></div></div>
 <div class="grid">
 <section class="panel"><h2>Add a client</h2><form id="client-form"><label>Client / company name</label><input name="name" required maxlength="200"><label>Email (optional)</label><input name="email" type="email"><label>Country (optional)</label><input name="country"><label>Notes (optional)</label><textarea name="notes"></textarea><button>Add client</button></form></section>
@@ -24,14 +26,14 @@ main{width:min(1100px,100%);margin:auto}.top{display:flex;justify-content:space-
 </div>
 <div class="grid"><section class="panel"><h2>Clients</h2><div id="clients-list" class="muted">No clients yet.</div></section><section class="panel"><h2>Projects</h2><div id="projects-list" class="muted">No projects yet.</div></section><section class="panel"><h2>Tasks</h2><div id="tasks-list" class="muted">No tasks yet.</div></section><section class="panel"><h2>Payment records</h2><div id="payments-list" class="muted">No payment records yet.</div></section></div>
 </section>
-<p class="small muted">Early workspace release. Access is controlled by Supabase authentication and row-level security. Keep your account password private. Payment entries are bookkeeping records, not payment processing. AI agents, live opportunity feeds and automated transactions are not enabled here.</p>
+<p class="small muted">Velora daily scorecard reports saved workspace activity. Counts depend on connected sources and successful records; it does not guarantee earnings or run unattended in the background.</p>
 </main>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const supabase=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
 const statusNode=document.getElementById('status');
 const app=document.getElementById('app');
-let orgId=null, clients=[], projects=[], tasks=[], payments=[];
+let orgId=null, clients=[], projects=[], tasks=[], payments=[];\nconst localDayRange=()=>{const n=new Date(),a=new Date(n.getFullYear(),n.getMonth(),n.getDate()),b=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);return {start:a.toISOString(),end:b.toISOString()};};
 function message(s,isError){statusNode.textContent=s;statusNode.classList.toggle('error',!!isError);}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function formObject(form){return Object.fromEntries(new FormData(form).entries());}
@@ -59,7 +61,26 @@ async function loadData(){
  ]);
  const names=['clients','projects','tasks','payment records'];
  for(let i=0;i<results.length;i++){if(results[i].error)throw new Error('Could not load '+names[i]+': '+results[i].error.message);}
- clients=results[0].data||[];projects=results[1].data||[];tasks=results[2].data||[];payments=results[3].data||[];render();
+ clients=results[0].data||[];projects=results[1].data||[];tasks=results[2].data||[];payments=results[3].data||[];render();await loadDailyResults();
+}
+async function loadDailyResults(){
+ const range=localDayRange();
+ const queries=await Promise.all([
+  supabase.from('opportunities').select('id',{count:'exact',head:true}).eq('organization_id',orgId).gte('created_at',range.start).lt('created_at',range.end),
+  supabase.from('job_applications').select('id,status,created_at,submitted_at').eq('organization_id',orgId).gte('created_at',range.start).lt('created_at',range.end),
+  supabase.from('clients').select('id',{count:'exact',head:true}).eq('organization_id',orgId).gte('created_at',range.start).lt('created_at',range.end),
+  supabase.from('projects').select('id',{count:'exact',head:true}).eq('organization_id',orgId).gte('created_at',range.start).lt('created_at',range.end),
+  supabase.from('project_payment_records').select('id',{count:'exact',head:true}).eq('organization_id',orgId).eq('status','received').gte('received_at',range.start).lt('received_at',range.end)
+ ]);
+ for(const q of queries)if(q.error)throw q.error;
+ const appsToday=queries[1].data||[];
+ document.getElementById('daily-opportunities').textContent=queries[0].count??0;
+ document.getElementById('daily-prepared').textContent=appsToday.filter(x=>['Preparing','Ready for review'].includes(x.status)).length;
+ document.getElementById('daily-submitted').textContent=appsToday.filter(x=>['Submitted','Interview','Won'].includes(x.status)&&x.submitted_at&&x.submitted_at>=range.start&&x.submitted_at<range.end).length;
+ document.getElementById('daily-clients').textContent=queries[2].count??0;
+ document.getElementById('daily-projects').textContent=queries[3].count??0;
+ document.getElementById('daily-payments').textContent=queries[4].count??0;
+ document.getElementById('daily-updated').textContent='Updated '+new Date().toLocaleString()+' · local day: '+new Date().toLocaleDateString();
 }
 async function runForm(id,table,makePayload,success){
  const form=document.getElementById(id);form.addEventListener('submit',async function(e){e.preventDefault();const btn=form.querySelector('button');btn.disabled=true;try{const payload=makePayload(formObject(form));const {error}=await supabase.from(table).insert(payload);if(error)throw error;form.reset();message(success,false);await loadData();}catch(err){message(err.message||'Could not save record.',true);}finally{btn.disabled=false;}});
@@ -81,7 +102,7 @@ async function start(){
   message('Connected. Your workspace data is loaded from Supabase.',false);
  }catch(err){message(err.message||'Workspace could not be loaded.',true);}
 }
-document.getElementById('signout').addEventListener('click',async()=>{const {error}=await supabase.auth.signOut();if(error)message(error.message,true);else location.href='./auth.html';});
+document.getElementById('refresh-daily').addEventListener('click',async()=>{const b=document.getElementById('refresh-daily');b.disabled=true;try{await loadDailyResults();message('Daily results refreshed.',false)}catch(e){message('Daily results could not refresh: '+e.message,true)}finally{b.disabled=false}});\ndocument.getElementById('signout').addEventListener('click',async()=>{const {error}=await supabase.auth.signOut();if(error)message(error.message,true);else location.href='./auth.html';});
 start();
 </script>
 </body></html>
