@@ -88,10 +88,12 @@ $('updated').textContent='Updated '+new Date().toLocaleString();$('status').text
 async function decideAutomation(jobId,approve){
  const message=approve?'Approve this task for internal processing?':'Reject and cancel this task?';
  if(!window.confirm(message))return;
- const {data,error}=await db.rpc('approve_automation_job',{p_job_id:jobId,p_approve:approve,p_reason:approve?'Approved by workspace owner':'Rejected in workspace dashboard'});
- if(error){$('workerStatus').textContent='Approval action failed: '+error.message;return;}
- $('workerStatus').textContent=approve?'Approval recorded. Task returned to queue.':'Task rejected and cancelled.';
- await loadAutomation();
+ try{
+  const response=await fetch('https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/velora-automation-approval',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':'sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM'},body:JSON.stringify({job_id:jobId,approve,reason:approve?'Approved by workspace owner':'Rejected in workspace dashboard'})});
+  const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Approval request failed.');
+  $('workerStatus').textContent=approve?'Approval recorded. Task returned to queue.':'Task rejected and cancelled.';
+  await loadAutomation();
+ }catch(e){$('workerStatus').textContent='Approval action failed: '+(e.message||'Unknown error');}
 }
 async function loadAutomation(){
  if(!orgId||!session)return;
