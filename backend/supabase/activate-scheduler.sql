@@ -59,6 +59,20 @@ select cron.schedule(
   $job$
 );
 
+
+select cron.schedule(
+  'velora-ai-task-worker-5m',
+  '*/5 * * * *',
+  $job$
+    select net.http_post(
+      url := 'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/velora-task-worker',
+      headers := jsonb_build_object('Content-Type','application/json','apikey',(select decrypted_secret from vault.decrypted_secrets where name='velora_scheduler')),
+      body := jsonb_build_object('organization_id','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','batch_size',2),
+      timeout_milliseconds := 60000
+    );
+  $job$
+);
+
 -- Keep cron's execution history bounded.
 select cron.schedule(
   'velora-cron-history-cleanup-weekly',
