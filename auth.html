@@ -63,6 +63,17 @@ function showMessage(node, message, isError=false) {
   node.textContent = message;
   node.style.borderColor = isError ? '#d97777' : 'var(--line)';
 }
+function redirectAfterAuth(session) {
+  if (!session?.user) return;
+  const next = new URLSearchParams(location.search).get('next');
+  if (next === 'payment-return.html' || next?.startsWith('payment-return.html?')) {
+    const target = new URL(next, location.href);
+    if (target.origin === location.origin && target.pathname.endsWith('/payment-return.html')) {
+      location.replace(target.href);
+    }
+  }
+}
+
 function showSession(session) {
   const signedIn = Boolean(session?.user);
   authPanel.classList.toggle('hidden', signedIn);
@@ -85,6 +96,7 @@ form.addEventListener('submit', async (event) => {
     });
     if (error) throw error;
     showSession(data.session);
+    redirectAfterAuth(data.session);
   } catch (error) {
     showMessage(authStatus, error.message || 'Sign-in failed. Please try again.', true);
   } finally { button.disabled = false; }
@@ -148,7 +160,7 @@ document.getElementById('signout').addEventListener('click', async () => {
   else { showSession(null); showMessage(authStatus, 'You have signed out.'); }
 });
 
-supabase.auth.onAuthStateChange((_event, session) => showSession(session));
+supabase.auth.onAuthStateChange((_event, session) => { showSession(session); if (session?.user) redirectAfterAuth(session); });
 supabase.auth.getSession().then(({ data, error }) => {
   if (error) showMessage(authStatus, error.message, true);
   showSession(data?.session || null);
