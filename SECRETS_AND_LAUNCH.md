@@ -58,7 +58,7 @@ where jobname like 'velora-%'
 order by jobname;
 ```
 
-The scheduler invokes TED, World Bank, USTDA and remote-work public-feed discovery every 15 minutes. It does not submit bids, applications or messages. Source eligibility and deadlines remain subject to review. Scheduler execution can be monitored in `cron.job_run_details`.
+The scheduler invokes TED, World Bank, USTDA and remote-work public-feed discovery every 15 minutes, and runs the internal AI task worker every five minutes (up to two queued tasks per run). Tasks held in `waiting_human` are not processed. The AI worker also requires `GEMINI_API_KEY`. It does not submit bids, applications or messages. Source eligibility and deadlines remain subject to review. Scheduler execution can be monitored in `cron.job_run_details`.
 
 ## Key rotation before launch
 
@@ -72,7 +72,7 @@ Rotating Supabase secret API keys can restart Edge Function isolates. A temporar
 - [ ] `PAYSTACK_SECRET_KEY` set in test mode and a test payment verified server-side.
 - [ ] `PAYSTACK_WEBHOOK_SECRET` set and webhook signature test succeeds.
 - [ ] `velora_scheduler` exists as a named secret API key and in Vault.
-- [ ] Four cron jobs are active and their first runs succeed.
+- [ ] Five cron jobs are active and their first runs succeed.
 - [ ] At least one source import is reviewed for record accuracy, date, deadline, eligibility and duplicate handling.
 - [ ] Supabase Auth leaked-password protection is enabled if supported by the current plan.
 - [ ] Workspace isolation is tested with two separate user accounts.
