@@ -10,16 +10,16 @@
 <section id="app" class="hidden">
 <section class="panel"><h2>Run a worldwide multi-sector sweep</h2><p class="muted small">Choose sectors. Leave country blank to search globally. Searches are sent in small batches to avoid overwhelming source services.</p>
 <div class="checkgrid" id="sectors">
-<label class="check"><input type="checkbox" value="energy oil gas fuel power solar" checked> Energy, oil, gas & power</label>
-<label class="check"><input type="checkbox" value="construction infrastructure engineering roads buildings" checked> Construction & infrastructure</label>
-<label class="check"><input type="checkbox" value="information technology software digital cybersecurity" checked> Technology & software</label>
-<label class="check"><input type="checkbox" value="agriculture food fertilizer livestock" checked> Agriculture & food</label>
-<label class="check"><input type="checkbox" value="health medical pharmaceutical equipment" checked> Healthcare & medicine</label>
-<label class="check"><input type="checkbox" value="transport logistics shipping freight" checked> Transport & logistics</label>
-<label class="check"><input type="checkbox" value="machinery industrial equipment manufacturing" checked> Machinery & manufacturing</label>
-<label class="check"><input type="checkbox" value="consulting professional services training research" checked> Professional services & training</label>
-<label class="check"><input type="checkbox" value="water waste environment climate" checked> Water & environment</label>
-<label class="check"><input type="checkbox" value="education school university learning" checked> Education & research</label>
+<label class="check"><input type="checkbox" value="energy" checked> Energy, oil, gas & power</label>
+<label class="check"><input type="checkbox" value="construction" checked> Construction & infrastructure</label>
+<label class="check"><input type="checkbox" value="technology" checked> Technology & software</label>
+<label class="check"><input type="checkbox" value="agriculture" checked> Agriculture & food</label>
+<label class="check"><input type="checkbox" value="medical" checked> Healthcare & medicine</label>
+<label class="check"><input type="checkbox" value="transport" checked> Transport & logistics</label>
+<label class="check"><input type="checkbox" value="machinery" checked> Machinery & manufacturing</label>
+<label class="check"><input type="checkbox" value="consulting" checked> Professional services & training</label>
+<label class="check"><input type="checkbox" value="water" checked> Water & environment</label>
+<label class="check"><input type="checkbox" value="education" checked> Education & research</label><label class="check"><input type="checkbox" value="aviation"> Aviation & aerospace</label><label class="check"><input type="checkbox" value="maritime"> Maritime & shipping</label><label class="check"><input type="checkbox" value="mining"> Mining & minerals</label><label class="check"><input type="checkbox" value="finance"> Finance & insurance</label><label class="check"><input type="checkbox" value="telecommunications"> Telecoms & digital infrastructure</label><label class="check"><input type="checkbox" value="real estate"> Real estate & property</label>
 </div>
 <div class="grid"><div><label>Optional country filter (World Bank feed)</label><input id="country" maxlength="80" placeholder="Leave blank for worldwide"></div><div><label>Maximum results per source and sector</label><select id="limit"><option value="5">5 — lighter scan</option><option value="10" selected>10 — standard scan</option><option value="20">20 — wider scan</option></select></div></div>
 <div class="row"><button id="scan">Run global sweep</button><button id="saveAll" class="secondary" disabled>Save all returned leads</button></div>
