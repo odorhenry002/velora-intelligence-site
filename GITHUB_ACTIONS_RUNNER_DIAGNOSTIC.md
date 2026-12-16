@@ -1,0 +1,36 @@
+# GitHub Actions runner allocation diagnostic
+
+## Summary
+
+The Velora website health-check jobs are failing before GitHub assigns a hosted runner. This is not currently evidenced as an HTML, JavaScript, link, or test-step failure: the affected jobs have no runner and no executed steps.
+
+## Failed verification jobs
+
+| Workflow run | Job | Result | Runner ID | Steps |
+|---|---:|---|---:|---:|
+| https://github.com/odorhenry002/velora-intelligence-site/actions/runs/49917838242 | 153848213975 | failure | 0 | 0 |
+| https://github.com/odorhenry002/velora-intelligence-site/actions/runs/49917838139 | 153848211547 | failure | 0 | 0 |
+| https://github.com/odorhenry002/velora-intelligence-site/actions/runs/49916618355 | 153843917584 | failure | 0 | 0 |
+
+The failed jobs completed in roughly 2–3 seconds. GitHub's job-log endpoint returned 404 because no runner log was produced.
+
+## Control: GitHub Pages deployment
+
+On the same commit (701032bcd50a1e628043d017d4c0dfb2b269b639), GitHub Pages deployment succeeded:
+
+- Run: https://github.com/odorhenry002/velora-intelligence-site/actions/runs/49917836256
+- Build job runner: 1000001256
+- Build, artifact upload and deploy steps executed successfully.
+
+This shows that at least the Pages deployment workflow could obtain GitHub-hosted runners on that commit. It does not explain why the two verification jobs were rejected before runner assignment.
+
+## Checks for the repository owner
+
+1. Open a failed run and inspect its Annotations / job summary for a runner-provisioning, policy, or billing message.
+2. Open repository Settings → Actions → General and confirm GitHub-hosted runners and the required actions are permitted.
+3. Check the owner account's Settings → Billing and licensing → Usage for Actions restrictions, spending limits, or failed payments. Do not purchase an upgrade unless GitHub identifies a billing restriction.
+4. If there is no actionable annotation, contact GitHub Support and include the failed run/job IDs above, the successful Pages control run, and the observation that failed jobs have runner_id=0, an empty runner name, zero steps, and no logs.
+
+## Important
+
+Do not weaken or mark the verification workflow successful with continue-on-error merely to hide the failure. Keep the release check visible until it runs and its actual tests pass.
