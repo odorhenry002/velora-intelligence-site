@@ -27,7 +27,7 @@
 
 ## Security and limitations
 - The browser never supplies the amount. The server reads the published product amount from the database.
-- Orders are created and updated by trusted Edge Functions using Supabase's server-side service role environment variable; customers can only read their own orders.
+- Orders are created and updated by trusted Edge Functions using the Supabase server-side secret-key environment (modern named secret keys, with legacy fallback); customers can only read their own orders.
 - The browser return page is not proof of payment. The verify function calls Paystack directly and checks success, reference, exact amount and currency.
 - The first version accepts NGN only and currently publishes service products only.
 - Digital products remain unpublished until real files and a secure delivery entitlement flow are implemented.
