@@ -26,7 +26,7 @@ const supabase=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publi
 const $=id=>document.getElementById(id);let session=null,orgId=null,userId=null,projects=[],clients=[],tasks=[],payments=[];
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function msg(s,bad=false){$('status').textContent=s;$('status').style.borderColor=bad?'#ff9d9d':'#263b52';}
-function money(v,c){return new Intl.NumberFormat(undefined,{style:'currency',currency:c||'NGN',maximumFractionDigits:2}).format(Number(v)||0);}
+function money(v,c){const amount=Number(v)||0;try{return new Intl.NumberFormat(undefined,{style:'currency',currency:/^[A-Z]{3}$/.test(c||'')?c:'NGN',maximumFractionDigits:2}).format(amount);}catch{return (c||'NGN')+' '+amount.toFixed(2);}}
 async function load(){
  const [p,c,t,r]=await Promise.all([
   supabase.from('projects').select('*').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(500),
@@ -38,7 +38,7 @@ async function load(){
  projects=p.data||[];clients=c.data||[];tasks=t.data||[];payments=r.data||[];render();
 }
 function render(){
- const active=projects.filter(p=>['lead','quoted','approved','in_progress','waiting_client'].includes(p.status));
+ const active=projects.filter(p=>['approved','in_progress','waiting_client'].includes(p.status));
  $('activeCount').textContent=active.length;$('openCount').textContent=tasks.filter(t=>t.status!=='done').length;
  const sumBy=(arr,key)=>{const m={};arr.forEach(x=>{m[x.currency_code]=(m[x.currency_code]||0)+Number(x[key]||0)});return Object.entries(m).map(([c,v])=>money(v,c)).join(' · ')||'—';};
  $('contractTotal').textContent=sumBy(projects,'contract_amount');
