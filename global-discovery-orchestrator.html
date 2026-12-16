@@ -48,8 +48,8 @@ let session=null,orgId=null,userId=null,results=[],resultKeys=new Set(),sourceSt
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>String(v??'').trim();
 function safeUrl(v){try{const u=new URL(String(v||''));return u.protocol==='https:'&&!u.username&&!u.password?u.href:'';}catch{return '';}}
-function canonicalUrl(v){const safe=safeUrl(v);if(!safe)return '';try{const u=new URL(safe);u.hash='';for(const k of [...u.searchParams.keys()])if(/^utm_/i.test(k)||/^(fbclid|gclid|dclid|mc_cid|mc_eid|_ga)$/i.test(k))u.searchParams.delete(k);u.searchParams.sort();if(u.pathname.length>1)u.pathname=u.pathname.replace(/\\/+$/,'');return u.href;}catch{return '';}}
-function identityKey(x){const norm=v=>clean(v).toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');return ['identity',x.type,norm(x.title),norm(x.organisation),norm(x.country)].join('|');}
+function canonicalUrl(v){const safe=safeUrl(v);if(!safe)return '';try{const u=new URL(safe);u.hash='';for(const k of [...u.searchParams.keys()])if(/^utm_/i.test(k)||/^(fbclid|gclid|dclid|mc_cid|mc_eid|_ga)$/i.test(k))u.searchParams.delete(k);u.searchParams.sort();if(u.pathname.length>1)u.pathname=u.pathname.replace(/\/+$/,'');return u.href;}catch{return '';}}
+function identityKey(x){const norm=v=>clean(v).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');return ['identity',x.type,norm(x.title),norm(x.organisation),norm(x.country)].join('|');}
 function uniqKey(x){return canonicalUrl(x.url)?'url|'+canonicalUrl(x.url):identityKey(x);}
 function addBatch(items){for(const x of items){if(!x.title)continue;const key=uniqKey(x);if(!key||resultKeys.has(key))continue;resultKeys.add(key);x.key=key;x.saved=false;results.push(x);}}
 function metric(label,value){return '<div class="metric"><strong>'+esc(value)+'</strong><span class="small muted">'+esc(label)+'</span></div>';}
