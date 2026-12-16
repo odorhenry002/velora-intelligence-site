@@ -34,6 +34,8 @@
 <script>
 const $=id=>document.getElementById(id);
 const val=id=>$(id).value.trim();
+const params=new URLSearchParams(location.search);
+['client','contact','reference','project','objective'].forEach(key=>{const el=$(key);const value=params.get(key);if(el&&value&&!el.value)el.value=value.slice(0,2000);});
 let proposal='';
 function lines(id){return val(id).split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
