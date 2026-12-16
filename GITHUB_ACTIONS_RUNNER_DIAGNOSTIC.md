@@ -34,3 +34,10 @@ This shows that at least the Pages deployment workflow could obtain GitHub-hoste
 ## Important
 
 Do not weaken or mark the verification workflow successful with continue-on-error merely to hide the failure. Keep the release check visible until it runs and its actual tests pass.
+
+
+## Latest verification (16 December 2026)
+
+- Health-check run https://github.com/odorhenry002/velora-intelligence-site/actions/runs/49927630876 failed before runner allocation: runner_id=0, no runner name, zero steps. The validator and HTTP checks did not execute.
+- Pages deployment run https://github.com/odorhenry002/velora-intelligence-site/actions/runs/49927628803 succeeded for commit 65c416a0f805d9dc4c453da67f05bddd444ae41a, including build, artifact upload and deploy.
+- Do not interpret the Pages deployment success as a passing health-check suite.
