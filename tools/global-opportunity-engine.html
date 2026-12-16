@@ -22,7 +22,9 @@
 <div class="table-wrap"><table><thead><tr><th>Opportunity</th><th>Type / location</th><th>Deadline</th><th>Fit check</th><th>Status</th><th>Source / next action</th><th>Manage</th></tr></thead><tbody id="rows"></tbody></table></div><p class="small muted" id="shown">No records yet.</p></section>
 <section class="panel"><h2>How the fit check works</h2><p>The basic fit indicator checks whether a record has a title, organisation, source URL and deadline, and whether its deadline has passed. It does not know your full CV, prove eligibility or judge whether a job is genuine. Read every official listing and verify the employer or funder before sharing personal information.</p><p class="small danger">Scale and privacy: this static version is intended for personal/local use and practical CSV batches. Browser storage has device and capacity limits. It is not a multi-user platform, live job-feed aggregator, AI applicant, or million-record cloud database. Do not mass-apply, spam employers or submit applications without reviewing and authorising each one.</p></section>
 </main>
-<script>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const db=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
 const KEY='velora_opportunity_records_v1';let records=[];const $=id=>document.getElementById(id);
 function load(){try{records=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(records))records=[];}catch{records=[];}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(records));$('message').textContent='Saved '+records.length+' records in this browser on this device.';}catch(e){$('message').textContent='Browser storage is full or unavailable. Export a backup and use smaller batches.';}}
