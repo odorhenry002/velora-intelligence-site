@@ -1,0 +1,22 @@
+project_id = "gecptrxvdjwdtlktmmry"
+
+[functions.paystack-webhook]
+verify_jwt = false
+
+[functions.velora-scheduled-ted-discovery]
+verify_jwt = false
+
+[functions.velora-scheduled-worldbank-discovery]
+verify_jwt = false
+
+[functions.velora-scheduled-ustda-discovery]
+verify_jwt = false
+
+[functions.velora-scheduled-remote-work-discovery]
+verify_jwt = false
+
+[functions.scheduled-opportunity-discovery]
+verify_jwt = false
+
+[functions.velora-task-worker]
+verify_jwt = false
