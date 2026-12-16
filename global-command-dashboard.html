@@ -16,7 +16,7 @@
 <section class="panel" id="automationPanel"><h2>Velora AI task execution</h2>
 <p class="small muted">Queue internal research, screening, drafting, document preparation, data analysis, code review and quality checks. The worker performs internal AI work only; external submissions, client contact, signatures, payments and deployments remain outside this worker.</p>
 <div class="grid">
-<label>Task type<br><select id="taskType"><option value="research">Research / analysis (using supplied information)</option><option value="opportunity_screen">Opportunity screening</option><option value="application_draft">Application draft</option><option value="proposal_draft">Proposal draft</option><option value="document_creation">Document creation</option><option value="data_analysis">Data analysis</option><option value="code_review">Code review (supplied code only)</option><option value="quality_assurance">Quality assurance</option><option value="reporting">Reporting</option></select></label>
+<label>Task type<br><select id="taskType"><option value="research">Research / analysis (using supplied information)</option><option value="opportunity_screen">Opportunity screening</option><option value="application_draft">Application draft</option><option value="proposal_draft">Proposal draft</option><option value="document_creation">Document creation</option><option value="data_analysis">Data analysis</option><option value="code_review">Code review (supplied code only)</option><option value="quality_assurance">Quality assurance</option><option value="reporting">Reporting</option><option value="cybersecurity_defensive">Defensive cybersecurity assessment</option><option value="cloud_task">Cloud / DevOps architecture and runbook</option><option value="software_build">Software implementation draft</option><option value="website_build">Website build draft</option><option value="client_delivery">Client delivery package draft</option><option value="client_follow_up">Client follow-up draft</option></select></label>
 <label>Task title<br><input id="taskTitle" maxlength="180" placeholder="e.g. Screen these 5 opportunities"></label>
 </div>
 <label>Instructions and source material<br><textarea id="taskInstructions" rows="5" maxlength="12000" placeholder="Paste the task details or source information. Do not include passwords, API keys, bank PINs or other secrets."></textarea></label>
@@ -29,7 +29,7 @@
 <div class="grid"><label>Completed task to review<br><select id="portfolioJob"><option value="">Choose a completed task…</option></select></label><label>Link to existing client (optional)<br><select id="portfolioClient"><option value="">No client linked</option></select></label></div>
 <button id="createPortfolioDraft" class="btn">Create internal portfolio review draft</button>
 <div id="portfolioStatus" class="notice" aria-live="polite">Portfolio records have not loaded yet.</div>
-<div class="tablewrap"><table><thead><tr><th>Work item</th><th>Client</th><th>Delivery status</th><th>Publish permission</th><th>Client feedback / evidence</th></tr></thead><tbody id="portfolioRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Work item</th><th>Client</th><th>Delivery status</th><th>Publish permission</th><th>Client feedback / evidence</th><th>Delivery controls</th></tr></thead><tbody id="portfolioRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
 </section>
 <section class="panel"><h2>Open operational workspaces</h2><div class="links">
 <a class="btn alt" href="tools/global-opportunity-engine.html">Funding & opportunity engine</a>
@@ -143,10 +143,25 @@ $('runWorker').addEventListener('click',async()=>{
  finally{$('runWorker').disabled=false;}
 });
 
+async function updateDeliveryRecord(recordId,action,value){
+ const payload={organization_id:orgId,portfolio_record_id:recordId,action};
+ if(action==='mark_delivered')payload.evidence_url=value;
+ if(action==='record_acceptance')payload.acceptance_evidence_url=value;
+ if(action==='request_revision')payload.revision_notes=value;
+ if(action==='record_feedback'){payload.client_feedback=value;const rating=window.prompt('Client rating 1–5 (optional):');if(rating!==null&&rating.trim())payload.client_rating=rating.trim();}
+ if(action==='record_publication_consent')payload.consent_evidence_url=value;
+ if(!window.confirm('Record this evidence-backed client delivery update? Velora will not contact the client or verify the evidence independently.'))return;
+ $('portfolioStatus').textContent='Saving delivery update…';
+ try{
+  const response=await fetch('https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/velora-delivery-update',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':'sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM'},body:JSON.stringify(payload)});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||'Delivery update failed.');
+  $('portfolioStatus').textContent=result.note||'Delivery record updated.';await loadPortfolio();
+ }catch(e){$('portfolioStatus').textContent='Delivery update failed: '+(e.message||'Unknown error');}
+}
 async function loadPortfolio(){
  if(!orgId||!session)return;
  const [records,clients,jobs]=await Promise.all([
-  db.from('client_portfolio_records').select('id,project_title,client_display_name,delivery_status,permission_to_publish,client_feedback,evidence_url,client_rating,outcome_summary,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(100),
+  db.from('client_portfolio_records').select('id,project_title,client_display_name,delivery_status,permission_to_publish,client_feedback,evidence_url,client_rating,outcome_summary,created_at,delivered_at,accepted_at,client_acceptance_evidence_url,revision_notes,publication_consent_evidence_url').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(100),
   db.from('clients').select('id,name').eq('organization_id',orgId).order('name').limit(500),
   db.from('automation_jobs').select('id,title,job_type,status,output').eq('organization_id',orgId).eq('status','completed').order('created_at',{ascending:false}).limit(100)
  ]);
@@ -161,12 +176,18 @@ async function loadPortfolio(){
  eligible.forEach(j=>{const o=document.createElement('option');o.value=j.id;o.textContent=j.title+' · '+j.job_type;jobSelect.appendChild(o);});
  $('portfolioStatus').textContent=eligible.length+' completed AI draft(s) eligible for internal review. '+(records.data||[]).length+' portfolio record(s) currently recorded.';
  const tbody=$('portfolioRows');tbody.replaceChildren();
- if(!records.data?.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='No portfolio review records yet.';tr.appendChild(td);tbody.appendChild(tr);}
+ if(!records.data?.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='No portfolio review records yet.';tr.appendChild(td);tbody.appendChild(tr);}
  (records.data||[]).forEach(r=>{
   const tr=document.createElement('tr');
   const values=[r.project_title,r.client_display_name||'Not linked',r.delivery_status,r.permission_to_publish?'Explicit permission recorded':'Not authorised to publish',(r.client_feedback||'No client feedback recorded')+(r.client_rating?' · Rating: '+r.client_rating+'/5':'')+(r.evidence_url?' · Evidence: '+r.evidence_url:'')+(r.outcome_summary?' · Outcome: '+r.outcome_summary:'')];
   values.forEach((v,i)=>{const td=document.createElement('td');if(i===4&&r.evidence_url){const a=document.createElement('a');a.href=r.evidence_url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=String(v).slice(0,1000);td.appendChild(a);}else td.textContent=String(v??'—').slice(0,1200);tr.appendChild(td);});
-  tbody.appendChild(tr);
+  const controls=document.createElement('td');
+  const addAction=(label,action,ask)=>{const b=document.createElement('button');b.className='btn alt';b.textContent=label;b.addEventListener('click',async()=>{const value=window.prompt(ask);if(value===null||!value.trim())return;await updateDeliveryRecord(r.id,action,value);});controls.appendChild(b);};
+  if(r.delivery_status==='in_progress'||r.delivery_status==='rework')addAction('Record delivery','mark_delivered','HTTPS link proving the deliverable was sent (for example, client portal or delivery email evidence):');
+  if(r.delivery_status==='delivered'){addAction('Record acceptance','record_acceptance','HTTPS link to the client\'s explicit acceptance evidence:');addAction('Record revision','request_revision','Describe the client\'s requested revisions:');}
+  if(r.delivery_status==='accepted'){addAction('Add feedback','record_feedback','Client feedback as actually received:');addAction('Record publish consent','record_publication_consent','HTTPS link to explicit client permission to publish this work:');}
+  if(!controls.childNodes.length)controls.textContent='No action available for this status.';
+  tr.appendChild(controls);tbody.appendChild(tr);
  });
 }
 $('createPortfolioDraft').addEventListener('click',async()=>{
