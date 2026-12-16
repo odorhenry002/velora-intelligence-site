@@ -41,3 +41,6 @@ Do not weaken or mark the verification workflow successful with continue-on-erro
 - Health-check run https://github.com/odorhenry002/velora-intelligence-site/actions/runs/49927630876 failed before runner allocation: runner_id=0, no runner name, zero steps. The validator and HTTP checks did not execute.
 - Pages deployment run https://github.com/odorhenry002/velora-intelligence-site/actions/runs/49927628803 succeeded for commit 65c416a0f805d9dc4c453da67f05bddd444ae41a, including build, artifact upload and deploy.
 - Do not interpret the Pages deployment success as a passing health-check suite.
+
+- Latest health-check run https://github.com/odorhenry002/velora-intelligence-site/actions/runs/49928039214 again failed before runner allocation (runner_id=0; zero steps).
+- Latest Pages deployment run https://github.com/odorhenry002/velora-intelligence-site/actions/runs/49928037923 was still in progress at the last check for commit 90f208a11219ea5699e1b6fe4b0973bc40e341b1.
