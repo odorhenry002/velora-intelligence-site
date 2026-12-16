@@ -10,6 +10,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const supabase=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
 const status=document.getElementById('status'), grid=document.getElementById('products');
+const requestedCheckout=new URLSearchParams(location.search).get('checkout');
 const money=k=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:0}).format(k/100);
 function msg(s){status.textContent=s}
 async function load(){
@@ -22,24 +23,30 @@ async function load(){
   const name=document.createElement('h2');name.textContent=p.name;
   const desc=document.createElement('p');desc.className='muted';desc.textContent=p.description;
   const price=document.createElement('p');price.className='price';price.textContent=money(p.amount_kobo);
-  const btn=document.createElement('button');btn.textContent='Start test checkout';
-  btn.addEventListener('click',async()=>{
-   btn.disabled=true;msg('Checking your account and preparing secure checkout…');
-   try{
-    const {data:{session}}=await supabase.auth.getSession();
-    if(!session){msg('Please sign in first. After signing in, return to the Store.');location.href='auth.html';return}
-    const {data,error}=await supabase.functions.invoke('paystack-initialize',{body:{product_slug:p.slug}});
-    if(error){
-     let detail='';
-     try{const response=error.context;if(response&&typeof response.json==='function'){const body=await response.json();detail=body?.error||body?.message||''}}catch{}
-     throw new Error(detail||error.message||'Checkout request failed. Open Supabase function logs for details.');
-    }
-    if(!data?.authorization_url)throw new Error(data?.error||'Checkout link was not returned.');
-    location.href=data.authorization_url;
-   }catch(e){msg(e.message||'Checkout could not start.');btn.disabled=false}
-  });
+  const btn=document.createElement('button');btn.textContent='Start test checkout';btn.dataset.productSlug=p.slug;
+  btn.addEventListener('click',()=>startCheckout(p,btn));
   card.append(name,desc,price,btn);grid.append(card);
  }
+ if(requestedCheckout){
+  const product=data.find(x=>x.slug===requestedCheckout);
+  const {data:{session}}=await supabase.auth.getSession();
+  if(product&&session){const button=[...grid.querySelectorAll('button')].find(x=>x.dataset.productSlug===requestedCheckout);if(button)await startCheckout(product,button);}
+ }
+}
+async function startCheckout(product,btn){
+ btn.disabled=true;msg('Checking your account and preparing secure checkout…');
+ try{
+  const {data:{session}}=await supabase.auth.getSession();
+  if(!session){const next='store.html?checkout='+encodeURIComponent(product.slug);location.href='./auth.html?next='+encodeURIComponent(next);return}
+  const {data,error}=await supabase.functions.invoke('paystack-initialize',{body:{product_slug:product.slug}});
+  if(error){
+   let detail='';
+   try{const response=error.context;if(response&&typeof response.json==='function'){const body=await response.json();detail=body?.error||body?.message||''}}catch{}
+   throw new Error(detail||error.message||'Checkout request failed. Open Supabase function logs for details.');
+  }
+  if(!data?.authorization_url)throw new Error(data?.error||'Checkout link was not returned.');
+  location.href=data.authorization_url;
+ }catch(e){msg(e.message||'Checkout could not start.');btn.disabled=false}
 }
 load();
 </script></main></body></html>
