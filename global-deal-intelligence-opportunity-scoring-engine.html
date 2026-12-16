@@ -26,12 +26,12 @@
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 const supabase=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
-const $=id=>document.getElementById(id);let orgId=null,userId=null,items=[],savedRows=[];
+const $=id=>document.getElementById(id);let orgId=null,userId=null,items=[],savedRows=[],counterparties=[];
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function norm(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
 function msg(v,bad=false){$('status').textContent=v;$('status').style.borderColor=bad?'#ff9d9d':'#263b52';}
 function sourceName(k){return ({buyer_demand:'Buyer demand',supplier_offer:'Supplier offer',tender:'Tender',commercial_deal:'Commercial deal',sales_prospect:'Sales prospect'})[k]||k;}
-function counterpartyFor(name,country){const n=norm(name);if(!n)return null;return items.counterparties.find(c=>norm(c.legal_name)===n||norm(c.trading_name)===n||(country&&norm(c.country)===norm(country)&&norm(c.legal_name).includes(n)))||null;}
+function counterpartyFor(name,country){const n=norm(name);if(!n)return null;return counterparties.find(c=>norm(c.legal_name)===n||norm(c.trading_name)===n||(country&&norm(c.country)===norm(country)&&norm(c.legal_name).includes(n)))||null;}
 function score(x){
  const category=norm(x.category),country=norm(x.country),desc=norm(x.description),title=norm(x.title);
  let fit=0;if(category)fit+=55;if(country)fit+=25;if(title&&category&&title.includes(category))fit+=20;fit=Math.min(100,fit);
@@ -70,7 +70,7 @@ async function load(){
  supabase.from('global_deal_intelligence_scores').select('id,source_kind,source_record_id,review_status,overall_score,computed_at').eq('organization_id',orgId).limit(2000)
  ]);
  for(const r of tables)if(r.error)throw r.error;
- items.counterparties=tables[4].data||[];
+ counterparties=tables[4].data||[];
  items=buildSources({deals:tables[0].data||[],signals:tables[1].data||[],tenders:tables[2].data||[],prospects:tables[3].data||[]});
  savedRows=tables[5].data||[];render();msg('Loaded '+items.length+' source records from your existing private workspace. No external verification or outreach was performed.');
 }
