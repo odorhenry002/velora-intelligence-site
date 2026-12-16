@@ -29,7 +29,11 @@ async function load(){
     const {data:{session}}=await supabase.auth.getSession();
     if(!session){msg('Please sign in first. After signing in, return to the Store.');location.href='auth.html';return}
     const {data,error}=await supabase.functions.invoke('paystack-initialize',{body:{product_slug:p.slug}});
-    if(error)throw error;
+    if(error){
+     let detail='';
+     try{const response=error.context;if(response&&typeof response.json==='function'){const body=await response.json();detail=body?.error||body?.message||''}}catch{}
+     throw new Error(detail||error.message||'Checkout request failed. Open Supabase function logs for details.');
+    }
     if(!data?.authorization_url)throw new Error(data?.error||'Checkout link was not returned.');
     location.href=data.authorization_url;
    }catch(e){msg(e.message||'Checkout could not start.');btn.disabled=false}
