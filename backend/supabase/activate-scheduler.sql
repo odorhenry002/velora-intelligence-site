@@ -67,7 +67,7 @@ select cron.schedule(
     select net.http_post(
       url := 'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/velora-task-worker',
       headers := jsonb_build_object('Content-Type','application/json','apikey',(select decrypted_secret from vault.decrypted_secrets where name='velora_scheduler')),
-      body := jsonb_build_object('organization_id','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','batch_size',2),
+      body := jsonb_build_object('organization_id','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','batch_size',1),
       timeout_milliseconds := 60000
     );
   $job$
