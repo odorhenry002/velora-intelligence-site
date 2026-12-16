@@ -34,10 +34,19 @@ Deno.serve(async (req) => {
     if (!slug || slug.length > 100) return json({ error: "Choose a valid product." }, 400);
 
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
-    const { data: product, error: productError } = await admin.from("store_products")
+    // Published products are readable by authenticated users under the store_products RLS policy.
+    // Use the caller's authenticated client for lookup so the catalogue and checkout see the same rows.
+    const { data: product, error: productError } = await userClient.from("store_products")
       .select("id,slug,name,amount_kobo,currency_code,is_published")
       .eq("slug", slug).eq("is_published", true).maybeSingle();
-    if (productError || !product) return json({ error: "This product is not currently available for purchase." }, 404);
+    if (productError) {
+      console.error("Store product lookup failed:", productError.message);
+      return json({ error: "We could not verify this product. Please contact support." }, 500);
+    }
+    if (!product) {
+      console.error("Published store product not found for slug:", slug);
+      return json({ error: "This product is not currently available for purchase." }, 404);
+    }
 
     const reference = "VELORA-" + crypto.randomUUID().replaceAll("-", "").toUpperCase();
     const { data: order, error: orderError } = await admin.from("store_orders").insert({
