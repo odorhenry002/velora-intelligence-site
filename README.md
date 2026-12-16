@@ -42,7 +42,7 @@ GitHub Actions is configured to run:
 - Static HTML checks for duplicate IDs and missing local links.
 - Inline JavaScript syntax validation.
 - Obvious secret-literal scanning.
-- HTTP availability checks for the published workspaces. A successful run has not yet been confirmed; check the Actions tab for runner/permission status.
+- HTTP availability checks for the published workspaces. The Pages deployment succeeds, but health-check jobs currently fail before runner assignment; see [GITHUB_ACTIONS_RUNNER_DIAGNOSTIC.md](GITHUB_ACTIONS_RUNNER_DIAGNOSTIC.md) for the run evidence and owner-side checks.
 
 Run locally with Node 20 or later:
 
