@@ -38,11 +38,11 @@ Follow [SECRETS_AND_LAUNCH.md](SECRETS_AND_LAUNCH.md) before enabling scheduled 
 
 ## Quality checks
 
-GitHub Actions runs:
+GitHub Actions is configured to run:
 - Static HTML checks for duplicate IDs and missing local links.
 - Inline JavaScript syntax validation.
 - Obvious secret-literal scanning.
-- HTTP availability checks for the published workspaces.
+- HTTP availability checks for the published workspaces. A successful run has not yet been confirmed; check the Actions tab for runner/permission status.
 
 Run locally with Node 20 or later:
 
