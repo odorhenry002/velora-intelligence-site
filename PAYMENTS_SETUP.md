@@ -1,29 +1,35 @@
-# Velora payments — secure activation plan
+# Velora Store and Paystack checkout
 
-## Current status
-The Command Centre's payment records are an internal ledger only. They do not charge customers or move money. Paystack checkout is not live. The account previously showed Test Mode and compliance review pending, so no live-payment activation should be attempted until Paystack confirms approval and the account's live mode is available.
+## Approved first-version prices
+- Business Research Report — NGN 25,000
+- Supplier Research Package — NGN 50,000
+- Procurement Support Package — NGN 75,000
+- Digital Templates — NGN 5,000 (unpublished until files are ready)
+- Business Guides — NGN 10,000 (unpublished until files are ready)
+- Premium Digital Toolkit — NGN 20,000 (unpublished until files are ready)
 
-## Required flow
-1. Create an order/invoice record on the server with the authoritative amount, currency, customer email and order ID.
-2. Server initializes the Paystack transaction using a server-side secret key.
-3. Browser receives only the checkout access code or hosted authorization URL.
-4. Customer completes checkout on Paystack.
-5. Server verifies the transaction reference and checks status, amount, currency, reference and order mapping.
-6. A signed Paystack webhook is validated on the raw request body; only confirmed successful events update the order as paid.
-7. Fulfilment happens once, idempotently, after server verification.
+## Implemented source files
+- `backend/supabase/store-payments.sql`: product catalogue and customer order tables with RLS.
+- `supabase/functions/paystack-initialize/index.ts`: authenticated checkout initialization; server reads product price.
+- `supabase/functions/paystack-verify/index.ts`: checks Paystack transaction status, reference, exact amount and currency before marking an order paid.
+- `store.html`: published service catalogue and sign-in-gated checkout.
+- `payment-return.html`: calls the server verifier after Paystack redirects back.
 
-## Secrets and controls
-- Store Paystack secret and webhook signing secrets only in Supabase Edge Function secrets.
-- Never put a secret key in HTML, JavaScript, GitHub, a browser local-storage value or ChatGPT.
-- Never trust a browser redirect as proof of payment.
-- Do not let a customer supply or override the amount; read it from the server-side order record.
-- Add unique transaction references, duplicate-event protection, audit logs, refund/reversal handling, rate limits and test/live environment separation.
-- Test with Paystack test credentials first. Switch to live only after compliance approval, webhook verification and end-to-end tests.
+## Setup steps
+1. Run `backend/supabase/store-payments.sql` in Supabase SQL Editor.
+2. Confirm the existing Edge Function secret `PAYSTACK_SECRET_KEY` is present. Never paste it into HTML, GitHub, or chat.
+3. In Supabase Edge Functions, deploy `paystack-initialize` from `supabase/functions/paystack-initialize/index.ts`.
+4. Deploy `paystack-verify` from `supabase/functions/paystack-verify/index.ts`.
+5. Keep both functions protected by JWT verification. They require a signed-in Supabase user.
+6. Open `store.html`, sign in, and test the checkout flow using Paystack Test Mode credentials before any real payment.
+7. Only switch to live checkout after a successful end-to-end test and explicit owner approval.
 
-## Paystack official implementation guidance
-- Build checkout: https://paystack.com/docs/v2/payments/online/quickstart
-- Verify payments: https://paystack.com/docs/payments/verify-payments/
-- Webhooks and signature validation: https://paystack.com/docs/payments/webhooks/
-
-## Next activation gate
-Do not connect live payment until the Paystack account is approved and the user explicitly authorizes a test transaction flow. This document is an architecture plan, not a claim that payments are enabled.
+## Security and limitations
+- The browser never supplies the amount. The server reads the published product amount from the database.
+- Orders are created and updated by trusted Edge Functions using Supabase's server-side service role environment variable; customers can only read their own orders.
+- The browser return page is not proof of payment. The verify function calls Paystack directly and checks success, reference, exact amount and currency.
+- The first version accepts NGN only and currently publishes service products only.
+- Digital products remain unpublished until real files and a secure delivery entitlement flow are implemented.
+- Service payments do not mean scope or delivery date is automatically agreed. Confirm scope and delivery terms with the customer before beginning work.
+- A signed webhook, refunds/reversals, automated fulfilment, receipts and customer support workflow are not yet implemented. Do not describe the integration as fully production-hardened until those controls are added and tested.
+- Never mark an order paid based solely on a browser redirect or screenshot.
