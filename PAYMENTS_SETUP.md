@@ -34,3 +34,15 @@
 - Service payments do not mean scope or delivery date is automatically agreed. Confirm scope and delivery terms with the customer before beginning work.
 - The `paystack-webhook` Edge Function is deployed and validates the timestamped `Paystack-Signature` header against `PAYSTACK_WEBHOOK_SECRET`, then independently verifies the transaction amount, currency and reference with Paystack before marking an order paid. Confirm the webhook URL and the matching test/live signing secret in Paystack Dashboard. Refund/reversal handling, automated fulfilment, receipts and customer support workflows are not yet implemented. Do not describe the integration as fully production-hardened until those controls are added and tested.
 - Never mark an order paid based solely on a browser redirect or screenshot.
+
+
+## Verified engineering status — 16 December 2026
+
+- The Paystack initialize and verify Edge Functions are active and require a signed-in Supabase user.
+- The Paystack webhook is active at version 8 and now uses the same modern Supabase secret-key resolution as the initialize and verify functions.
+- A deployed webhook smoke test with a deliberately invalid signature returned HTTP 401, as expected. This confirms the endpoint rejects forged unsigned requests; it is not a successful Paystack delivery test.
+- Unauthenticated checkout initialization and payment verification both returned HTTP 401. This confirms the functions reject requests without a user session.
+- Store sign-in now preserves the selected product through authentication, and the payment-return page offers a sign-in continuation that retains the payment reference.
+- Five existing orders remain in `pending` status. Do not mark them paid or failed based on their age alone; reconcile each reference against Paystack before launch.
+- No authenticated end-to-end test payment has yet been completed. A signed-in owner must run a Paystack test-mode transaction and confirm the order is marked paid by server-side verification/webhook.
+- Live mode has not been enabled. Switching to live keys and accepting real customer payments requires explicit owner approval after test-mode reconciliation, refund handling and customer support procedures are ready.
