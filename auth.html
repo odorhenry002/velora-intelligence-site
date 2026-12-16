@@ -66,12 +66,13 @@ function showMessage(node, message, isError=false) {
 function redirectAfterAuth(session) {
   if (!session?.user) return;
   const next = new URLSearchParams(location.search).get('next');
-  if (next === 'payment-return.html' || next?.startsWith('payment-return.html?')) {
-    const target = new URL(next, location.href);
-    if (target.origin === location.origin && target.pathname.endsWith('/payment-return.html')) {
-      location.replace(target.href);
-    }
-  }
+  if (!next) return;
+  const target = new URL(next, location.href);
+  if (target.origin !== location.origin) return;
+  const paymentReturn = target.pathname.endsWith('/payment-return.html');
+  const storeCheckout = target.pathname.endsWith('/store.html') &&
+    /^[a-z0-9-]{1,100}$/.test(target.searchParams.get('checkout') || '');
+  if (paymentReturn || storeCheckout) location.replace(target.href);
 }
 
 function showSession(session) {
@@ -113,10 +114,10 @@ document.getElementById('signup').addEventListener('click', async () => {
   try {
     const { data, error } = await supabase.auth.signUp({
       email, password,
-      options: { emailRedirectTo: 'https://odorhenry002.github.io/velora-intelligence-site/auth.html' }
+      options: { emailRedirectTo: (() => { const url = new URL('auth.html', location.href); const next = new URLSearchParams(location.search).get('next'); if (next) url.searchParams.set('next', next); return url.href; })() }
     });
     if (error) throw error;
-    if (data.session) showSession(data.session);
+    if (data.session) { showSession(data.session); redirectAfterAuth(data.session); }
     else showMessage(authStatus, 'Account request received. Check your email for the Supabase confirmation link, confirm it, then return here to sign in.');
   } catch (error) {
     showMessage(authStatus, error.message || 'Account creation failed.', true);
