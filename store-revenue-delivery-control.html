@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Store Revenue & Delivery Control | Velora Intelligence</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52;--warn:#ffd38a}
+*{box-sizing:border-box}body{margin:0;padding:20px 14px 55px;font:15px/1.55 system-ui,Arial,sans-serif;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink)}main{width:min(1120px,100%);margin:auto}a{color:var(--accent)}.top,.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.brand{font-weight:850;letter-spacing:.06em;color:var(--accent)}h1{font-size:clamp(2rem,5vw,3rem);margin:18px 0 6px}h2{font-size:1.2rem}.muted{color:var(--muted)}.small{font-size:.88rem}.panel,.order{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.stat{font-size:1.7rem;font-weight:850;color:var(--accent)}label{display:block;margin:8px 0 4px;font-weight:650}input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#07111f;color:var(--ink);font:inherit}textarea{min-height:65px}button,.btn{display:inline-block;padding:10px 13px;border:1px solid var(--line);border-radius:8px;background:var(--accent);color:#062018;font:inherit;font-weight:750;cursor:pointer;text-decoration:none;margin:5px 5px 0 0}button.secondary,.btn.secondary{background:transparent;color:var(--ink)}button:disabled{opacity:.5}.status{padding:11px;border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;margin:12px 0}.warn{color:var(--warn)}.order{border-left:3px solid var(--accent)}.tag{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:2px 9px;margin:2px;color:var(--accent);font-size:.8rem}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+</style></head><body><main>
+<div class="top"><div class="brand">VELORA INTELLIGENCE</div><div><a class="btn secondary" href="./dashboard.html">Command Centre</a><button id="signout" class="secondary">Sign out</button></div></div>
+<h1>Revenue & Delivery Control</h1>
+<p class="muted">Owner-only operations view. Payment status is read from verified order records; delivery milestones are recorded separately. Potential value and pending orders are never counted as received revenue.</p>
+<div id="status" class="status">Checking owner access…</div>
+<section id="app" hidden>
+<div class="grid">
+<div class="panel"><div class="small muted">VERIFIED PAID REVENUE</div><div class="stat" id="revenue">₦0</div><div class="small muted">Only orders marked paid after server verification</div></div>
+<div class="panel"><div class="small muted">PENDING PAYMENTS</div><div class="stat" id="pending">0</div><div class="small muted" id="pendingValue">₦0</div></div>
+<div class="panel"><div class="small muted">PAID ORDERS</div><div class="stat" id="paid">0</div></div>
+<div class="panel"><div class="small muted">DELIVERED / ACCEPTED</div><div class="stat" id="delivered">0</div></div>
+</div>
+<div class="panel"><div class="row"><h2>Order ledger</h2><button id="refresh" class="secondary">Refresh records</button></div><p class="small muted">Customer email and order references are visible only in this authenticated owner workspace. Never share payment credentials or full customer data publicly.</p><div id="orders"></div></div>
+</section>
+</main>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const supabase=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
+const $=id=>document.getElementById(id);let session=null,orders=[],fulfilments=[];
+const endpoint='https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/store-admin-ops';
+const money=k=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:0}).format((Number(k)||0)/100);
+function msg(t,bad=false){$('status').textContent=t;$('status').style.borderColor=bad?'#ff9d9d':'#263b52';}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function api(method,body){const res=await fetch(endpoint,{method,headers:{'Authorization':'Bearer '+session.access_token,'apikey':'sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const data=await res.json();if(!res.ok)throw new Error(data.error||'Operations request failed');return data;}
+function render(){
+ const paid=orders.filter(o=>o.status==='paid'),pending=orders.filter(o=>o.status==='pending');
+ $('revenue').textContent=money(paid.reduce((s,o)=>s+Number(o.amount_kobo||0),0));
+ $('pending').textContent=pending.length;$('pendingValue').textContent=money(pending.reduce((s,o)=>s+Number(o.amount_kobo||0),0))+' not yet revenue';
+ $('paid').textContent=paid.length;$('delivered').textContent=fulfilments.filter(f=>['delivered','accepted'].includes(f.delivery_status)).length;
+ $('orders').innerHTML=orders.length?orders.map(o=>{const f=fulfilments.find(x=>x.order_id===o.id)||{};return '<article class="order"><div class="row"><div><strong>'+esc(o.store_products?.name||'Store item')+'</strong><div class="small muted">'+esc(o.customer_email)+' · '+new Date(o.created_at).toLocaleString()+'</div></div><div><strong>'+money(o.amount_kobo)+'</strong><div><span class="tag">'+esc(o.status)+'</span><span class="tag">'+(o.paid_at?'Payment verified: '+new Date(o.paid_at).toLocaleDateString():'Not verified as paid')+'</span></div></div></div><p class="small muted">Reference: '+esc((o.paystack_reference||'').slice(0,15))+'… · Order '+esc(o.id.slice(0,8))+'</p><div class="fields"><div><label>Fulfilment type</label><select data-type="'+o.id+'"><option value="service" '+(f.fulfilment_type!=='digital'?'selected':'')+'>Service</option><option value="digital" '+(f.fulfilment_type==='digital'?'selected':'')+'>Digital product</option></select></div><div><label>Delivery status</label><select data-status="'+o.id+'" '+(o.status!=='paid'?'disabled':'')+'>'+['not_started','in_progress','ready_for_delivery','delivered','accepted','cancelled'].map(s=>'<option value="'+s+'" '+((f.delivery_status||'not_started')===s?'selected':'')+'>'+s.replaceAll('_',' ')+'</option>').join('')+'</select></div><div><label>Due date</label><input type="date" data-due="'+o.id+'" value="'+esc(f.due_at?f.due_at.slice(0,10):'')+'"></div></div><label>Delivery summary</label><input data-summary="'+o.id+'" maxlength="2000" value="'+esc(f.delivery_summary||'')+'" placeholder="What is being delivered?"><div class="fields"><div><label>HTTPS delivery link (if applicable)</label><input data-url="'+o.id+'" type="url" value="'+esc(f.delivery_url||'')+'" placeholder="https://…"></div><div><label>Tracking / handover reference</label><input data-ref="'+o.id+'" maxlength="300" value="'+esc(f.tracking_reference||'')+'"></div></div><label>Internal notes</label><textarea data-notes="'+o.id+'">'+esc(f.internal_notes||'')+'</textarea><button data-save="'+o.id+'" '+(o.status!=='paid'?'disabled':'')+'>Save delivery record</button>'+(o.status!=='paid'?'<p class="small warn">Unpaid order: delivery controls locked until payment is verified.</p>':'')+'</article>';}).join(''):'<p class="muted">No orders found.</p>';
+ document.querySelectorAll('[data-save]').forEach(b=>b.addEventListener('click',()=>save(b.dataset.save,b)));
+}
+async function save(id,btn){btn.disabled=true;try{const get=(a)=>document.querySelector('['+a+'="'+id+'"]')?.value||'';const body={order_id:id,fulfilment_type:get('data-type'),delivery_status:get('data-status'),due_at:get('data-due')?new Date(get('data-due')+'T12:00:00Z').toISOString():null,delivery_summary:get('data-summary'),delivery_url:get('data-url'),tracking_reference:get('data-ref'),internal_notes:get('data-notes')};await api('POST',body);msg('Delivery record saved. Payment status was not changed.');await load();}catch(e){msg(e.message,true);}finally{btn.disabled=false;}}
+async function load(){msg('Loading verified order ledger…');const data=await api('GET');orders=data.orders||[];fulfilments=data.fulfilments||[];render();msg('Loaded '+orders.length+' orders. '+(data.note||''));}
+$('refresh').addEventListener('click',()=>load().catch(e=>msg(e.message,true)));
+$('signout').addEventListener('click',async()=>{await supabase.auth.signOut();location.href='./auth.html';});
+async function start(){try{const {data,error}=await supabase.auth.getSession();if(error)throw error;session=data.session;if(!session)throw new Error('Sign in first.');$('app').hidden=false;await load();}catch(e){msg(e.message,true);}}
+start();
+</script></body></html>
