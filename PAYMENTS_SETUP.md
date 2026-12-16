@@ -21,8 +21,9 @@
 3. In Supabase Edge Functions, deploy `paystack-initialize` from `supabase/functions/paystack-initialize/index.ts`.
 4. Deploy `paystack-verify` from `supabase/functions/paystack-verify/index.ts`.
 5. Keep both functions protected by JWT verification. They require a signed-in Supabase user.
-6. Open `store.html`, sign in, and test the checkout flow using Paystack Test Mode credentials before any real payment.
-7. Only switch to live checkout after a successful end-to-end test and explicit owner approval.
+6. Confirm `PAYSTACK_WEBHOOK_SECRET` is configured for the active Paystack mode and set the webhook URL to `https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/paystack-webhook` in Paystack Dashboard.
+7. Open `store.html`, sign in, and test checkout using Paystack Test Mode credentials. Confirm the return verifier and webhook both update the matching order only after Paystack confirms success.
+8. Only switch to live checkout after a successful end-to-end test, live-mode key and signing-secret configuration, webhook delivery test, and explicit owner approval.
 
 ## Security and limitations
 - The browser never supplies the amount. The server reads the published product amount from the database.
@@ -31,5 +32,5 @@
 - The first version accepts NGN only and currently publishes service products only.
 - Digital products remain unpublished until real files and a secure delivery entitlement flow are implemented.
 - Service payments do not mean scope or delivery date is automatically agreed. Confirm scope and delivery terms with the customer before beginning work.
-- A signed webhook, refunds/reversals, automated fulfilment, receipts and customer support workflow are not yet implemented. Do not describe the integration as fully production-hardened until those controls are added and tested.
+- The `paystack-webhook` Edge Function is deployed and validates the timestamped `Paystack-Signature` header against `PAYSTACK_WEBHOOK_SECRET`, then independently verifies the transaction amount, currency and reference with Paystack before marking an order paid. Confirm the webhook URL and the matching test/live signing secret in Paystack Dashboard. Refund/reversal handling, automated fulfilment, receipts and customer support workflows are not yet implemented. Do not describe the integration as fully production-hardened until those controls are added and tested.
 - Never mark an order paid based solely on a browser redirect or screenshot.
