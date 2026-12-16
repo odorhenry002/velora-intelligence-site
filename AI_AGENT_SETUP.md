@@ -29,17 +29,16 @@ This version calls the Gemini Developer API from the Supabase Edge Function. The
 4. Optional: add `GEMINI_MODEL` with value `gemini-3.5-flash-lite`. This is the default, so the extra secret is not required.
 5. Supabase automatically provides `SUPABASE_URL` and `SUPABASE_ANON_KEY` to Edge Functions.
 
-## 3. Deploy the updated function
-1. Open Supabase → Edge Functions → `velora-agent` → Code.
-2. Replace the complete function source with `supabase/functions/velora-agent/index.ts` from this repository.
-3. Deploy the new version.
-4. Confirm `GEMINI_API_KEY` appears under Custom secrets. Do not paste the key into the code editor.
+## 3. Deployment status
+The `velora-agent` Supabase Edge Function is already deployed and active. The website calls it directly with the signed-in user's session. Do not redeploy it just to change a provider secret.
+
+If you intentionally update the function source, deploy the complete `supabase/functions/velora-agent/index.ts` file through Supabase Edge Functions. Keep `GEMINI_API_KEY` in Supabase server-side secrets only; never add it to this repository or browser code.
 
 ## 4. Test
 1. Sign in at https://odorhenry002.github.io/velora-intelligence-site/auth.html
 2. Open https://odorhenry002.github.io/velora-intelligence-site/agent.html
 3. Ensure live search is off and run a proposal-drafting task.
-4. Confirm output appears and a history record is saved.
+4. Confirm output appears and a history record is saved. The deployed endpoint has returned successful responses in recent logs, but each workspace should still be tested with its own signed-in session.
 
 ## Provider and cost notes
 Google's free tier is not guaranteed for every account or project and is subject to model-specific limits. Check the project's status and current rate limits in AI Studio before relying on it. If the API returns a free-tier eligibility or billing error, do not enable billing unless you explicitly choose to pay. A free tier is not unlimited.
