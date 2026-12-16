@@ -31,6 +31,48 @@
 <div id="portfolioStatus" class="notice" aria-live="polite">Portfolio records have not loaded yet.</div>
 <div class="tablewrap"><table><thead><tr><th>Work item</th><th>Client</th><th>Delivery status</th><th>Publish permission</th><th>Client feedback / evidence</th><th>Delivery controls</th></tr></thead><tbody id="portfolioRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
 </section>
+
+<section class="panel" id="supplierPanel"><h2>Supplier intelligence & quote comparison</h2>
+<p class="small muted">Record supplier identities and evidence-backed quotations. Quotes remain unverified until reviewed. Landed totals are shown only when freight, insurance, tax and duty are all explicitly supplied; currency conversions require a dated exchange rate and source.</p>
+<h3>Add supplier</h3>
+<div class="grid">
+<label>Supplier name<br><input id="supplierName" maxlength="240" placeholder="Supplier legal or trading name"></label>
+<label>Country<br><input id="supplierCountry" maxlength="100" placeholder="Country"></label>
+<label>Website (HTTPS)<br><input id="supplierWebsite" type="url" placeholder="https://..."></label>
+<label>Contact email<br><input id="supplierEmail" type="email" placeholder="name@company.com"></label>
+<label>Contact phone<br><input id="supplierPhone" maxlength="60" placeholder="International format"></label>
+<label>Product / service categories<br><input id="supplierCategories" maxlength="500" placeholder="e.g. diesel, industrial pumps"></label>
+</div>
+<label>Supplier source / evidence URL (HTTPS)<br><input id="supplierSource" type="url" placeholder="https://..."></label>
+<button id="saveSupplier" class="btn">Save supplier</button>
+<hr style="border-color:var(--line);margin:20px 0">
+<h3>Add supplier quotation</h3>
+<div class="grid">
+<label>Supplier<br><select id="quoteSupplier"><option value="">Load or add a supplier first</option></select></label>
+<label>Comparable item key<br><input id="quoteItemKey" maxlength="180" placeholder="e.g. diesel-en590-50ppm"></label>
+<label>Item description<br><input id="quoteDescription" maxlength="1000" placeholder="Product / service being quoted"></label>
+<label>Specification<br><input id="quoteSpec" maxlength="1000" placeholder="Grade, model, standard, scope"></label>
+<label>Quantity<br><input id="quoteQuantity" type="number" min="0.000001" step="any" placeholder="Quantity"></label>
+<label>Unit of measure<br><input id="quoteUom" maxlength="40" placeholder="litres, units, tonnes"></label>
+<label>Unit price<br><input id="quoteUnitPrice" type="number" min="0" step="any" placeholder="Unit price"></label>
+<label>Currency (ISO 4217)<br><input id="quoteCurrency" maxlength="3" placeholder="NGN, USD, EUR"></label>
+<label>Freight cost<br><input id="quoteFreight" type="number" min="0" step="any" placeholder="Leave blank if unknown"></label>
+<label>Insurance cost<br><input id="quoteInsurance" type="number" min="0" step="any" placeholder="Leave blank if unknown"></label>
+<label>Tax cost<br><input id="quoteTax" type="number" min="0" step="any" placeholder="Leave blank if unknown"></label>
+<label>Duty cost<br><input id="quoteDuty" type="number" min="0" step="any" placeholder="Leave blank if unknown"></label>
+<label>Incoterms<br><input id="quoteIncoterms" maxlength="80" placeholder="e.g. FOB Lagos"></label>
+<label>Lead time (days)<br><input id="quoteLead" type="number" min="0" step="1" placeholder="Days"></label>
+<label>Quote valid until<br><input id="quoteValid" type="date"></label>
+<label>Quote evidence URL (HTTPS)<br><input id="quoteEvidence" type="url" placeholder="https://..."></label>
+<label>Source URL (HTTPS)<br><input id="quoteSource" type="url" placeholder="https://..."></label>
+<label>Warranty terms<br><input id="quoteWarranty" maxlength="500"></label>
+<label>Payment terms<br><input id="quotePayment" maxlength="500"></label>
+</div>
+<button id="saveQuote" class="btn">Save quotation</button><button id="refreshSuppliers" class="btn alt">Refresh supplier intelligence</button>
+<div id="supplierStatus" class="notice" aria-live="polite">Supplier records have not loaded yet.</div>
+<h3>Comparable quotations</h3>
+<div class="tablewrap"><table><thead><tr><th>Supplier / country</th><th>Item / specification</th><th>Quantity</th><th>Unit price</th><th>Goods subtotal</th><th>Complete landed total</th><th>Currency</th><th>Evidence / verification</th></tr></thead><tbody id="supplierQuoteRows"><tr><td colspan="8">Loading…</td></tr></tbody></table></div>
+</section>
 <section class="panel"><h2>Open operational workspaces</h2><div class="links">
 <a class="btn alt" href="tools/global-opportunity-engine.html">Funding & opportunity engine</a>
 <a class="btn alt" href="global-opportunity-intelligence.html">Global opportunity intelligence</a>
@@ -54,7 +96,7 @@ function metric(label,value){const d=document.createElement('div');d.className='
 function setMetrics(id,items){const r=$(id);r.replaceChildren();items.forEach(x=>r.appendChild(metric(x[0],x[1])));}
 function addCurrencyTotals(el,rows,field,currencyField){const map={};(rows||[]).forEach(x=>{const n=Number(x[field]);if(Number.isFinite(n)&&n>0){const cur=(x[currencyField]||'Unspecified currency').toUpperCase?.()||'Unspecified currency';map[cur]=(map[cur]||0)+n;}});const bits=Object.entries(map).map(([c,n])=>c+' '+fmt(n));el.textContent=bits.length?bits.join(' · '):'No recorded amounts.';}
 function tableRows(rows){const root=$('recent');root.replaceChildren();if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.textContent='No recent records found.';tr.appendChild(td);root.appendChild(tr);return;}rows.sort((a,b)=>new Date(b.at||0)-new Date(a.at||0)).slice(0,18).forEach(x=>{const tr=document.createElement('tr');[x.title,x.area,x.status,x.date].forEach(v=>{const td=document.createElement('td');td.textContent=safe(v);tr.appendChild(td);});root.appendChild(tr);});}
-async function init(){try{const {data,error}=await db.auth.getSession();if(error)throw error;session=data.session;if(!session){$('status').textContent='Sign in through Velora Workspace Sign In to view your organisation dashboard.';return;}const {data:members,error:me}=await db.from('organization_members').select('organization_id,organizations(name)').eq('user_id',session.user.id).order('created_at',{ascending:true});if(me)throw me;if(!members?.length)throw new Error('No organisation membership found for this account.');const preferred=members.find(x=>String(x.organizations?.name||'').trim()==='VELORA INTELLIGENCE')||members[0];orgId=preferred.organization_id;$('status').textContent='Connected to '+(preferred.organizations?.name||'your workspace')+'. Loading workspace records…';await refresh();await loadAutomation();await loadPortfolio();}catch(e){$('status').textContent='Workspace connection error: '+(e.message||'Unknown error');}}
+async function init(){try{const {data,error}=await db.auth.getSession();if(error)throw error;session=data.session;if(!session){$('status').textContent='Sign in through Velora Workspace Sign In to view your organisation dashboard.';return;}const {data:members,error:me}=await db.from('organization_members').select('organization_id,organizations(name)').eq('user_id',session.user.id).order('created_at',{ascending:true});if(me)throw me;if(!members?.length)throw new Error('No organisation membership found for this account.');const preferred=members.find(x=>String(x.organizations?.name||'').trim()==='VELORA INTELLIGENCE')||members[0];orgId=preferred.organization_id;$('status').textContent='Connected to '+(preferred.organizations?.name||'your workspace')+'. Loading workspace records…';await refresh();await loadAutomation();await loadPortfolio();await loadSupplierIntelligence();}catch(e){$('status').textContent='Workspace connection error: '+(e.message||'Unknown error');}}
 async function refresh(){if(!session||!orgId)return;$('refresh').disabled=true;$('status').textContent='Refreshing live workspace records…';const specs=[
 ['fundingApps','global_funding_applications','id,application_title,application_status,deadline_at,next_follow_up_at,requested_amount,currency_code,created_at'],
 ['fundingOpps','global_funding_opportunities','id,programme_title,opportunity_status,verification_status,deadline_at,maximum_amount,currency_code,created_at'],
@@ -205,6 +247,45 @@ $('createPortfolioDraft').addEventListener('click',async()=>{
  }catch(e){$('portfolioStatus').textContent='Could not create portfolio review record: '+(e.message||'Unknown error');}
  finally{$('createPortfolioDraft').disabled=false;}
 });
+
+
+async function loadSupplierIntelligence(){
+ if(!orgId||!session)return;
+ const [suppliers,quotes]=await Promise.all([
+  db.from('supplier_directory').select('id,supplier_name,country,verification_status').eq('organization_id',orgId).order('supplier_name').limit(500),
+  db.from('supplier_quote_comparison').select('quote_id,supplier_name,supplier_country,item_key,item_description,specification,quantity,unit_of_measure,unit_price,currency_code,goods_subtotal,complete_landed_total,verification_status,quote_verification_status,evidence_url,source_url,quote_valid_until,quote_status').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(500)
+ ]);
+ if(suppliers.error||quotes.error){$('supplierStatus').textContent='Supplier intelligence unavailable: '+[suppliers.error,quotes.error].filter(Boolean).map(x=>x.message).join(' | ');return;}
+ const sel=$('quoteSupplier');sel.replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent='Choose supplier';sel.appendChild(empty);
+ (suppliers.data||[]).forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.supplier_name+(s.country?' · '+s.country:'')+' · '+s.verification_status;sel.appendChild(o);});
+ const body=$('supplierQuoteRows');body.replaceChildren();
+ if(!quotes.data?.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=8;td.textContent='No quotations recorded. Add a supplier and enter a quote supported by source evidence.';tr.appendChild(td);body.appendChild(tr);}
+ (quotes.data||[]).forEach(q=>{const tr=document.createElement('tr');const vals=[q.supplier_name+(q.supplier_country?' · '+q.supplier_country:''),q.item_key+' · '+q.item_description+(q.specification?' · '+q.specification:''),String(q.quantity)+' '+(q.unit_of_measure||''),q.currency_code+' '+fmt(q.unit_price),q.currency_code+' '+fmt(q.goods_subtotal),q.complete_landed_total===null?'Incomplete cost data':q.currency_code+' '+fmt(q.complete_landed_total),q.currency_code,q.quote_verification_status+' / '+q.quote_status];vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===7&&q.evidence_url){const a=document.createElement('a');a.href=q.evidence_url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Evidence';td.append(document.createTextNode(' · '),a);}tr.appendChild(td);});body.appendChild(tr);});
+ $('supplierStatus').textContent=(suppliers.data||[]).length+' supplier(s) and '+(quotes.data||[]).length+' quotation(s) loaded. Supplier/quote verification remains evidence-based and manual.';
+}
+$('saveSupplier').addEventListener('click',async()=>{
+ const name=$('supplierName').value.trim();if(name.length<2){$('supplierStatus').textContent='Enter a supplier name.';return;}
+ const url=$('supplierWebsite').value.trim(),source=$('supplierSource').value.trim();
+ if((url&&!url.startsWith('https://'))||(source&&!source.startsWith('https://'))){$('supplierStatus').textContent='Supplier website and source links must use HTTPS.';return;}
+ $('saveSupplier').disabled=true;
+ const row={organization_id:orgId,created_by:session.user.id,supplier_name:name,country:$('supplierCountry').value.trim()||null,website_url:url||null,contact_email:$('supplierEmail').value.trim()||null,contact_phone:$('supplierPhone').value.trim()||null,product_categories:$('supplierCategories').value.split(',').map(x=>x.trim()).filter(Boolean),source_url:source||null};
+ const {error}=await db.from('supplier_directory').insert(row);$('saveSupplier').disabled=false;
+ if(error){$('supplierStatus').textContent='Supplier was not saved: '+error.message;return;}
+ ['supplierName','supplierCountry','supplierWebsite','supplierEmail','supplierPhone','supplierCategories','supplierSource'].forEach(id=>$(id).value='');
+ $('supplierStatus').textContent='Supplier saved with unverified status. Add supporting evidence and review before marking verified.';await loadSupplierIntelligence();
+});
+$('saveQuote').addEventListener('click',async()=>{
+ const num=id=>$(id).value.trim()===''?null:Number($(id).value);
+ const supplier_id=$('quoteSupplier').value,item_key=$('quoteItemKey').value.trim(),item_description=$('quoteDescription').value.trim(),quantity=num('quoteQuantity'),unit_price=num('quoteUnitPrice'),currency_code=$('quoteCurrency').value.trim().toUpperCase();
+ if(!supplier_id||!item_key||!item_description||!(quantity>0)||unit_price===null||unit_price<0||!/^[A-Z]{3}$/.test(currency_code)){ $('supplierStatus').textContent='Select a supplier and provide item key, description, positive quantity, non-negative unit price and a 3-letter currency code.';return;}
+ const evidence=$('quoteEvidence').value.trim(),source=$('quoteSource').value.trim();if((evidence&&!evidence.startsWith('https://'))||(source&&!source.startsWith('https://'))){$('supplierStatus').textContent='Evidence and source links must use HTTPS.';return;}
+ const row={organization_id:orgId,created_by:session.user.id,supplier_id,item_key,item_description,specification:$('quoteSpec').value.trim()||null,quantity,unit_of_measure:$('quoteUom').value.trim()||null,unit_price,currency_code,freight_cost:num('quoteFreight'),insurance_cost:num('quoteInsurance'),tax_cost:num('quoteTax'),duty_cost:num('quoteDuty'),incoterms:$('quoteIncoterms').value.trim()||null,lead_time_days:num('quoteLead'),quote_valid_until:$('quoteValid').value||null,evidence_url:evidence||null,source_url:source||null,warranty_terms:$('quoteWarranty').value.trim()||null,payment_terms:$('quotePayment').value.trim()||null};
+ $('saveQuote').disabled=true;const {error}=await db.from('supplier_quotes').insert(row);$('saveQuote').disabled=false;
+ if(error){$('supplierStatus').textContent='Quotation was not saved: '+error.message;return;}
+ ['quoteItemKey','quoteDescription','quoteSpec','quoteQuantity','quoteUom','quoteUnitPrice','quoteCurrency','quoteFreight','quoteInsurance','quoteTax','quoteDuty','quoteIncoterms','quoteLead','quoteValid','quoteEvidence','quoteSource','quoteWarranty','quotePayment'].forEach(id=>$(id).value='');
+ $('supplierStatus').textContent='Quotation saved as unverified. Complete landed cost appears only when all four logistics/tax cost fields are supplied.';await loadSupplierIntelligence();
+});
+$('refreshSuppliers').addEventListener('click',loadSupplierIntelligence);
 
 $('refreshQueue').addEventListener('click',loadAutomation);
 $('refresh').addEventListener('click',refresh);init();
