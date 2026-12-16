@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Velora Store | Velora Intelligence</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52}*{box-sizing:border-box}body{margin:0;padding:24px 14px;font:16px/1.6 system-ui,Arial,sans-serif;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink)}main{width:min(1000px,100%);margin:auto}a{color:var(--accent)}.brand,.tag{color:var(--accent);font-weight:800;letter-spacing:.08em}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}.muted{color:var(--muted)}button{background:var(--accent);color:#062018;border:0;border-radius:8px;padding:12px 16px;font:inherit;font-weight:800;cursor:pointer}button:disabled{opacity:.5}.status{padding:12px;border:1px solid var(--line);border-radius:8px;margin:16px 0;white-space:pre-wrap}.price{font-size:1.5rem;font-weight:800}
+</style></head><body><main>
+<p class="brand">VELORA INTELLIGENCE</p><h1>Velora Store</h1><p class="muted">Business research, supplier intelligence and procurement support. Prices are in Nigerian naira. Service scope and delivery dates are confirmed before work begins.</p>
+<div id="status" class="status">Loading the published catalogue…</div><p><a href="auth.html">Sign in / create account</a> · <a href="index.html">Homepage</a></p>
+<div id="products" class="grid"></div>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const supabase=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
+const status=document.getElementById('status'), grid=document.getElementById('products');
+const money=k=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:0}).format(k/100);
+function msg(s){status.textContent=s}
+async function load(){
+ const {data,error}=await supabase.from('store_products').select('slug,name,description,amount_kobo,currency_code').eq('is_published',true).order('amount_kobo');
+ if(error){msg('Catalogue could not load: '+error.message);return}
+ if(!data?.length){msg('No products are published yet.');return}
+ msg('Catalogue loaded. Sign in before checkout.');
+ for(const p of data){
+  const card=document.createElement('article');card.className='card';
+  const name=document.createElement('h2');name.textContent=p.name;
+  const desc=document.createElement('p');desc.className='muted';desc.textContent=p.description;
+  const price=document.createElement('p');price.className='price';price.textContent=money(p.amount_kobo);
+  const btn=document.createElement('button');btn.textContent='Continue to secure checkout';
+  btn.addEventListener('click',async()=>{
+   btn.disabled=true;msg('Checking your account and preparing secure checkout…');
+   try{
+    const {data:{session}}=await supabase.auth.getSession();
+    if(!session){msg('Please sign in first. After signing in, return to the Store.');location.href='auth.html';return}
+    const {data,error}=await supabase.functions.invoke('paystack-initialize',{body:{product_slug:p.slug}});
+    if(error)throw error;
+    if(!data?.authorization_url)throw new Error(data?.error||'Checkout link was not returned.');
+    location.href=data.authorization_url;
+   }catch(e){msg(e.message||'Checkout could not start.');btn.disabled=false}
+  });
+  card.append(name,desc,price,btn);grid.append(card);
+ }
+}
+load();
+</script></main></body></html>
