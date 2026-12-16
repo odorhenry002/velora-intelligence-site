@@ -22,7 +22,7 @@
 <label>Instructions and source material<br><textarea id="taskInstructions" rows="5" maxlength="12000" placeholder="Paste the task details or source information. Do not include passwords, API keys, bank PINs or other secrets."></textarea></label>
 <button id="queueTask" class="btn">Add task to AI queue</button><button id="runWorker" class="btn alt">Run AI worker (up to 2 tasks)</button><button id="refreshQueue" class="btn alt">Refresh queue</button>
 <div id="workerStatus" class="notice" aria-live="polite">Waiting for workspace connection.</div>
-<div class="tablewrap"><table><thead><tr><th>Task</th><th>Type</th><th>Status</th><th>Attempts</th><th>Result / error</th><th>Human approval</th></tr></thead><tbody id="automationRows"><tr><td colspan="5">Queue not loaded.</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Task</th><th>Type</th><th>Status</th><th>Attempts</th><th>Result / error</th><th>Human approval</th></tr></thead><tbody id="automationRows"><tr><td colspan="6">Queue not loaded.</td></tr></tbody></table></div>
 </section>
 <section class="panel" id="portfolioPanel"><h2>Client delivery & portfolio review</h2>
 <p class="small muted">Completed AI drafts can be added to an internal review queue. A draft is not proof of client delivery, acceptance, payment, a successful outcome or permission to publish.</p>
@@ -110,7 +110,10 @@ async function loadAutomation(){
  if(!data?.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='No queued tasks yet.';tr.appendChild(td);body.appendChild(tr);return;}
  data.forEach(job=>{
  const tr=document.createElement('tr');
- [job.title,job.job_type,job.status,job.attempts+'/'+job.max_attempts,(job.last_error||job.output?.output||'—')].forEach(v=>{const td=document.createElement('td');td.textContent=String(v??'—').slice(0,1400);tr.appendChild(td);});
+ const reviewFlags=job.output?.quality_check?.ai_consistency_review?.unsupported_claims||[];
+ const resultText=job.last_error||job.output?.output||'—';
+ const visibleResult=reviewFlags.length?String(resultText)+'\\n\\nAI review flags (human check required): '+reviewFlags.join('; '):String(resultText);
+ [job.title,job.job_type,job.status,job.attempts+'/'+job.max_attempts,visibleResult].forEach(v=>{const td=document.createElement('td');td.textContent=String(v??'—').slice(0,1800);tr.appendChild(td);});
  const action=document.createElement('td');
  if(job.status==='waiting_human'&&job.requires_human_approval){
   const reason=document.createElement('div');reason.className='small muted';reason.textContent=job.approval_reason||'Human approval requested';action.appendChild(reason);
