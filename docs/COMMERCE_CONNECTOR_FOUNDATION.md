@@ -63,6 +63,36 @@ The $1 billion annual revenue ambition is a business target, not a forecast or g
 - WooCommerce REST API: https://developer.woocommerce.com/docs/apis/rest-api/
 - TikTok Shop Partner Center: https://partner.tiktokshop.com/
 
+
+## Shopify setup and safety gate
+
+The connection-start Edge Function is deployed as version 2. It accepts a signed-in Velora user, verifies that the user owns the workspace or is an administrator, restricts the requested scopes to `read_products` and `read_inventory`, and stores only a SHA-256 hash of a short-lived random OAuth state. The raw state is returned only as part of the provider authorization URL.
+
+**Authorization remains deliberately disabled.** The function checks that `COMMERCE_SHOPIFY_CALLBACK_READY=true` before it will start OAuth. Do not set this flag until the callback has been implemented, reviewed and end-to-end tested. No callback function currently exists, no Shopify client credentials are configured/verified here, and no merchant account is connected.
+
+When the callback implementation is ready, the registered Shopify app callback URL must exactly match:
+
+`https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback`
+
+Before enabling the gate, the callback must:
+- validate Shopify's callback HMAC using the app client secret and constant-time comparison;
+- validate the shop domain against the original, stored authorization request;
+- hash and consume the state exactly once, reject expired/replayed state, and verify provider and redirect URI;
+- exchange the authorization code only after those checks;
+- securely store the resulting access/refresh credentials in Supabase Vault, with no token returned to the browser or written to logs;
+- handle Shopify expiring offline-token rotation safely, including atomic secret replacement and recovery from partial failures;
+- verify granted scopes against the requested minimum scopes and persist the authorized connection plus an audit event;
+- reject open redirects and unexpected origins, and use no wildcard CORS;
+- include tests for invalid HMAC, wrong shop, missing/expired/replayed state, insufficient scopes, token exchange failure and successful Vault persistence.
+
+### Merchant/operator preparation
+
+1. Create the Velora Shopify app in the Shopify developer environment and review Shopify's current app distribution and authorization requirements.
+2. Configure the exact callback URL above in the app settings.
+3. Keep the app secret private. Add credentials only through the Supabase project's Edge Function Secrets interface; never paste them into chat, HTML, GitHub, or a browser console.
+4. Do not authorize a real merchant until the callback and Vault lifecycle pass the tests above.
+5. Start with read-only product and inventory access. Add further scopes only for a documented business need and explicit merchant approval.
+
 ## Current status
 
 - Database metadata/job/audit foundation: deployed and SQL-verified.
