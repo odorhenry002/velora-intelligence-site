@@ -83,7 +83,7 @@ async function saveResults(){
    if(known.has(key)||pendingKeys.has(key)){x.saved=true;existingCount++;continue;}
    pendingKeys.add(key);fresh.push(x);
   }
-  const payload=fresh.map(x=>({organization_id:orgId,created_by:userId,title:x.title.slice(0,500),category:(x.type+' / '+x.source+' / '+x.sector).slice(0,240),organisation:x.organisation||null,country:x.country||null,source_url:safeUrl(x.url),deadline:x.deadline&&!Number.isNaN(Date.parse(x.deadline))?new Date(x.deadline).toISOString().slice(0,10):null,status:'new',notes:(x.description+' Eligibility review: '+x.eligibility+' Imported by Velora Global Discovery Orchestrator; source is unverified until human review.').slice(0,5000)}));
+  const payload=fresh.map(x=>({organization_id:orgId,created_by:userId,title:x.title.slice(0,240),category:x.type==='Procurement'?'Tender':x.type==='Funding'?'Grant':x.type==='Remote work'?'Remote job':'Other',organisation:x.organisation||null,country:x.country||null,source_url:safeUrl(x.url),deadline:x.deadline&&!Number.isNaN(Date.parse(x.deadline))?new Date(x.deadline).toISOString().slice(0,10):null,status:'Saved',notes:(x.description+' Eligibility review: '+x.eligibility+' Imported by Velora Global Discovery Orchestrator; source is unverified until human review.').slice(0,5000)}));
   for(let i=0;i<payload.length;i+=100){
    const chunk=payload.slice(i,i+100);
    const {data,error}=await db.from('opportunities').insert(chunk).select('id');
