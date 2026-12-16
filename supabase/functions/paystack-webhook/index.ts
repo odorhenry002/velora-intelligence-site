@@ -58,7 +58,7 @@ Deno.serve(async (req: Request) => {
     const signingSecret = Deno.env.get("PAYSTACK_WEBHOOK_SECRET");
     const paystackKey = Deno.env.get("PAYSTACK_SECRET_KEY");
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const serviceKey = _secret;
 
     if (!signingSecret || !paystackKey || !supabaseUrl || !serviceKey) {
       console.error("Webhook configuration missing.");
