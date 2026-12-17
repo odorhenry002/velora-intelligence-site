@@ -52,3 +52,11 @@ Do not weaken or mark the verification workflow successful with continue-on-erro
 - Pages deployment run https://github.com/odorhenry002/velora-intelligence-site/actions/runs/49945985664 succeeded for commit b792f506e0354a4f5549ae8db4f3ec67fba41eaa. The build job completed checkout and artifact upload; the deploy job completed "Deploy to GitHub Pages" successfully; the report-build-status job also succeeded.
 - The same Pages deployment success / health-check runner-allocation failure pattern also occurred for commit 73dba896c4c3b8f0e997fc33ba9c43ed47b2e77d.
 - Conclusion: the latest site source was successfully built and deployed by GitHub Pages, while the separate health-check workflow remains blocked before execution. Do not label the health-check tests as passed. Continue investigating the repository/account hosted-runner policy or GitHub-side runner allocation, and do not suppress the failed check.
+
+
+## Latest verification — 17 December 2026, 19:05 WAT
+
+- Source validation run [50121927728](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50121927728) failed before runner assignment. Its only job (154546068542) has runner_id=0, empty runner name and no steps.
+- Website health run [50121927706](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50121927706) failed before runner assignment. Its only job (154546067082) has runner_id=0, empty runner name and no steps.
+- GitHub Pages deployment [50121924506](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50121924506) succeeded for commit `5fb173e6975dcf11d765c67314a2a555969c4142`, including the public Platform Execution Log page and homepage/command-dashboard links.
+- The failed workflows still have not run the source validator or HTTP checks. The repository owner must inspect GitHub-hosted runner permissions/account restrictions or raise the runner_id=0 evidence with GitHub Support. Do not suppress these checks or claim they passed.
