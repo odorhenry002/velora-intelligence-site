@@ -1,17 +1,10 @@
 name: Velora website health check
 on:
-  # Run only after the Pages deployment has completed, avoiding a race
-  # where this check probes the previous deployment or an unpublished site.
-  workflow_run:
-    workflows: ["Deploy static content to Pages"]
-    types: [completed]
   workflow_dispatch:
   schedule:
     - cron: "17 */6 * * *"
 jobs:
   validate-and-check:
-    # A failed deployment must not be reported as a separate site-health failure.
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
