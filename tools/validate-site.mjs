@@ -71,7 +71,13 @@ const secretPatterns = [
 ];
 for (const file of files) {
   const content = fs.readFileSync(file,"utf8");
-  for (const [label,pattern] of secretPatterns) if (pattern.test(content)) errors.push(`${path.relative(root,file)}: possible committed ${label}`);
+  for (const [label,pattern] of secretPatterns) {
+    // Global regular expressions retain lastIndex between files; reset it so
+    // a match in one file cannot cause the next file to be skipped.
+    pattern.lastIndex = 0;
+    if (pattern.test(content)) errors.push(`${path.relative(root,file)}: possible committed ${label}`);
+    pattern.lastIndex = 0;
+  }
 }
 console.log(`Checked ${files.length} source/document files and ${htmlFiles.length} HTML pages.`);
 if (errors.length) {
