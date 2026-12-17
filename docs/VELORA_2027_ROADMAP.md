@@ -166,10 +166,21 @@ The canonical 17-sector scope, workflows, integration map and acceptance gates n
 - Preserve source links and distinguish source statements from Velora analysis or estimates.
 - Respect website terms, API licences, robots/access restrictions, rate limits, privacy law, sanctions and local procurement rules.
 - Never invent opportunities, suppliers, buyers, qualifications, prices, deadlines, source evidence or performance figures.
-- Do not submit applications, tenders, bids, messages, purchase orders, contracts, signatures or payments without explicit human approval.
+- **Autonomy default:** AI executes routine, authorized workflows end-to-end through authenticated connectors. Human review is an exception, not a default queue state.
+- Permit routine external messages, RFQs, quote collection, approved publishing, scheduling, order updates and logistics coordination when tenant policy, templates, rate limits and connector scopes authorize them.
+- Require a human only for legally binding signatures, identity/biometric proof where required, sworn attestations, regulated approvals reserved to licensed persons, physical-world actions, and exceptions outside the authorized mandate.
+- Enforce pre-authorized transaction limits, least-privilege scopes, fraud/sanctions/safety/privacy escalation, idempotency, audit receipts and rollback/compensation. Never allow uncapped transfers, autonomous borrowing or investment allocation.
 - Never expose secret keys, service-role credentials, customer records or private application documents.
 - Keep regulated financial services with properly licensed providers pending legal approval.
 - Do not treat valuation, funding sought, GMV, pipeline value, pending orders or search throughput as recognized revenue.
 
 ---
 *This roadmap is a living plan. Update its baseline only after tests or direct system observations, and record material changes in Git history.*
+
+
+## 10. Autonomy and live research baseline (17 December 2026)
+
+- Deployed `velora-task-worker` version 15 with opt-in Gemini Google Search grounding for approved research task families. It rejects a purported grounded result if the provider returns no grounding metadata and stores source URLs, search queries and search-suggestion markup with the task output.
+- Grounding is **not yet enabled**: the project must set `GEMINI_GROUNDING_ENABLED=true` in Supabase Edge Function secrets. The grounded model defaults to `gemini-2.5-flash-lite`; existing non-research tasks keep the configured standard model.
+- This upgrade enables a real web-research path but does not yet provide autonomous external execution. Next build: authenticated action adapters, tenant mandates, bounded permissions, idempotency, action receipts, retries and compensation/rollback.
+- Do not describe a connector as operational until authorization, a successful API test and a real end-to-end workflow are verified.
