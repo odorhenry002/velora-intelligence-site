@@ -52,12 +52,10 @@ async function load(){
     card.append(scope);
    }
    if(p.product_type==='digital'){
-    const files=document.createElement('a');
-    files.href='https://github.com/odorhenry002/velora-intelligence-site/tree/main/digital-products';
-    files.target='_blank';files.rel='noopener noreferrer';
-    files.textContent='View included toolkit files';
-    files.style.display='inline-block';files.style.margin='4px 0 12px';
-    card.append(files);
+    const delivery=document.createElement('p');
+    delivery.className='muted';
+    delivery.textContent='Includes downloadable guides and working templates. Files are kept private and become available in My Downloads only after Paystack confirms payment.';
+    card.append(delivery);
    }
    card.append(price,btn);grid.append(card);
   }
