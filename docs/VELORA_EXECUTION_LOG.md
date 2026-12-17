@@ -295,3 +295,10 @@ Do not rewrite prior entries to make progress appear better. Append corrections 
 - The GitHub worker source had lagged behind the previously deployed worker v21 in two ways: provider/model fallback and explicit opportunity verification-status instructions were absent from the repository copy. Worker v22 therefore restored the heading gate but did not preserve those v21 safeguards.
 - Corrected the source and deployed **worker v23**. It restores Gemini provider/model fallback, explicitly instructs opportunity-screen tasks to include both `source_verified: false` and `eligibility_verified: false`, and rejects opportunity-screen drafts that omit either status field. Deployed v23 was re-read and confirmed ACTIVE with fallback, prompt and status-gate code present.
 - This is a documented temporary v22 regression and its v23 correction. The repository source and deployed function are now synchronized. Continue testing more task types; one successful historical-notice task is not a full regression suite.
+
+
+## 16. Application ledger audit — 17 December 2026, 19:14 WAT
+
+- Audited all four rows in `job_applications`. They were placeholder/test rows (three duplicate "Remote Yoruba AI Language Evaluator" rows with organisation "To be confirmed" and one "Velora Connection Test"), all with no source URL, CV document, submission timestamp or evidence.
+- Added explicit audit notes to all four rows identifying them as test placeholders and forbidding them from being counted as submitted applications or job outcomes. The records were preserved rather than deleted.
+- Actual submitted applications evidenced in the table: **zero**. The global application engine must create source-linked, CV-attached drafts and record human approval/submission evidence before a row is counted as submitted.
