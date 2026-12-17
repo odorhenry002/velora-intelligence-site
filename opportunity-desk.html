@@ -121,8 +121,12 @@ async function verifyOriginalSources(){
   const response=await fetch('https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/velora-opportunity-source-verifier',{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM','Authorization':'Bearer '+session.access_token},body:JSON.stringify({limit:5})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Source verifier unavailable');
   await load();
-  const summary=(data.results||[]).map(x=>(x.title||x.id)+': '+x.outcome+(x.http_status?' (HTTP '+x.http_status+')':'')).join(' · ');
-  status.textContent='Checked '+data.checked+' source URL(s). '+summary+' '+(data.limitation||'');
+  const details=(data.results||[]).map(x=>{
+   const signals=Array.isArray(x.possible_closure_signals)&&x.possible_closure_signals.length?x.possible_closure_signals.join(', '):'none detected';
+   const titleSignal=x.title_match===true?'title text found':x.title_match===false?'title text not found':'title match unavailable';
+   return (x.title||x.id)+': '+x.outcome+'; HTTP '+(x.http_status??'not available')+'; '+titleSignal+'; possible closure phrases: '+signals+'; inspected '+(x.inspected_text_chars||0)+' text characters.';
+  }).join(' | ');
+  status.textContent='Checked '+data.checked+' source URL(s). '+details+' '+(data.limitation||'');
  }catch(e){status.textContent='Source check failed: '+e.message;status.classList.add('error');}
  finally{button.disabled=false;}
 }
