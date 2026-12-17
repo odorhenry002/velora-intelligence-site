@@ -108,6 +108,7 @@ Deno.serve(async (req: Request) => {
       !verifyResponse.ok ||
       !verification?.status ||
       tx?.status !== "success" ||
+      tx?.domain !== "live" ||
       tx?.reference !== order.paystack_reference ||
       Number(tx?.amount) !== Number(order.amount_kobo) ||
       tx?.currency !== order.currency_code
