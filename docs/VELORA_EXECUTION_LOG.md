@@ -1,0 +1,254 @@
+# Velora Master Execution Log
+
+**Product:** Velora — AI-powered Operating System for Global Commerce  
+**Repository:** https://github.com/odorhenry002/velora-intelligence-site  
+**Live site:** https://odorhenry002.github.io/velora-intelligence-site/  
+**Supabase project:** `gecptrxvdjwdtlktmmry` (eu-west-1)  
+**Last verified snapshot:** 17 December 2026, 18:58 WAT (UTC+1)  
+**Purpose:** One durable, evidence-based record of product decisions, implementation, deployments, operations, blockers, approvals and commercial outcomes.
+
+> This log separates deployed code, running infrastructure, observed data, aspirations and uncompleted work. A commit is not proof of a working feature; a discovered record is not a verified opportunity; a pending payment is not revenue.
+
+## 1. Founder direction — standing product scope
+
+Velora is a global, multi-tenant commerce and work operating system. It is not a digital-download shop and must not be narrowed to one sector, one country, one occupation or the founder's CV.
+
+The discovery and commercial system is intended to cover every country, language and sector, including (without limiting the scope):
+
+- Real estate, property, land, construction, infrastructure and PPPs.
+- Energy, oil and gas, power, renewables, fuels and commodities.
+- Aviation, aircraft, airports, charter, MRO and cargo.
+- Maritime, ports, shipping, vessels and freight.
+- Manufacturing, industrial supply, mining, chemicals and materials.
+- Agriculture, food, livestock, forestry and agro-industry.
+- Healthcare, pharmaceuticals, medical devices and health infrastructure.
+- Finance, banking, trade finance, insurance, grants and investment opportunities.
+- Technology, AI, software, SaaS, cybersecurity, cloud, electronics and telecoms.
+- Education, training, research, scholarships and institutional partnerships.
+- Public-sector procurement, tenders, contracts, grants, concessions and development projects.
+- Retail, wholesale, e-commerce, consumer goods, logistics, transport and supply chain.
+- Professional services, legal, engineering, recruitment, marketing, media, hospitality, tourism, IP and licensing.
+
+The product lifecycle is:
+
+**Discover → Normalize → Deduplicate → Preserve → Enrich → Evidence → Verify → Match → Qualify → Prepare → Approve → Contact/Apply/Negotiate → Contract/Order → Payment → Fulfilment → Acceptance → Reconcile → Measure.**
+
+Do not silently exclude opportunities based on founder location, CV, education, language, sector, profile or assumed eligibility. Preserve all records and label unknown eligibility as unknown. Apply source-specific legal restrictions, deadlines and genuine eligibility only as facts, not guessed filters.
+
+## 2. Verified infrastructure snapshot
+
+| Area | Observed state at snapshot | Interpretation |
+|---|---:|---|
+| Public repository | Public GitHub repository | Source and change history are available |
+| Supabase project | ACTIVE_HEALTHY, Postgres 17 | Database responds to queries |
+| Opportunity inventory | 8,453 records | Inventory, not 8,453 verified/open opportunities |
+| Sector coverage | 17 sectors | All 17 sector categories contain records |
+| Source registry | 62 sources | 16 enabled and marked healthy; 46 not enabled/healthy |
+| Source-run ledger | 338 total: 294 succeeded, 2 partial, 42 failed | Run history exists; failures need remediation |
+| Automation queue | 107 jobs: 61 completed, 45 queued, 1 failed | Work is queued; backlog is not completed output |
+| Scheduled jobs | 10 active cron jobs | Feeds run on source-specific schedules, not every second |
+| Store orders | 7 pending, 0 paid | Pending value is not revenue |
+| Pending order value | NGN 175,000 | Not cash received; reconcile each order |
+| Commercial deals | 0 records at snapshot | No closed commercial deals evidenced |
+| Sales prospects | 0 records at snapshot | Prospect pipeline needs populated records |
+| Job applications | 4 records | Application records exist; do not assume submissions were accepted |
+| Activity events | 8,807 | Existing activity history is present |
+| Source verification | 0 of 8,453 marked source-verified | None may be described as source-verified based on this flag |
+| Deadline fields | 886 future dates, 3,425 past dates, 4,142 no date | A future date is not proof that a notice is open; preserve unknowns |
+
+### Sector inventory at snapshot
+
+| Sector | Records |
+|---|---:|
+| Agriculture | 402 |
+| Aviation | 30 |
+| Construction | 1,388 |
+| Education | 600 |
+| Energy | 678 |
+| Finance | 125 |
+| Healthcare | 201 |
+| Hospitality | 10 |
+| Manufacturing | 18 |
+| Maritime | 107 |
+| Mining | 96 |
+| Professional services | 463 |
+| Public sector | 3,003 |
+| Real estate | 185 |
+| Technology | 562 |
+| Telecoms | 20 |
+| Transport | 562 |
+| **Total** | **8,450 in sector summary; live count query returned 8,453** |
+
+The sector breakdown and overall count were queried close together and differ by three records. Reconcile before publishing a per-sector total as an exact sum.
+
+### Active scheduled discovery
+
+Ten active cron jobs were found:
+
+- TED public procurement: every 15 minutes.
+- Grants.gov discovery: every 15 minutes.
+- USTDA public trade leads: every 15 minutes.
+- Remote-work discovery: every 15 minutes.
+- Opportunity review task generation: every 15 minutes.
+- AI task worker: every 5 minutes, batch size 2.
+- Grants.gov detail enrichment: every 5 minutes.
+- World Bank procurement: hourly.
+- FreeTender: every 30 minutes.
+- Nigeria open-contracting sources: every 30 minutes.
+- Weekly cron history cleanup.
+
+Note: the list contains eleven functional schedules when the weekly cleanup is counted; the live cron query returned ten active rows at the time of the audit. Reconcile scheduler inventory and documentation. Last 24-hour cron history showed successful executions for all ten returned active jobs, with latest runs around 18:00 WAT for most 5/15/30-minute jobs and 17:17 WAT for World Bank. A scheduler success means the HTTP job ran, not that every upstream record is new or valid.
+
+### Source and opportunity quality
+
+- The inventory retains historical, future, forecast, award, contract, project and active-notice records. Do not call all of them open tenders or live jobs.
+- The source-verification flag was false for all 8,453 records at the snapshot.
+- The 886 records with future deadline timestamps still require original-source status and eligibility checks.
+- The 4,142 records without a deadline remain in the inventory; their deadline is unknown.
+- Source runs show 42 failures and 2 partial runs. Use the run ledger and source registry to fix the actual failing integrations.
+- World Bank, Grants.gov, TED, USTDA, remote-work feeds, FreeTender, Taraba OCDS and Kaduna KADPPA are represented in the current integration set. Aggregators and project datasets are leads, not issuing-authority verification.
+- Credentials or partner access are still required for some sources; do not claim a source is connected until a successful authenticated run is observed.
+
+## 3. Work completed and recorded in Git history
+
+The Git commit history is the authoritative per-change record. The recent work includes:
+
+- Separate public repository for Velora, preserving the unrelated FuelLinkAI-Project.
+- Master 17-sector platform blueprint and universal work/task catalogue.
+- Global command dashboard, sector engines, opportunity intelligence, discovery quality, tender radar, deal intelligence, buyer/seller matching and revenue workspaces.
+- Global opportunity inventory and source registry with source-run history.
+- TED, World Bank, Grants.gov, USTDA and remote-work discovery pipelines.
+- FreeTender global tender feed and Nigerian Taraba/Kaduna open-contracting datasets.
+- Source verification/evidence tooling and opportunity review queue.
+- Authenticated task queue, approval gates, retries/cancellation and AI task worker.
+- Proposal, quotation, application, client delivery, acceptance, supplier sourcing, deal, sales, billing and customer portal workspaces.
+- Commerce integration foundation and private digital product storage.
+- Paystack checkout, verification, webhook, owner reconciliation and delivery-control infrastructure.
+- Public homepage launch-status correction and private digital delivery documentation.
+- Removal of direct public GitHub download links from digital product listings.
+- Paystack owner reconciliation strengthened to require live transaction domain, matching reference, integer amount and matching currency before treating a pending order as paid.
+
+Recent verified commits (17 December 2026):
+- `1673cf67cd5378d19bd190ec877a5e5150aca929` — homepage discovery/launch status correction.
+- `26a83f2bafefe2404cc55c3c47cb90cc7d8cd428` — remove direct public source-file link from paid digital listings.
+- `826caea9ed681bf8059f946867fc88abba636f98` — document private verified digital delivery.
+- `acd5c6d9679140e8786945dd85fc86a9b6011d22` — refresh revenue launch runbook.
+- Supabase `store-admin-ops` function version 7 — live-domain and safe amount validation for reconciliation.
+
+## 4. Deployment and CI status
+
+- GitHub Pages deployment for commit `acd5c6d9679140e8786945dd85fc86a9b6011d22` completed successfully (workflow run 50117996605).
+- The source-validation and website-health workflows failed before running any steps. GitHub job details show `runner_id: 0`, empty runner name and no steps. This is a runner provisioning/account-level execution problem, not a demonstrated HTML validation failure. It cannot be fixed by changing application code alone.
+- The GitHub Actions settings page is: https://github.com/odorhenry002/velora-intelligence-site/settings/actions
+- Do not report CI as passed while these jobs have no runner. Pages deployment success is a separate result.
+
+## 5. Revenue and commercial reality
+
+Paystack Live Mode was approved for Velora Intelligence according to the owner. Checkout and payment verification functions are deployed. The database audit still showed seven pending orders and zero paid orders. No verified store revenue was recorded.
+
+Published service offers in the Store:
+- Business Research Report — NGN 25,000.
+- Supplier Research Package — NGN 50,000.
+- Procurement Support Package — NGN 75,000.
+
+Service work requires a defined customer brief, deliverable, exclusions, delivery date, acceptance criteria and human delivery capacity. Do not claim a service is automatically delivered by checkout.
+
+Digital toolkits remain unpublished. The ten product files are provisioned in the private storage bucket and customer signed download flow exists, but the founder did not approve publishing them in the prior conversation. **No digital listing is approved by this log.** Do not publish, change prices or activate the products solely because the founder has now approved the broad platform scope; the approval was for the platform and its wider operations, not a narrower product decision.
+
+Commerce integration foundation exists, but this does not establish full live marketplace integration, external merchant inventory synchronization, fulfillment/carrier integrations, or a global multi-vendor checkout. Treat each connector as incomplete until its OAuth/credentials, test transaction, sync logs and reconciliation are verified.
+
+## 6. Automation and human-authority boundaries
+
+Velora may autonomously discover, normalize, enrich, classify, summarize, draft, compare, score, monitor, prepare documents, create internal tasks, maintain reminders and report metrics within configured permissions.
+
+Require explicit user authorization and the relevant credentials/mandate before:
+- Sending external email, WhatsApp, messages or sales outreach.
+- Submitting job, tender, grant, funding or contract applications.
+- Publishing a public listing, offer, bid or representation that binds the founder.
+- Negotiating or accepting commercial terms on the founder's behalf.
+- Signing contracts, legal declarations or regulated documents.
+- Making payments, purchases, investments, lending, insurance or financial transfers.
+- Making regulated, licensed, biometric, identity or physical-world decisions/actions.
+
+The founder may sign agreements and accept commitments personally. Velora must prepare the documents, surface the risks and capture the decision, not forge a signature or claim authority it does not have.
+
+## 7. Scale targets — aspiration versus current capacity
+
+Founder targets:
+- At least USD 5,000/day in actual revenue.
+- One million searches per second globally.
+- Continuous worldwide discovery and unlimited opportunity/application coverage.
+- Ability to prepare work across every sector and occupation.
+
+These are strategic targets, not current achieved performance. Current infrastructure is a GitHub Pages static frontend, Supabase Postgres/Edge Functions and source-specific scheduled imports. It cannot deliver one million external web searches per second. Public sources also publish on their own cadence and enforce rate limits; polling every second would waste quota, risk blocking and not produce new information each second.
+
+A credible scale programme requires:
+1. Separate internal indexed search from upstream source polling.
+2. Search indexes, cache, queue partitioning, deduplication and incremental updates.
+3. Distributed workers, observability, retries, backpressure and provider-specific rate limits.
+4. Load tests at 1k, 10k, 100k and then 1M queries/second, with measured latency, availability and cost.
+5. A funded multi-region infrastructure plan before claiming global one-million-QPS service.
+6. Revenue measurement based only on cleared receipts net of refunds, fees and taxes, with delivery costs and outstanding obligations shown separately.
+
+No $5,000/day revenue claim may be made until verified receipts meet that threshold.
+
+## 8. Priority execution backlog
+
+### P0 — accuracy, trust and auditability
+- Reconcile the three-record discrepancy between total opportunity count and sector breakdown.
+- Identify the 42 failed and 2 partial source runs; fix source-specific errors and rerun only where due.
+- Reconcile active cron jobs against source registry and documentation.
+- Add current-status, source-verification, eligibility, deadline and last-checked fields to all opportunity views; keep unknowns visible.
+- Ensure every application, outreach draft, proposal, deal, payment and delivery is linked to an immutable activity/event record.
+- Add automated deployment/health verification that reports actual HTTP status; resolve GitHub runner provisioning separately.
+
+### P1 — discovery across all work and sectors
+- Continue global, unfiltered ingestion across every source and sector.
+- Expand official source coverage by country and sector; prioritize API/RSS/open-data sources with lawful access.
+- Add connector health, freshness, source terms, provenance, duplicate suppression and deadline alerts.
+- Increase AI triage throughput only after measuring provider limits, costs, error rates and quality.
+- Add search API and full-text indexing; do not equate scheduled import frequency with query throughput.
+
+### P2 — convert opportunities into authorized work
+- Populate global sales prospects and commercial deal pipeline from evidence-backed leads.
+- Build a universal intake/brief → qualification → proposal/quotation → approval → outreach/application → negotiation → agreement workflow.
+- Maintain separate records for drafted, approved, sent, acknowledged, won, lost and withdrawn applications/deals.
+- Add customer enquiry inbox, response SLAs, CRM follow-ups and clear approval checkpoints.
+- Connect external job, procurement, commerce and service platforms only with valid authorized accounts and terms.
+
+### P3 — earn, deliver and reconcile
+- Run a real end-to-end Paystack Live test with a genuine low-value customer purchase; never use test payments as revenue.
+- Confirm webhook secret/signature and reconciliation behavior.
+- Test paid digital entitlement and signed download with an actual authorized test customer account before publishing digital listings.
+- Test service order → delivery assignment → artifact → customer handover → acceptance → revenue reporting.
+- Add refunds, chargebacks, fees, tax and outstanding obligation reporting.
+- Build repeatable sales channels and customer acquisition; no guaranteed sales.
+
+### P4 — global scale
+- Benchmark internal search and discovery separately.
+- Build a distributed search/indexing and worker architecture only against measured demand and an approved infrastructure budget.
+- Expand multi-language ingestion/translation with original text, translation provenance and quality scores.
+- Add partner networks and licensed providers for tasks Velora cannot legally or physically perform itself.
+
+## 9. Operating record protocol
+
+Every meaningful change must be recorded in this file and Git history:
+- Date/time (WAT and UTC), author/agent and reason.
+- Repository commit and files changed.
+- Supabase function/schema/migration version when relevant.
+- Deployment run and actual result.
+- Tests performed and observed output.
+- Metrics snapshot and source query time.
+- Defects, risks, rollbacks and unresolved work.
+- Approval requested, approval granted and exact action authorized.
+- Commercial event: lead, enquiry, proposal, agreement, invoice, verified receipt, delivery, acceptance, refund or outstanding obligation.
+
+Do not rewrite prior entries to make progress appear better. Append corrections with a timestamp. Do not store passwords, secret keys, full payment credentials or unnecessary customer personal data in this public log. Sensitive operational evidence belongs in authenticated private tables.
+
+## 10. Current next actions
+
+1. Fix the opportunity count reconciliation and produce a verified/unknown status view.
+2. Triage source failures and validate actual cron execution.
+3. Build the end-to-end universal commercial pipeline from discovery to verified revenue, not just digital product checkout.
+4. Resolve GitHub Actions runner provisioning.
+5. Run one genuine customer transaction and complete delivery before claiming that revenue automation works end-to-end.
