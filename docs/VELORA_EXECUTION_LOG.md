@@ -467,3 +467,51 @@ The official World Bank dataset currently includes records such as Nigeria's IDE
 ### Reinvestment decision
 
 No paid infrastructure, subscriptions or API purchases were initiated. The existing stack is sufficient to continue source verification and improve the revenue pipeline. Review paid capacity only after the first verified commercial revenue and measured performance bottlenecks.
+
+
+## 24. Commercial lead conversion and opportunity queue repair — 17 December 2026, 21:30 WAT
+
+### First verified public-source buyer prospect
+
+- Enriched World Bank notice **OP00480650** (Nigeria, IDEAS-TVET starter kits, Package 2) with buyer identity **Federal Ministry of Education (FME) – IDEAS Project**.
+- Official IDEAS Project pages confirm the Federal Ministry of Education implementation role and publish **info@ideasproject.gov.ng** as the institutional contact:
+  - https://ideasproject.gov.ng/implementing-agencies/
+  - https://ideasproject.gov.ng/contact-us-simple/
+- Created one internal `global_sales_prospects` buyer prospect with public-source verification and lead status `new`. No deal value, commission or contract amount was invented.
+- Created one internal follow-up for bid/no-bid review: verify exact deadline/current notice status, full documents, eligibility, bid security and supplier capability.
+- The official World Bank dataset records the deadline date as 18 December 2026. Exact closing time/current status was not independently confirmed from the original notice in this run. Original notice: https://projects.worldbank.org/en/projects-operations/procurement-detail/OP00480650.
+- No email, call, WhatsApp, RFQ, bid or application was sent/submitted. The record is a prospect, not a customer, signed contract or revenue.
+
+### Opportunity-screening queue bug fixed
+
+- The prior `velora_enqueue_opportunity_review_jobs()` selected oldest records with status `new` or `expired`, so old historical notices could enter the active work queue.
+- Audit found 23 of 43 queued tasks had past deadlines; 19 had future deadlines and one lacked a deadline.
+- Replaced the function to select only `new` opportunities, exclude past deadlines, permit missing deadlines only when publication is within 45 days, prioritize source-verified and near-deadline records, and preserve idempotency.
+- Cancelled the 23 already-queued expired tasks with 23 corresponding audit events; source opportunity records were retained.
+- Corrected generator inserted five eligible tasks. Two were subsequently processed; current task state: **121 completed, 23 queued, 23 cancelled**.
+
+### Worker v24 source-status accuracy
+
+- Deployed `velora-task-worker` v24.
+- Fixed the prompt and quality gate that previously forced every opportunity-screen task to output `source_verified: false`, even when the source record was already verified.
+- Worker now preserves `source_verified: true/false/unknown` from its structured input and continues to require `eligibility_verified: false` because it has no external browsing or eligibility verification.
+- Two post-deployment completed task results now correctly show `source_verified: true` and `eligibility_verified: false`.
+
+### Live operating metrics
+
+- Opportunities: **8,481**; source-verified: **3,138**; unverified: **5,343**.
+- Sources: **63** — 16 enabled/healthy, 9 auth-required, 36 not tested, 2 degraded.
+- Source runs: **411** — 364 succeeded, 2 partial, 45 failed.
+- Tasks: **167** — 121 completed, 23 queued, 23 cancelled.
+- Cron: **12 active**; Edge Functions: **45 ACTIVE**.
+- Activity events: **12,449**.
+- Commercial: **1 buyer prospect**, **0 deals**, **1 follow-up**, **0 revenue ledger entries**.
+- Suppliers: **0 directory records and 0 promoted sourcing leads**.
+- Store: **7 pending orders worth NGN 175,000**, **0 paid orders**.
+
+### Next execution
+
+1. Confirm the OP00480650 deadline and current status against the original notice, inspect full documents and decide no-bid/bid based on actual eligibility, bid security and supplier capability.
+2. Populate supplier leads only from real public supplier evidence; no fabricated identities, quotes or capabilities.
+3. Convert other live verified opportunities into buyer prospects only when a real buyer and official public contact are evidenced.
+4. Keep deals, revenue and payments at zero until the underlying commercial events actually occur.
