@@ -4,6 +4,15 @@
 <body><main><p><a href="index.html">← Velora home</a> · <a href="global-command-dashboard.html">Command dashboard</a> · <a href="service-status.html">Service status</a></p><div class="eyebrow">Multi-channel commerce</div>
 <h1>One operations workspace. Multiple sales channels.</h1><p class="muted">Velora is designed to connect online stores and marketplaces with procurement, inventory, order management, logistics and business intelligence. This page is an integration roadmap and readiness centre—not a claim that third-party accounts are already connected.</p>
 <div class="panel"><span class="state">Marketplace channel authorization required</span><h2>Integration readiness</h2><p class="muted">Paystack Live Mode is active according to the Velora owner, and Velora's server-side verification and webhook handlers are deployed. Marketplace sales-channel credentials for Amazon, Shopify, Alibaba.com, eBay and other providers are separate authorizations and have not yet been connected. No marketplace product, order or inventory sync is claimed until each provider grants access and an end-to-end sync is verified.</p><p class="small"><a href="docs/VELORA_MASTER_PLATFORM_BLUEPRINT.md">Read the 17-sector master platform blueprint</a> · <a href="global-command-dashboard.html">Open the 17-sector command centre</a></p></div>
+
+<section class="panel" id="live-commerce-operations">
+  <div class="row"><div><div class="eyebrow">Live workspace data</div><h2>Commerce operations status</h2></div><button id="refresh-commerce" type="button">Refresh status</button></div>
+  <p class="muted small">This panel reads authorized merchant connections and sync-job records from Velora's protected operations endpoint. It does not infer that a connector is live from documentation or a planned integration.</p>
+  <div id="commerce-live-status" class="notice" role="status" aria-live="polite">Checking your Velora sign-in…</div>
+  <div id="commerce-live-connections" class="grid"></div>
+  <div id="commerce-live-jobs"></div>
+  <p class="small muted">Related workspaces: <a href="store.html">Velora Store</a> · <a href="store-revenue-delivery-control.html">Revenue & Delivery Control</a> · <a href="global-retail-wholesale-ecommerce-consumer-goods-network.html">Global E-commerce Network</a>.</p>
+</section>
 <div class="grid"><article class="card"><div class="tag">Marketplace connector</div><h2>Amazon</h2><p>Connect eligible Amazon seller or vendor accounts through the Selling Partner API (SP-API).</p><div><span class="pill">Catalog & listings</span><span class="pill">Inventory</span><span class="pill">Orders</span><span class="pill">Fulfilment</span><span class="pill">Reports</span></div><p><strong>Current state:</strong> Not connected. Developer registration, role approval and seller authorization are required. Restricted order/customer data needs additional permissions.</p><p class="small"><a href="https://developer-docs.amazon.com/sp-api/docs/onboarding-overview">Amazon SP-API onboarding documentation</a></p></article>
 <article class="card"><div class="tag">Online store connector</div><h2>Shopify</h2><p>Connect a merchant's Shopify store using a Shopify app and merchant-approved OAuth scopes.</p><div><span class="pill">Products</span><span class="pill">Orders</span><span class="pill">Inventory</span><span class="pill">Fulfilment</span><span class="pill">Webhooks</span></div><p><strong>Current state:</strong> Not connected. A registered Shopify app, approved API scopes, OAuth callback and secure token storage are required.</p><p class="small"><a href="https://shopify.dev/docs/apps/build/authentication-authorization">Shopify authentication documentation</a> · <a href="https://shopify.dev/docs/api/usage/access-scopes">API access scopes</a></p></article>
 <article class="card"><div class="tag">Wholesale sourcing</div><h2>Alibaba.com</h2><p>Support supplier discovery, product sourcing and approved seller-side workflows where Alibaba grants API access. This is a sourcing and supplier network integration, not an assumption that every listing is available for automated purchase.</p><div><span class="pill">Supplier authorization</span><span class="pill">Product data</span><span class="pill">Buyer sourcing</span><span class="pill">RFQ workflow</span></div><p><strong>Current state:</strong> Not connected. Developer registration, app approval, API permissions and supplier authorization are required.</p><p class="small"><a href="https://openapi.alibaba.com/doc/doc.htm?docId=118729&nodeId=27493">Alibaba.com Open Platform onboarding</a></p></article><article class="card"><div class="tag">Payment gateway</div><h2>Paystack</h2><p>Velora uses Paystack for customer checkout and provider-side transaction confirmation. The merchant account is in Live Mode according to the owner.</p><div><span class="pill">Live Mode</span><span class="pill">Server verification</span><span class="pill">Webhook</span><span class="pill">Order reconciliation</span><span class="pill">Fulfilment queue</span></div><p><strong>Current state:</strong> Live merchant mode active (owner-confirmed). Velora's verification, webhook and owner reconciliation functions are deployed. Transaction status is accepted only after server-side provider confirmation and order-detail matching.</p><p class="small"><a href="https://paystack.com/docs/">Paystack API and webhook documentation</a> · <a href="store-revenue-delivery-control.html">Velora Revenue & Delivery Control</a></p></article></div>
@@ -80,4 +89,83 @@
 <p class="notice"><strong>Current truth:</strong> These are connector targets and official entry points, not proof of live third-party API connections. Velora's own private workspaces are separate from external provider authorization. No paid provider subscription or account has been activated by this page.</p>
 </section>
 
-</main></body></html>
+</main>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const projectUrl='https://gecptrxvdjwdtlktmmry.supabase.co';
+const publishableKey='sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM';
+const supabase=createClient(projectUrl,publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const status=document.getElementById('commerce-live-status');
+const connections=document.getElementById('commerce-live-connections');
+const jobs=document.getElementById('commerce-live-jobs');
+const refresh=document.getElementById('refresh-commerce');
+const endpoint=projectUrl+'/functions/v1/commerce-operations';
+function setStatus(message){status.textContent=message;}
+function card(title,lines){
+ const el=document.createElement('article');el.className='card';
+ const h=document.createElement('h3');h.textContent=title;el.append(h);
+ for(const line of lines){const p=document.createElement('p');p.className='small muted';p.textContent=line;el.append(p);}
+ return el;
+}
+async function loadCommerce(){
+ refresh.disabled=true;connections.replaceChildren();jobs.replaceChildren();
+ try{
+  const {data:{session}}=await supabase.auth.getSession();
+  if(!session){setStatus('Sign in to Velora to see live merchant connections and sync activity.');return;}
+  const {data:members,error:memberError}=await supabase.from('organization_members')
+    .select('organization_id,role,organizations(name)')
+    .eq('user_id',session.user.id);
+  if(memberError)throw new Error('Could not load your workspace memberships: '+memberError.message);
+  const ownerMembership=(members||[]).find(m=>{
+    const org=Array.isArray(m.organizations)?m.organizations[0]:m.organizations;
+    return ['owner','admin'].includes(String(m.role||'').toLowerCase()) && String(org?.name||'').toUpperCase()==='VELORA INTELLIGENCE';
+  });
+  if(!ownerMembership){setStatus('Owner or administrator access to the Velora Intelligence workspace is required to view commerce operations.');return;}
+  setStatus('Loading authorized provider connections and recent sync jobs…');
+  const response=await fetch(endpoint,{method:'POST',headers:{
+    'Authorization':'Bearer '+session.access_token,
+    'apikey':publishableKey,
+    'Content-Type':'application/json'
+  },body:JSON.stringify({action:'overview',organization_id:ownerMembership.organization_id})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Commerce operations could not be loaded.');
+  const rows=Array.isArray(data.connections)?data.connections:[];
+  if(!rows.length){
+    connections.append(card('No merchant accounts connected',[
+      'No authorized Shopify, Amazon, Alibaba.com or other merchant connection is recorded in this workspace.',
+      'Provider credentials and OAuth approval are still required. No marketplace synchronization is running.'
+    ]));
+  }else{
+    for(const row of rows){
+      connections.append(card(String(row.display_name||row.provider||'Commerce account'),[
+        'Provider: '+String(row.provider||'unknown'),
+        'Status: '+String(row.connection_status||'unknown'),
+        'Granted scopes: '+((row.granted_scopes||[]).join(', ')||'not reported'),
+        'Last successful sync: '+(row.last_sync_at?new Date(row.last_sync_at).toLocaleString():'not yet recorded'),
+        'Last provider error: '+String(row.last_error_code||'none')
+      ]));
+    }
+  }
+  const list=Array.isArray(data.jobs)?data.jobs:[];
+  const heading=document.createElement('h3');heading.textContent='Recent commerce sync jobs';jobs.append(heading);
+  if(!list.length){const p=document.createElement('p');p.className='small muted';p.textContent='No commerce sync jobs have been queued.';jobs.append(p);}
+  else{
+    for(const job of list.slice(0,20)){
+      jobs.append(card(String(job.job_type||'Sync job'),[
+        'Status: '+String(job.job_status||'unknown')+' · Attempts: '+String(job.attempts??0)+' / '+String(job.max_attempts??0),
+        'Created: '+(job.created_at?new Date(job.created_at).toLocaleString():'not recorded'),
+        'Last error code: '+String(job.last_error_code||'none')
+      ]));
+    }
+  }
+  setStatus((rows.length?'Loaded '+rows.length+' authorized connection(s). ':'No authorized merchant connections. ')+
+    (data.capabilities?.provider_adapters_deployed?'Provider adapters reported deployed.':'Provider-specific sync worker is not deployed; queued jobs cannot yet fetch external catalogue or inventory data.'));
+ }catch(error){setStatus(error?.message||'Commerce status could not be loaded.');}
+ finally{refresh.disabled=false;}
+}
+refresh.addEventListener('click',loadCommerce);
+supabase.auth.onAuthStateChange(()=>{loadCommerce();});
+loadCommerce();
+</script>
+
+</body></html>
