@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Downloads | Velora Intelligence</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52}
+*{box-sizing:border-box}body{margin:0;padding:24px 14px 60px;font:15px/1.6 system-ui,Arial,sans-serif;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink)}
+main{max-width:850px;margin:auto}.panel,.order{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+a{color:var(--accent)}.btn{display:inline-block;padding:10px 14px;border-radius:8px;background:var(--accent);color:#062018;font-weight:750;text-decoration:none;margin:5px 6px 5px 0}
+.muted{color:var(--muted)}.status{padding:12px;border:1px solid var(--line);border-radius:8px;white-space:pre-wrap}.file{padding:12px 0;border-top:1px solid var(--line)}
+</style></head><body><main>
+<p><strong>VELORA INTELLIGENCE</strong></p><h1>My digital downloads</h1>
+<p class="muted">Downloads are available only for digital orders verified as paid by Paystack. Links expire after 10 minutes; request a fresh link if one expires.</p>
+<div id="status" class="status">Checking your account…</div><div id="downloads"></div>
+<p><a href="store.html">Store</a> · <a href="dashboard.html">Command Centre</a></p>
+</main><script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const supabase=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
+const status=document.getElementById('status'),root=document.getElementById('downloads');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+try{
+ const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;
+ if(!session){const a=document.createElement('a');a.href='./auth.html?next='+encodeURIComponent('my-downloads.html');a.textContent='Sign in to view your downloads';status.textContent='Sign in with the same account used for checkout. ';status.append(a);}
+ else{
+  const {data,error}=await supabase.functions.invoke('store-digital-delivery',{body:{action:'list'}});
+  if(error)throw error;
+  const items=data.downloads||[];
+  if(!items.length){status.textContent='No verified paid digital orders were found for this account. Pending payments do not unlock downloads.';}
+  else{
+   status.textContent=data.note||'Your verified digital orders are listed below.';
+   root.innerHTML=items.map(order=>'<section class="order"><h2>'+esc(order.product_name)+'</h2><p class="muted">Paid: '+esc(order.paid_at||'Verified')+'</p>'+
+    (order.files?.length?order.files.map(file=>'<div class="file"><a class="btn" href="'+esc(file.url)+'" target="_blank" rel="noopener noreferrer" download>Download '+esc(file.name)+'</a><span class="muted">Link expires in 10 minutes</span></div>').join(''):'<p class="muted">Your order is verified, but its files are not yet provisioned. Contact Velora support.</p>')+
+    '</section>').join('');
+  }
+ }
+}catch(e){status.textContent='Could not load downloads: '+(e.message||'Please sign in and try again.');}
+</script></body></html>
