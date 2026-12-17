@@ -42,15 +42,16 @@ All workspace links above use the repository's current GitHub Pages base path.
 
 ## Honest operating status
 
-Latest direct verification: 17 December 2026, approximately 21:10 WAT. See the [Velora Verification Register](docs/VELORA_VERIFICATION_REGISTER.md) for the complete built/working/verified/needs-building matrix.
+Latest direct verification: 17 December 2026, approximately 21:12 WAT. See the [Velora Verification Register](docs/VELORA_VERIFICATION_REGISTER.md) for the full built/working/verified/needs-building matrix.
 
-- The main sector inventory contains **8,479 records across 17 sectors**; the per-sector counts reconcile exactly.
-- The source registry contains **63 sources**: **16 enabled/healthy**, **9 auth-required**, **36 not tested**, and **2 degraded**. Both degraded entries are AfDB RSS endpoints that returned HTTP 403 from Supabase; they remain disabled. SAM.gov remains blocked until an API key is configured.
+- The main sector inventory contains **8,479 records across 17 sectors**.
+- **3,138 records are source-verified**: 3,128 World Bank notice IDs/titles confirmed against the official dataset API and 10 USTDA publisher pages with matching titles. **5,341 records remain unverified.** Provenance does not prove open status or bidder eligibility.
+- The source registry contains **63 sources**: **16 enabled/healthy**, **9 auth-required**, **36 not tested**, and **2 degraded**. Both degraded AfDB RSS endpoints returned HTTP 403 and remain disabled. SAM.gov requires an API key.
 - The source-run ledger contains **395 runs**: **349 succeeded, 2 partial, 44 failed**.
-- There are **12 active scheduled jobs** and **45 active Edge Functions**. The recurring jobs have recent successful executions, but this does not certify every source record.
-- The automation queue contains **152 tasks**: **110 completed, 41 queued, 1 running**. All 152 are marked auto-approved for internal automation; this does not authorize external submissions, contracts or payments.
-- **3,138 of 8,479 sector opportunity records are source-verified.** This includes 3,128 World Bank notice IDs/titles confirmed against the official dataset API and 10 USTDA publisher pages with matching titles. Provenance does not prove open status or eligibility; the sector verifier continues every 15 minutes in batches of 10.
-- Grants.gov detail enrichment was repaired and tested: three runs enriched 150 records with zero errors; 982 remain. This is detail enrichment, not source or eligibility verification.
+- There are **12 active scheduled jobs** and **45 active Edge Functions**.
+- The automation queue contains **152 tasks**: **110 completed, 41 queued, 1 running**. All 152 are auto-approved for internal automation only; external bids, contracts, purchases and payments remain approval-gated.
+- Grants.gov detail enrichment has repaired its boot error and enriched **150 records**, with **982 remaining**. Detail enrichment is not eligibility verification.
+- The public website, mobile page, global dashboard and all other URLs in the health-check list returned **HTTP 200 across 42/42 checks** from an independent Supabase server check.
 - The commercial pipeline has **0 deals, 0 prospects and 0 revenue-ledger entries**. Store records show **7 pending orders worth ₦175,000 and 0 paid orders**; pending value is not revenue.
 - Paystack Live Mode is reported active by the owner, but a genuine customer payment-to-fulfilment cycle has not yet been verified.
 - The $1B ambition and 1M searches/second are stretch goals, not present capabilities. External sources publish on their own schedules and enforce their own access limits.
@@ -69,15 +70,13 @@ Follow [SECRETS_AND_LAUNCH.md](SECRETS_AND_LAUNCH.md) before enabling scheduled 
 
 ## Quality checks
 
-GitHub Actions is configured for:
-- Static HTML checks for duplicate IDs and missing local links.
-- Inline JavaScript syntax validation.
-- Obvious secret-literal scanning.
-- Scheduled/manual HTTP availability checks for published workspaces.
+GitHub Actions is configured for static HTML, inline JavaScript, secret-literal and published-page checks. The separate source-validation workflow currently fails before executing any steps because GitHub does not assign a runner; this is not a completed validation result.
 
-The public site uses GitHub Pages' generated branch-deployment workflow. Its latest successful build is run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057), commit `e598b4c3`. The changes after that build are workflow/backend-only; no HTML or static assets changed. The redundant custom Pages Actions workflow was removed. The separate source-validation workflow still fails before executing any steps because GitHub does not assign a runner; this is not a passed validation. See [GITHUB_ACTIONS_RUNNER_DIAGNOSTIC.md](GITHUB_ACTIONS_RUNNER_DIAGNOSTIC.md) and the [Verification Register](docs/VELORA_VERIFICATION_REGISTER.md).
+The public Pages deployment itself is working: GitHub's generated branch-based deployment succeeded in run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057). A server-side HTTP check from Supabase returned **200 for all 42 URLs** in the site-health list plus the mobile page. No static HTML/assets changed after the successful Pages build.
 
-Run locally with Node 20 or later:
+The redundant custom `.github/workflows/static.yml` deploy workflow was removed. Pages continues to use its generated branch-based deployment. See the [Verification Register](docs/VELORA_VERIFICATION_REGISTER.md) for the detailed evidence and remaining runner issue.
+
+Run the local validator with Node 20 or later:
 
 ```bash
 node tools/validate-site.mjs
@@ -85,7 +84,9 @@ node tools/validate-site.mjs
 
 ## Deployment
 
-The public frontend is published through GitHub Pages' branch-based deployment from `main`. The latest successful generated Pages build is run `50126681057`; the later repository commits changed only workflow/backend files, not the published HTML assets. Supabase Edge Functions are deployed separately to project `gecptrxvdjwdtlktmmry`. Never commit service-role/secret API keys, Gemini credentials, Paystack secrets, webhook secrets, passwords or customer data.
+The public frontend is published through GitHub Pages' generated branch-based deployment from `main`. The last successful build is run `50126681057`; all 42 checked public pages currently return HTTP 200. Later commits changed documentation, workflows and Supabase functions only; no static HTML/assets changed. Supabase Edge Functions are deployed separately to project `gecptrxvdjwdtlktmmry`.
+
+Never commit service-role/secret API keys, SAM.gov credentials, Gemini credentials, Paystack secrets, webhook secrets, passwords or customer data.
 
 ## Current verification and operating record
 
