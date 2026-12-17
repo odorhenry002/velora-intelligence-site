@@ -6,7 +6,7 @@
 <a href="global-command-dashboard.html">← Global command dashboard</a> · <a href="global-sector-revenue-engine.html">Sector & revenue engine</a> · <a href="opportunity-matching-engine.html">Opportunity matching engine</a>
 <p class="muted">VELORA INTELLIGENCE · SOURCE GOVERNANCE & LEAD QUALITY</p><h1>Discovery Quality Centre</h1>
 <p class="muted">Monitor public-source freshness, expiry, importer runs and eligibility. Human reviewers can verify source records and classify eligibility; the system never invents verification.</p>
-<section class="panel"><div id="status" class="notice">Connecting to your signed-in workspace…</div><button id="refresh" class="alt">Refresh audit</button> <button id="runNocopo">Import NOCOPO 2026 active tenders</button> <button id="runAfdb" class="alt">Import AfDB procurement notices</button> <span id="updated" class="small"></span><p id="importStatus" class="small muted">NOCOPO: manual run only; active records with valid future deadlines.</p><p id="afdbImportStatus" class="small muted">AfDB: manual RSS import; solicitation and expression-of-interest candidates only. No automatic eligibility or current-status verification.</p></section>
+<section class="panel"><div id="status" class="notice">Connecting to your signed-in workspace…</div><button id="refresh" class="alt">Refresh audit</button> <button id="runNocopo">Import NOCOPO 2026 active tenders</button> <button id="runAfdb" class="alt">Import AfDB procurement notices</button> <button id="runTaraba" class="alt">Import Taraba active tenders</button> <span id="updated" class="small"></span><p id="importStatus" class="small muted">NOCOPO: manual run only; active records with valid future deadlines.</p><p id="afdbImportStatus" class="small muted">AfDB: manual RSS import; solicitation and expression-of-interest candidates only. No automatic eligibility or current-status verification.</p><p id="tarabaImportStatus" class="small muted">Taraba: manual OCDS import; active tenders with valid future deadlines only. Portal currently reports zero open tenders. Source and eligibility remain unverified.</p></section>
 <div class="grid" id="metrics"></div>
 <section class="panel"><h2>Source health registry</h2><div class="tablewrap"><table><thead><tr><th>Source</th><th>Enabled</th><th>Health</th><th>Last checked</th><th>Last success</th><th>Latest importer run</th><th>Recent result</th><th>Last error</th></tr></thead><tbody id="sourceRows"></tbody></table></div></section>
 <section class="panel"><h2>Opportunity quality filters</h2><div class="grid">
@@ -122,6 +122,19 @@ $('runNocopo').onclick=async()=>{
  finally{btn.disabled=false}
 };
 
+$('runTaraba').onclick=async()=>{
+ if(!session){status('Sign in to Velora before running the Taraba importer.');return}
+ if(!confirm('Fetch Taraba State official OCDS data now? Only active tenders with a valid future closing date will be imported. Existing reviewed records will not be overwritten. Imported records remain unverified.'))return;
+ const btn=$('runTaraba');btn.disabled=true;$('tarabaImportStatus').textContent='Fetching and validating Taraba OCDS public data…';
+ try{
+  const {data,error}=await db.functions.invoke('velora-taraba-ocds-import',{body:{}});
+  if(error)throw error;
+  $('tarabaImportStatus').textContent=JSON.stringify(data);
+  status('Taraba OCDS check completed. Review all imported notices before pursuing.');
+  await load();
+ }catch(err){$('tarabaImportStatus').textContent='Taraba import failed: '+(err?.message||String(err));status('Taraba import failed; no records should be treated as verified.')}
+ finally{btn.disabled=false}
+};
 $('runAfdb').onclick=async()=>{
  if(!session){status('Sign in to Velora before running the AfDB importer.');return}
  if(!confirm('Fetch the official AfDB project-procurement RSS feed now? Only solicitation and expression-of-interest candidates will be imported. Awards and planning notices will be excluded; eligibility and current availability remain unverified.'))return;
