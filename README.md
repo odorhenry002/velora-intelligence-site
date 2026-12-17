@@ -8,10 +8,14 @@ Velora is a multi-sector commerce, procurement, sourcing, opportunity intelligen
 
 The [Velora 2027 Global Commerce Operating System Roadmap](docs/VELORA_2027_ROADMAP.md) defines the commercial strategy, global multilingual discovery architecture, revenue engines, phased execution, search-scale benchmarks, operating metrics and current verified baseline. The $1B ambition and 1M queries/second are stretch goals, not current performance claims or guaranteed outcomes.
 
+## Master platform specification
+
+The [Velora Master Platform Blueprint](docs/VELORA_MASTER_PLATFORM_BLUEPRINT.md) is the canonical specification for the 17 sector engines, shared operating lifecycle, integration targets, architecture, existing assets, corrections and acceptance gates.
+
 ## Live workspaces
 
 - [Public website](https://odorhenry002.github.io/velora-intelligence-site/)
-- [Global Command Dashboard](https://odorhenry002.github.io/velora-intelligence-site/global-command-dashboard.html)
+- [Global Command Dashboard — 17-sector Command Centre](https://odorhenry002.github.io/velora-intelligence-site/global-command-dashboard.html)
 - [Global Sector & Revenue Engine](https://odorhenry002.github.io/velora-intelligence-site/global-sector-revenue-engine.html)
 - [Supplier Sourcing Workspace](https://odorhenry002.github.io/velora-intelligence-site/sector-sourcing-workspace.html)
 - [Operations Control Centre](https://odorhenry002.github.io/velora-intelligence-site/operations-control-centre.html)
