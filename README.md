@@ -84,7 +84,7 @@ The site is published through GitHub Pages from the `main` branch. Supabase Edge
 ## Operational audit — 17 December 2026, 19:00 WAT
 
 Latest verified maintenance:
-- GitHub Pages deployment succeeded for commit `acd5c6d9679140e8786945dd85fc86a9b6011d22`; the latest execution-log page is being added in subsequent commits.
+- GitHub Pages deployment succeeded for commit `6a0eccc70345f9bcb97ad6aefac9f74d905188a2` (run 50122326326), publishing the Platform Execution Log page and homepage/Global Command Dashboard links.
 - Paystack transaction verifier is active at Edge Function v12; webhook is active at v12. Both are deployed. The latest owner reconciliation function is v7 and now requires a live transaction domain, matching reference, safe integer amount and matching currency.
 - Universal task worker is active at v21.
 - Store has seven pending orders and zero paid orders at the audit; pending value is not revenue.
