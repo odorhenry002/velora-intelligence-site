@@ -138,15 +138,16 @@ Deno.serve(async (req) => {
           "procurement has been cancelled", "vacancy is closed"
         ].filter(signal => normalizedText.includes(signal));
         // Capture short, source-grounded snippets only; these are clues, never automatic decisions.
-        const deadlineTerms = /(?:application deadline|submission deadline|closing date|closing time|tender closes|applications close|deadline|due date)/ig;
-        const dateTerms = /(?:\b\d{1,2}\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{4}\b|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2},?\s+\d{4}\b|\b\d{4}-\d{2}-\d{2}\b)/ig;
+        const deadlineTerms = /(?:application deadline|submission deadline|deadline for (?:applications|submission|submitting)|closing date|date of closing|closing time|tender (?:closes|deadline|submission)|applications? (?:close|closes|must be received)|apply before|no later than|last date to apply|due date|deadline)/ig;
+        // Numeric day/month dates are deliberately captured as ambiguous candidates, never parsed into a confirmed date.
+        const dateTerms = /(?:\b\d{1,2}\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{4}\b|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2},?\s+\d{4}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[/. -]\d{1,2}[/. -]\d{4}\b)/ig;
         let termMatch: RegExpExecArray | null;
         while ((termMatch = deadlineTerms.exec(pageText)) !== null && deadlineEvidence.length < 8) {
           const context = pageText.slice(Math.max(0, termMatch.index - 100), Math.min(pageText.length, termMatch.index + 180));
           const dates = context.match(dateTerms) || [];
-          deadlineEvidence.push(context.replace(/\s+/g, " ").trim().slice(0, 280) + (dates.length ? " [date candidates: " + dates.join(", ") + "]" : " [no explicit date candidate nearby]"));
+          deadlineEvidence.push(context.replace(/\s+/g, " ").trim().slice(0, 280) + (dates.length ? " [date candidates (numeric formats may be ambiguous): " + dates.join(", ") + "]" : " [no explicit date candidate nearby]"));
         }
-        const eligibilityTerms = /(?:eligible countries|countries eligible|must be based in|residents of|work authorization|right to work|citizenship|nationality|location restrictions|hiring countries|open to applicants in|applicants must reside)/ig;
+        const eligibilityTerms = /(?:eligible countries|countries eligible|must be based in|residents of|work authorization|right to work|citizenship|nationality|location restrictions|hiring countries|open to applicants in|applicants must reside|worldwide applicants|open worldwide|remote worldwide|anywhere in the world|global remote|remote[- ]friendly countries|must reside in|only applicants from|applications? from [a-z][a-z ,&-]{2,60} (?:are )?(?:accepted|eligible))/ig;
         while ((termMatch = eligibilityTerms.exec(pageText)) !== null && eligibilityEvidence.length < 8) {
           eligibilityEvidence.push(pageText.slice(Math.max(0, termMatch.index - 80), Math.min(pageText.length, termMatch.index + 200)).replace(/\s+/g, " ").trim().slice(0, 280));
         }
