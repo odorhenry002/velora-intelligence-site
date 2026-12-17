@@ -15,6 +15,7 @@
 2. Convert verified demand into qualified introductions, RFQs, quotes, proposals, contracts and fulfilled transactions.
 3. Build diversified revenue: SaaS subscriptions, enterprise licences, transaction/marketplace fees, research and data products, API access, logistics coordination, and partner/referral revenue where legally permitted.
 4. Track collected revenue, refunds, chargebacks, fulfilment cost, gross margin, customer retention and repeat transaction rate. Do not count pending orders, unaccepted proposals, GMV or funding applications as revenue.
+5. Founder revenue target: reach at least **USD 5,000 per day in verified collected revenue** across the platform's lawful revenue engines. This is an execution target, not a forecast or guarantee; report daily gross receipts, refunds, fees, fulfilment costs, taxes and net revenue separately.
 
 ### Product outcomes
 - Search across countries, sectors, languages and opportunity classes without using the founder's CV or profile to limit global discovery.
