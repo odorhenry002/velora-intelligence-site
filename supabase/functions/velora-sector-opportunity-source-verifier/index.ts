@@ -69,19 +69,19 @@ async function readBounded(response: Response): Promise<string> {
 
 function pageText(raw: string, contentType: string): string {
   if (contentType.includes("text/html") || contentType.includes("application/xhtml+xml")) {
-    const title = raw.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] || "";
-    const metaTitles = [...raw.matchAll(/<meta\\b[^>]*>/gi)].map((m) => m[0])
+    const title = raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "";
+    const metaTitles = [...raw.matchAll(/<meta\b[^>]*>/gi)].map((m) => m[0])
       .filter((tag) => /(?:property|name)=["'](?:og:title|twitter:title|title)["']/i.test(tag))
-      .map((tag) => tag.match(/\\bcontent=["']([^"']+)["']/i)?.[1] || "");
-    const body = raw.replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
-      .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+      .map((tag) => tag.match(/\bcontent=["']([^"']+)["']/i)?.[1] || "");
+    const body = raw.replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
       .replace(/<[^>]+>/g, " ")
       .replace(/&nbsp;|&#160;/gi, " ")
       .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
-      .replace(/&#39;|&apos;/gi, "'").replace(/\\s+/g, " ").trim();
+      .replace(/&#39;|&apos;/gi, "'").replace(/\s+/g, " ").trim();
     return [title, ...metaTitles, body].join(" ");
   }
-  return raw.replace(/\\s+/g, " ").trim();
+  return raw.replace(/\s+/g, " ").trim();
 }
 
 async function inspect(row: any): Promise<Record<string, unknown>> {
