@@ -4,9 +4,9 @@
 - Business Research Report — NGN 25,000
 - Supplier Research Package — NGN 50,000
 - Procurement Support Package — NGN 75,000
-- Digital Templates — NGN 5,000 (unpublished until files are ready)
-- Business Guides — NGN 10,000 (unpublished until files are ready)
-- Premium Digital Toolkit — NGN 20,000 (unpublished until files are ready)
+- Procurement & Supplier Sourcing Toolkit — NGN 5,000 (published; guide + editable CSV workbook; manual fulfilment)
+- Tender & Opportunity Tracker Toolkit — NGN 10,000 (published; guide + editable CSV workbook; manual fulfilment)
+- Velora Complete Business & Freelance Toolkit — NGN 20,000 (published; three guides + three editable CSV workbooks; manual fulfilment)
 
 ## Implemented source files
 - `backend/supabase/store-payments.sql`: product catalogue and customer order tables with RLS.
@@ -30,7 +30,7 @@
 - Orders are created and updated by trusted Edge Functions using the Supabase server-side secret-key environment (modern named secret keys, with legacy fallback); customers can only read their own orders.
 - The browser return page is not proof of payment. The verify function calls Paystack directly and checks success, reference, exact amount and currency.
 - The first version accepts NGN only and currently publishes service products only.
-- Digital products remain unpublished until real files and a secure delivery entitlement flow are implemented.
+- Three digital products are published and their six source deliverables are committed under `digital-products/`. The store links customers to the included files. Fulfilment is manual after server-side payment verification; no private download entitlement or automatic fulfilment is implemented yet.
 - Service payments do not mean scope or delivery date is automatically agreed. Confirm scope and delivery terms with the customer before beginning work.
 - The `paystack-webhook` Edge Function is deployed and validates the timestamped `Paystack-Signature` header against `PAYSTACK_WEBHOOK_SECRET`, then independently verifies the transaction amount, currency and reference with Paystack before marking an order paid. Confirm the webhook URL and the matching test/live signing secret in Paystack Dashboard. Refund/reversal handling, automated fulfilment, receipts and customer support workflows are not yet implemented. Do not describe the integration as fully production-hardened until those controls are added and tested.
 - Never mark an order paid based solely on a browser redirect or screenshot.
@@ -43,6 +43,6 @@
 - A deployed webhook smoke test with a deliberately invalid signature returned HTTP 401, as expected. This confirms the endpoint rejects forged unsigned requests; it is not a successful Paystack delivery test.
 - Unauthenticated checkout initialization and payment verification both returned HTTP 401. This confirms the functions reject requests without a user session.
 - Store sign-in now preserves the selected product through authentication, and the payment-return page offers a sign-in continuation that retains the payment reference.
-- Five existing orders remain in `pending` status. Do not mark them paid or failed based on their age alone; reconcile each reference against Paystack before launch.
-- No authenticated end-to-end test payment has yet been completed. A signed-in owner must run a Paystack test-mode transaction and confirm the order is marked paid by server-side verification/webhook.
-- Live mode has not been enabled. Switching to live keys and accepting real customer payments requires explicit owner approval after test-mode reconciliation, refund handling and customer support procedures are ready.
+- The latest 17 December database audit found seven orders in `pending` status totalling NGN 175,000, zero paid orders, zero store receipt entries in `global_revenue_ledger`, and zero fulfilment records. Pending checkout attempts are not revenue. Reconcile each reference against Paystack; do not mark old pending orders paid or failed based on age.
+- No successful authenticated end-to-end payment was evidenced in the database audit. The Paystack merchant account has been approved for live transactions according to the owner, but account approval alone does not prove that the deployed checkout secret and webhook signing secret are configured for live mode or that a customer payment has completed. Verify the matching live-mode server secrets and webhook delivery before relying on real customer payments.
+- The homepage and store now promote the published digital toolkits. Fulfilment is manual after server-side verification; an operator must send the purchased files and record delivery. Refund/reversal handling, automated fulfilment and a complete customer-support workflow still need implementation and testing.
