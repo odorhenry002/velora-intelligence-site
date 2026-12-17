@@ -44,3 +44,11 @@ Do not weaken or mark the verification workflow successful with continue-on-erro
 
 - Latest health-check run https://github.com/odorhenry002/velora-intelligence-site/actions/runs/49928039214 again failed before runner allocation (runner_id=0; zero steps).
 - Latest Pages deployment run https://github.com/odorhenry002/velora-intelligence-site/actions/runs/49928037923 was still in progress at the last check for commit 90f208a11219ea5699e1b6fe4b0973bc40e341b1.
+
+
+## Latest verification (17 December 2026)
+
+- Health-check run https://github.com/odorhenry002/velora-intelligence-site/actions/runs/49945988157 failed before runner allocation: its only job (153945707938) completed with failure, runner_id=0, no runner name, and steps=null. The job-log endpoint returned 404, so no validator or HTTP-check output was produced.
+- Pages deployment run https://github.com/odorhenry002/velora-intelligence-site/actions/runs/49945985664 succeeded for commit b792f506e0354a4f5549ae8db4f3ec67fba41eaa. The build job completed checkout and artifact upload; the deploy job completed "Deploy to GitHub Pages" successfully; the report-build-status job also succeeded.
+- The same Pages deployment success / health-check runner-allocation failure pattern also occurred for commit 73dba896c4c3b8f0e997fc33ba9c43ed47b2e77d.
+- Conclusion: the latest site source was successfully built and deployed by GitHub Pages, while the separate health-check workflow remains blocked before execution. Do not label the health-check tests as passed. Continue investigating the repository/account hosted-runner policy or GitHub-side runner allocation, and do not suppress the failed check.
