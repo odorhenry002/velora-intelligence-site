@@ -515,3 +515,14 @@ No paid infrastructure, subscriptions or API purchases were initiated. The exist
 2. Populate supplier leads only from real public supplier evidence; no fabricated identities, quotes or capabilities.
 3. Convert other live verified opportunities into buyer prospects only when a real buyer and official public contact are evidenced.
 4. Keep deals, revenue and payments at zero until the underlying commercial events actually occur.
+
+
+## 25. Pages freshness correction — 17 December 2026, 21:42 WAT
+
+- Cache-busted checks against all 44 configured website URLs returned HTTP 200.
+- Cache-busted response bodies for `global-sales-prospecting.html` and `commercial-sales-pipeline.html` still served old navigation; they did not contain the new cross-links committed to `main`.
+- Last successful GitHub Pages dynamic build remains run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057), publishing commit `e598b4c3`.
+- No dynamic Pages build run exists for the later commits. The latest source-validation run [50152011013](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50152011013) failed before steps started.
+- **Conclusion:** website availability is verified; latest static content freshness is not. The new prospect-CRM links are committed but not yet deployed.
+- **Owner action:** repository Settings → Pages → Build and deployment. Confirm the intended current source/branch (use `main` and `/(root)` if branch deployment is selected) and save to trigger a fresh build. If the source is GitHub Actions, use the Pages workflow's Run workflow control if available.
+- Do not mark the deployment step complete until the Pages build succeeds and cache-busted response bodies show the current main-branch HTML.
