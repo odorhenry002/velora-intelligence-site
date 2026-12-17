@@ -259,7 +259,7 @@ Deno.serve(async (req) => {
         throw new Error("AI output failed quality gate. Missing required sections: " + missingSections.join(", "));
       }
       if (job.job_type === "opportunity_screen") {
-        const compactOutput = output.toLowerCase().replaceAll(" ", "").replaceAll("\\n", "").replaceAll("\\t", "").replaceAll("\\x60", "").replaceAll("*", "");
+        const compactOutput = output.toLowerCase().replaceAll(" ", "").replaceAll(String.fromCharCode(96), "").replaceAll("*", "");
         const hasSourceFalse = compactOutput.includes("source_verified:false") || compactOutput.includes("sourceverified:false");
         const hasEligibilityFalse = compactOutput.includes("eligibility_verified:false") || compactOutput.includes("eligibilityverified:false");
         const missingStatusFields = [
