@@ -129,6 +129,28 @@ An information-schema inspection found existing commerce-related tables: `public
 
 This mapping is a design contract, not a claim that the canonical tables or adapters have been deployed. A migration must first define tenant-safe RLS, unique constraints, retention, deletion handling and reconciliation semantics.
 
+## Canonical catalogue and inventory schema deployed (2026-12-17)
+
+Migration `canonical_commerce_product_inventory` has been applied to production Supabase project `gecptrxvdjwdtlktmmry`.
+
+Deployed private backend tables:
+- `private.commerce_products`: tenant- and connection-scoped external products, provider product IDs, source timestamps, source URL and provider payload.
+- `private.commerce_variants`: provider-scoped variants, SKU/barcode, optional price and currency, with composite foreign keys tying each variant to the same connection and organization as its parent product.
+- `private.commerce_locations`: provider location identities and structured address metadata.
+- `private.commerce_inventory_levels`: quantities per variant and location, preserving available/on-hand/committed/incoming as separate nullable source values.
+
+Security verification:
+- RLS is enabled on all four tables.
+- `anon` and `authenticated` have no direct SELECT privileges; verification returned false for both roles on every table.
+- `service_role` has the required backend SELECT and INSERT privileges.
+- No public storefront, Paystack order or fulfilment table was altered.
+- Composite foreign keys prevent a variant or inventory level from being attached across organizations or provider connections.
+- Unique constraints make provider product, variant and location identities idempotent within each connection; inventory is unique per connection/variant/location.
+
+The Supabase advisor reports INFO `rls_enabled_no_policy` for the private backend-only tables. This is intentional for the current service-role-only access model: no browser role is granted table privileges, and no broad user-facing policy was added. Existing unrelated warnings remain: `public.create_organization(text)` is SECURITY DEFINER and executable by authenticated users (previously reviewed as an intentional owner-checked workflow), and leaked-password protection is disabled.
+
+No records were seeded: there are still no merchant connections, and no product/inventory sync is active. These tables are schema foundations only. Provider-specific API adapters, webhook verification, callback token persistence and operational reconciliation remain launch gates.
+
 ## Current status
 
 - Database metadata/job/audit foundation: deployed and SQL-verified.
