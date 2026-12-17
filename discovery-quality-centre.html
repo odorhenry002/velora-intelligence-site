@@ -40,9 +40,9 @@ function renderSources(){
 }
 function geoClass(o){
  const t=[o.title,o.buyer_or_counterparty,o.country,o.region,o.city,o.description,o.eligibility_summary,o.evidence_excerpt].filter(Boolean).join(' ').toLowerCase();
- if(/\\bnigeria(n)?\\b|\\bcross river\\b|\\bcalabar\\b/.test(t))return 'nigeria';
- if(/\\bafrica(n)?\\b|\\bwest africa\\b|\\beast africa\\b|\\bsouthern africa\\b/.test(t))return 'africa';
- if(/\\bremote\\b|\\bworldwide\\b|\\bglobal\\b|\\banywhere\\b/.test(t))return 'remote';
+ if(/\bnigeria(n)?\b|\bcross river\b|\bcalabar\b/.test(t))return 'nigeria';
+ if(/\bafrica(n)?\b|\bwest africa\b|\beast africa\b|\bsouthern africa\b/.test(t))return 'africa';
+ if(/\bremote\b|\bworldwide\b|\bglobal\b|\banywhere\b/.test(t))return 'remote';
  return 'unspecified';
 }
 function applyFilters(){
