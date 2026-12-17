@@ -278,3 +278,12 @@ Do not rewrite prior entries to make progress appear better. Append corrections 
 - Published the master execution log page and its homepage/Global Command Dashboard navigation links. The latest GitHub Pages deployment succeeded for commit `6a0eccc70345f9bcb97ad6aefac9f74d905188a2` (workflow run [50122326326](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50122326326)).
 - Updated `GITHUB_ACTIONS_RUNNER_DIAGNOSTIC.md` with the latest source-validation run [50121927728](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50121927728) and health-check run [50121927706](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50121927706). Both still fail with runner_id=0 and zero steps. The owner-side GitHub Actions settings/support action remains outstanding.
 - Worker v22 is active. Its first scheduled five-minute run after deployment has not yet been confirmed at this timestamp; the historical World Bank triage task remains queued for retry. Do not count it as completed until the task status and output artifact confirm success.
+
+
+## 14. Worker v22 verified on a live queued task — 17 December 2026, 19:10 WAT
+
+- The next scheduled worker run executed at 18:10 UTC and successfully completed the previously failing World Bank opportunity-screen task on attempt 2. The worker wrote a private Markdown artifact (`velora-task-result.md`, 2,071 bytes) and the task status is `completed`.
+- The output correctly labels the World Bank notice as a business/procurement lead with a **2005-09-26 expired deadline**, buyer and value not stated, eligibility unknown, and `source_verified=false`. It states that no external browsing or verification occurred and requires human review. It did not contact anyone or submit anything.
+- This verifies the v22 structural quality-gate fix against one previously failing live task. It does not prove all task types or the whole backlog are complete.
+- Latest snapshot after that run: 8,453 opportunities; 62 registered sources (16 enabled/healthy); 345 source runs; 112 automation tasks (65 completed, 47 queued); 8,810 activity events; 7 pending store orders, 0 paid; 0 commercial deals; 0 sales prospects; 4 application records.
+- GitHub Pages deployment for commit `02712ebae1473849dca6805fa261e8951e9b1346` succeeded (workflow run [50122554429](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50122554429)). The separate validation and health workflows still fail before runner allocation.
