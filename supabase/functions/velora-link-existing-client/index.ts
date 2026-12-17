@@ -58,6 +58,7 @@ Deno.serve(async (req: Request) => {
   if (claimError || !claim) return reply(409, { error: "This invitation is already being processed. Refresh before retrying." });
 
   let matched: any = null;
+  let searchComplete = false;
   for (let page = 1; page <= 20; page++) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
     if (error) {
@@ -66,7 +67,18 @@ Deno.serve(async (req: Request) => {
     }
     const users = data.users || [];
     matched = users.find((u: any) => (u.email || "").toLowerCase() === invite.contact_email.toLowerCase()) || null;
-    if (matched || users.length < 1000) break;
+    if (matched) {
+      searchComplete = true;
+      break;
+    }
+    if (users.length < 1000) {
+      searchComplete = true;
+      break;
+    }
+  }
+  if (!matched && !searchComplete) {
+    await admin.from("client_onboarding_invites").update({ status: "prepared", updated_at: new Date().toISOString() }).eq("id", id).eq("status", "linking");
+    return reply(503, { error: "The account search reached its 20,000-user safety limit. No conclusion was made about whether the account exists. Keep the invitation prepared and ask an administrator to reconcile the account before retrying." });
   }
   if (!matched) {
     await admin.from("client_onboarding_invites").update({ status: "prepared", updated_at: new Date().toISOString() }).eq("id", id).eq("status", "linking");
