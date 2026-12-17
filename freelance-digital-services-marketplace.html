@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Velora's global freelance, remote work and digital services marketplace.">
+<title>Freelance & Digital Services Marketplace | Velora</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52;--warn:#ffd38a}
+*{box-sizing:border-box}body{margin:0;padding:18px 13px 50px;font:15px/1.55 system-ui,Arial,sans-serif;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink)}main{width:min(1160px,100%);margin:auto}a{color:var(--accent)}.top,.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.brand{font-weight:850;letter-spacing:.06em;color:var(--accent)}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;margin:18px 0 8px}h2{font-size:1.2rem;margin:0 0 10px}.muted,.small{color:var(--muted)}.small{font-size:.88rem}.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.stat{font-size:1.7rem;font-weight:850;color:var(--accent)}label{display:block;margin:9px 0 4px;font-weight:650}input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#07111f;color:var(--ink);font:inherit}textarea{min-height:85px}button,.btn{display:inline-block;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--accent);color:#062018;font:inherit;font-weight:750;cursor:pointer;text-decoration:none;margin:5px 5px 0 0}button.secondary,.btn.secondary{background:transparent;color:var(--ink)}button:disabled{opacity:.5;cursor:not-allowed}.status{padding:11px;border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;margin:12px 0}.tag{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:2px 9px;margin:2px;color:var(--accent);font-size:.8rem}.hidden{display:none}.item{border-top:1px solid var(--line);padding:12px 0}.item:first-child{border-top:0}.note{border-left:3px solid var(--accent);padding:10px 12px;background:#0a1928;border-radius:8px}
+</style></head><body><main>
+<div class="top"><div class="brand">VELORA INTELLIGENCE</div><div><a class="btn secondary" href="./dashboard.html">Command Centre</a><a class="btn secondary" href="./opportunity-desk.html">Remote Jobs Desk</a><a class="btn secondary" href="./services-delivery-catalogue.html">Services Catalogue</a><a class="btn secondary" href="./project-delivery-workspace.html">Project Delivery</a><a class="btn secondary" href="./auth.html">Sign in</a></div></div>
+<h1>Freelance & Digital Services Marketplace</h1>
+<p class="muted">A two-sided workspace for people and companies offering services, and clients seeking talent for projects, remote roles, consulting and retainers.</p>
+<div class="note small">This marketplace is separate from the existing source-linked remote-job feed. It does not claim to be connected to Upwork, Fiverr, Freelancer or LinkedIn. Public listings are user-submitted and not independently verified. No contract, payment, escrow or third-party outreach is initiated here.</div>
+<div id="status" class="status">Connecting to Velora marketplace…</div>
+<section id="app" class="hidden">
+<div class="panel grid"><div><div class="small">PUBLIC SERVICE LISTINGS</div><div class="stat" id="offeringCount">0</div></div><div><div class="small">OPEN PROJECT BRIEFS</div><div class="stat" id="briefCount">0</div></div><div><div class="small">YOUR PROPOSALS</div><div class="stat" id="proposalCount">0</div></div></div>
+<div class="panel"><div class="row"><h2>Discover digital services</h2><button class="secondary" id="refresh" type="button">Refresh</button></div><div class="grid"><div><label for="categoryFilter">Filter category</label><select id="categoryFilter"><option value="">All categories</option><option>Website design & development</option><option>Software engineering</option><option>Cloud computing & DevOps</option><option>Cybersecurity (authorised defensive work)</option><option>AI, data & machine learning</option><option>Design & creative</option><option>Writing, research & virtual assistance</option><option>Consulting & professional services</option><option>Other digital services</option></select></div></div><div id="offerings"><p class="muted">Loading published services…</p></div></div>
+<div class="panel"><h2>Open client projects and remote engagements</h2><p class="small muted">Browse public briefs. Submit a proposal only when you can meet the stated requirements. Do not include passwords or sensitive personal information.</p><div id="briefs"><p class="muted">Loading open briefs…</p></div></div>
+<div class="grid">
+<section class="panel"><h2>Your provider profile</h2><p class="small muted">Create a professional profile. Keep it as a draft until you are ready to publish.</p>
+<label>Display name</label><input id="displayName" maxlength="120" placeholder="Your professional name or business">
+<label>Professional headline</label><input id="headline" maxlength="180" placeholder="e.g. Full-stack developer | Cloud & automation">
+<label>Short bio</label><textarea id="bio" maxlength="3000" placeholder="Describe services, experience and delivery approach. Make only claims you can substantiate."></textarea>
+<label>Country</label><input id="country" maxlength="100" placeholder="Country">
+<label>Time zone</label><input id="timezone" maxlength="80" placeholder="e.g. Africa/Lagos">
+<label>Languages (comma-separated)</label><input id="languages" maxlength="300" placeholder="English, French">
+<label>Categories (comma-separated)</label><input id="categories" maxlength="500" placeholder="Website development, cloud computing">
+<label>Skills (comma-separated)</label><input id="skills" maxlength="800" placeholder="Next.js, Python, AWS">
+<label>Portfolio URL (HTTPS)</label><input id="portfolio" type="url" placeholder="https://…">
+<label>Availability</label><select id="availability"><option value="available">Available</option><option value="limited">Limited availability</option><option value="unavailable">Unavailable</option></select>
+<label>Profile visibility</label><select id="visibility"><option value="draft">Draft — private</option><option value="published">Publish publicly</option></select>
+<button id="saveProfile" type="button">Save profile</button><div id="profileStatus" class="small muted"></div>
+</section>
+<section class="panel"><h2>Publish a service offering</h2><p class="small muted">Offer a defined deliverable, realistic timeline and transparent starting price. New offerings default to draft.</p>
+<label>Service title</label><input id="serviceTitle" maxlength="180" placeholder="e.g. Responsive business website">
+<label>Category</label><select id="serviceCategory"><option>Website design & development</option><option>Software engineering</option><option>Cloud computing & DevOps</option><option>Cybersecurity (authorised defensive work)</option><option>AI, data & machine learning</option><option>Design & creative</option><option>Writing, research & virtual assistance</option><option>Consulting & professional services</option><option>Other digital services</option></select>
+<label>Description and deliverables</label><textarea id="serviceDescription" maxlength="6000" placeholder="Describe scope, deliverables, exclusions and acceptance criteria (at least 30 characters)."></textarea>
+<div class="grid"><div><label>Delivery days</label><input id="deliveryDays" type="number" min="1" max="365" placeholder="e.g. 7"></div><div><label>Starting price (optional)</label><input id="startingPrice" type="number" min="0" step="0.01" placeholder="Amount"></div><div><label>Currency</label><input id="serviceCurrency" maxlength="3" value="USD"></div></div>
+<label>Listing status</label><select id="serviceStatus"><option value="draft">Draft — private</option><option value="published">Publish publicly</option></select>
+<button id="saveOffering" type="button">Save service</button><div id="offeringStatus" class="small muted"></div>
+</section>
+</div>
+<section class="panel"><h2>Post a project or remote engagement</h2><p class="small muted">Create a draft or publish an open brief for freelancers and service providers. Awarding work and signing contracts remain separate steps.</p>
+<label>Project title</label><input id="briefTitle" maxlength="180" placeholder="What needs to be delivered?">
+<label>Category</label><select id="briefCategory"><option>Website design & development</option><option>Software engineering</option><option>Cloud computing & DevOps</option><option>Cybersecurity (authorised defensive work)</option><option>AI, data & machine learning</option><option>Design & creative</option><option>Writing, research & virtual assistance</option><option>Consulting & professional services</option><option>Other digital services</option></select>
+<label>Requirements and acceptance criteria</label><textarea id="briefDescription" maxlength="8000" placeholder="Describe the problem, scope, deliverables, required skills and acceptance criteria (at least 30 characters)."></textarea>
+<div class="grid"><div><label>Budget minimum</label><input id="budgetMin" type="number" min="0" step="0.01"></div><div><label>Budget maximum</label><input id="budgetMax" type="number" min="0" step="0.01"></div><div><label>Currency</label><input id="briefCurrency" maxlength="3" value="USD"></div><div><label>Deadline</label><input id="deadline" type="date"></div><div><label>Engagement type</label><select id="engagement"><option value="fixed_project">Fixed project</option><option value="hourly">Hourly</option><option value="retainer">Retainer</option><option value="remote_role">Remote role</option><option value="consulting">Consulting</option></select><label>Status</label><select id="briefStatus"><option value="draft">Draft — private</option><option value="open">Publish as open brief</option></select></div></div>
+<button id="saveBrief" type="button">Save project brief</button><div id="briefStatusMsg" class="small muted"></div>
+</section>
+<section class="panel"><h2>Your proposals</h2><div id="myProposals" class="small muted">Sign in to view your proposals.</div></section>
+</section>
+</main>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const db=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
+const $=id=>document.getElementById(id);let user=null,profile=null,offerings=[],briefs=[],proposals=[];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list=v=>v.split(',').map(x=>x.trim()).filter(Boolean);
+function say(id,s){$(id).textContent=s;}
+async function init(){
+ const {data:{session},error}=await db.auth.getSession();if(error)throw error;
+ if(!session){say('status','Sign in to create a profile, publish services, post a brief or submit proposals. Public listings can still be browsed.');$('app').classList.remove('hidden');await loadPublic();return;}
+ user=session.user;say('status','Signed in. Your drafts and proposals are private to your account; public listings are visible to everyone.');
+ $('app').classList.remove('hidden');await Promise.all([loadProfile(),loadPublic(),loadMine()]);
+}
+async function loadProfile(){
+ const {data,error}=await db.from('marketplace_provider_profiles').select('*').eq('user_id',user.id).maybeSingle();if(error)throw error;profile=data;
+ if(!data)return;
+ $('displayName').value=data.display_name||'';$('headline').value=data.headline||'';$('bio').value=data.bio||'';$('country').value=data.country||'';$('timezone').value=data.timezone||'';$('languages').value=(data.languages||[]).join(', ');$('categories').value=(data.categories||[]).join(', ');$('skills').value=(data.skills||[]).join(', ');$('portfolio').value=data.portfolio_url||'';$('availability').value=data.availability;$('visibility').value=data.visibility;
+}
+async function loadPublic(){
+ const [o,b]=await Promise.all([db.from('marketplace_service_offerings').select('id,provider_user_id,title,category,description,delivery_days,starting_price,currency_code,created_at').eq('status','published').order('created_at',{ascending:false}).limit(100),db.from('marketplace_project_briefs').select('id,buyer_user_id,title,description,category,budget_min,budget_max,currency_code,deadline,engagement_type,created_at').eq('status','open').order('created_at',{ascending:false}).limit(100)]);
+ if(o.error)throw o.error;if(b.error)throw b.error;offerings=o.data||[];briefs=b.data||[];renderPublic();
+}
+function renderPublic(){
+ $('offeringCount').textContent=offerings.length;$('briefCount').textContent=briefs.length;
+ const filter=$('categoryFilter').value;
+ const shown=offerings.filter(x=>!filter||x.category===filter);
+ $('offerings').innerHTML=shown.length?shown.map(x=>'<article class="item"><div class="row"><div><span class="tag">'+esc(x.category)+'</span><h3>'+esc(x.title)+'</h3></div><div><strong>'+(x.starting_price===null?'Price on request':esc(x.currency_code)+' '+Number(x.starting_price).toLocaleString())+'</strong><div class="small muted">'+(x.delivery_days?esc(x.delivery_days)+' day(s)':'Timeline agreed')+'</div></div></div><p>'+esc(x.description)+'</p><div class="small muted">Provider ID: '+esc(x.provider_user_id)+' · User-submitted, not verified</div></article>').join(''):'<p class="muted">No published offerings in this category yet.</p>';
+ $('briefs').innerHTML=briefs.length?briefs.map(x=>'<article class="item"><span class="tag">'+esc(x.category)+'</span> <span class="tag">'+esc(x.engagement_type.replaceAll('_',' '))+'</span><h3>'+esc(x.title)+'</h3><p>'+esc(x.description)+'</p><p class="small muted">Budget: '+(x.budget_min===null&&x.budget_max===null?'Not stated':(x.budget_min===null?'':esc(x.currency_code)+' '+Number(x.budget_min).toLocaleString())+' – '+(x.budget_max===null?'open':esc(x.currency_code)+' '+Number(x.budget_max).toLocaleString()))+' · Deadline: '+esc(x.deadline||'Not stated')+'</p>'+(user&&x.buyer_user_id!==user.id?'<details><summary>Prepare proposal</summary><label>Proposal and relevant experience</label><textarea maxlength="6000" data-cover="'+x.id+'" placeholder="Explain your approach, relevant evidence and questions (at least 30 characters)."></textarea><div class="grid"><div><label>Proposed amount (optional)</label><input type="number" min="0" step="0.01" data-amount="'+x.id+'"></div><div><label>Currency</label><input maxlength="3" value="'+esc(x.currency_code)+'" data-currency="'+x.id+'"></div><div><label>Delivery days</label><input type="number" min="1" max="365" data-days="'+x.id+'"></div></div><button data-propose="'+x.id+'" type="button">Submit proposal</button></details>':'')+'</article>').join(''):'<p class="muted">No open project briefs yet.</p>';
+ document.querySelectorAll('[data-propose]').forEach(btn=>btn.addEventListener('click',()=>submitProposal(btn.dataset.propose,btn)));
+}
+async function loadMine(){
+ if(!user)return;
+ const [p,o,b]=await Promise.all([db.from('marketplace_proposals').select('id,project_brief_id,cover_note,proposed_amount,currency_code,delivery_days,status,created_at').eq('freelancer_user_id',user.id).order('created_at',{ascending:false}).limit(100),db.from('marketplace_service_offerings').select('id,title,status,category').eq('provider_user_id',user.id).order('created_at',{ascending:false}).limit(100),db.from('marketplace_project_briefs').select('id,title,status,category').eq('buyer_user_id',user.id).order('created_at',{ascending:false}).limit(100)]);
+ if(p.error)throw p.error;if(o.error)throw o.error;if(b.error)throw b.error;proposals=p.data||[];$('proposalCount').textContent=proposals.length;
+ $('myProposals').innerHTML='<h3>Your service listings</h3>'+(o.data||[]).map(x=>'<div class="item">'+esc(x.title)+' · '+esc(x.status)+' · '+esc(x.category)+'</div>').join('')+'<h3>Your project briefs</h3>'+(b.data||[]).map(x=>'<div class="item">'+esc(x.title)+' · '+esc(x.status)+' · '+esc(x.category)+'</div>').join('')+'<h3>Proposals submitted</h3>'+(proposals.length?proposals.map(x=>'<div class="item">Project '+esc(x.project_brief_id)+' · '+esc(x.status)+' · '+(x.proposed_amount===null?'No price proposed':esc(x.currency_code)+' '+Number(x.proposed_amount).toLocaleString())+'<p class="small">'+esc(x.cover_note)+'</p></div>').join(''):'<p>No proposals submitted yet.</p>');
+}
+async function submitProposal(id,btn){
+ const cover=$('[data-cover="'+id+'"]').value.trim(),amount=$('[data-amount="'+id+'"]').value.trim(),currency=$('[data-currency="'+id+'"]').value.trim().toUpperCase(),days=$('[data-days="'+id+'"]').value.trim();
+ if(!user){say('status','Sign in first to submit a proposal.');return;}
+ if(cover.length<30|| (amount!==''&&Number(amount)<0)||!/^[A-Z]{3}$/.test(currency)||(days!==''&&(!(Number(days)>0)||Number(days)>365))){say('status','Check proposal text, amount, currency and delivery days.');return;}
+ btn.disabled=true;const {error}=await db.from('marketplace_proposals').insert({project_brief_id:id,freelancer_user_id:user.id,cover_note:cover,proposed_amount:amount===''?null:Number(amount),currency_code:currency,delivery_days:days===''?null:Number(days)});
+ btn.disabled=false;if(error){say('status',error.code==='23505'?'You have already submitted a proposal for this brief.':error.message);return;}
+ say('status','Proposal submitted and visible only to you and the project owner. No contract or message was sent.');await loadMine();
+}
+$('saveProfile').addEventListener('click',async()=>{
+ if(!user){say('profileStatus','Sign in to save a provider profile.');return;}
+ const display_name=$('displayName').value.trim(),headline=$('headline').value.trim(),portfolio_url=$('portfolio').value.trim();
+ if(display_name.length<2||headline.length<5||(portfolio_url&&!portfolio_url.startsWith('https://'))){say('profileStatus','Enter a display name, headline and valid HTTPS portfolio URL.');return;}
+ const row={user_id:user.id,display_name,headline,bio:$('bio').value.trim()||null,country:$('country').value.trim()||null,timezone:$('timezone').value.trim()||null,languages:list($('languages').value),categories:list($('categories').value),skills:list($('skills').value),portfolio_url:portfolio_url||null,availability:$('availability').value,visibility:$('visibility').value,updated_at:new Date().toISOString()};
+ const result=profile?await db.from('marketplace_provider_profiles').update(row).eq('user_id',user.id):await db.from('marketplace_provider_profiles').insert(row);
+ if(result.error){say('profileStatus',result.error.message);return;}profile=row;say('profileStatus','Profile saved. Visibility: '+row.visibility+'.'); 
+});
+$('saveOffering').addEventListener('click',async()=>{
+ if(!user){say('offeringStatus','Sign in to publish a service.');return;}
+ const title=$('serviceTitle').value.trim(),description=$('serviceDescription').value.trim(),price=$('startingPrice').value.trim(),days=$('deliveryDays').value.trim(),currency=$('serviceCurrency').value.trim().toUpperCase();
+ if(title.length<5||description.length<30||(price!==''&&Number(price)<0)||(days!==''&&(!(Number(days)>0)||Number(days)>365))||!/^[A-Z]{3}$/.test(currency)){say('offeringStatus','Check title, description, price, delivery days and currency.');return;}
+ const {error}=await db.from('marketplace_service_offerings').insert({provider_user_id:user.id,title,category:$('serviceCategory').value,description,delivery_days:days===''?null:Number(days),starting_price:price===''?null:Number(price),currency_code:currency,status:$('serviceStatus').value});
+ if(error){say('offeringStatus',error.message);return;}say('offeringStatus','Service saved as '+$('serviceStatus').value+'.');$('serviceTitle').value='';$('serviceDescription').value='';$('startingPrice').value='';$('deliveryDays').value='';await loadPublic();await loadMine();
+});
+$('saveBrief').addEventListener('click',async()=>{
+ if(!user){say('briefStatusMsg','Sign in to post a project brief.');return;}
+ const title=$('briefTitle').value.trim(),description=$('briefDescription').value.trim(),min=$('budgetMin').value.trim(),max=$('budgetMax').value.trim(),currency=$('briefCurrency').value.trim().toUpperCase();
+ if(title.length<5||description.length<30||(min!==''&&Number(min)<0)||(max!==''&&Number(max)<0)||(min!==''&&max!==''&&Number(max)<Number(min))||!/^[A-Z]{3}$/.test(currency)){say('briefStatusMsg','Check title, description, budget range and currency.');return;}
+ const {error}=await db.from('marketplace_project_briefs').insert({buyer_user_id:user.id,title,description,category:$('briefCategory').value,budget_min:min===''?null:Number(min),budget_max:max===''?null:Number(max),currency_code:currency,deadline:$('deadline').value||null,engagement_type:$('engagement').value,status:$('briefStatus').value});
+ if(error){say('briefStatusMsg',error.message);return;}say('briefStatusMsg','Brief saved as '+$('briefStatus').value+'.');$('briefTitle').value='';$('briefDescription').value='';$('budgetMin').value='';$('budgetMax').value='';await loadPublic();await loadMine();
+});
+$('categoryFilter').addEventListener('change',renderPublic);$('refresh').addEventListener('click',async()=>{try{await loadPublic();if(user)await loadMine();say('status','Marketplace refreshed.');}catch(e){say('status',e.message);}});
+init().catch(e=>say('status','Marketplace connection error: '+e.message));
+</script></body></html>
