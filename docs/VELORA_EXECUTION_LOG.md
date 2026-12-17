@@ -4,7 +4,7 @@
 **Repository:** https://github.com/odorhenry002/velora-intelligence-site  
 **Live site:** https://odorhenry002.github.io/velora-intelligence-site/  
 **Supabase project:** `gecptrxvdjwdtlktmmry` (eu-west-1)  
-**Last verified snapshot:** 17 December 2026, 20:58 WAT (UTC+1)  
+**Last verified snapshot:** 17 December 2026, 21:10 WAT (UTC+1)  
 **Purpose:** One durable, evidence-based record of product decisions, implementation, deployments, operations, blockers, approvals and commercial outcomes.
 
 > This log separates deployed code, running infrastructure, observed data, aspirations and uncompleted work. A commit is not proof of a working feature; a discovered record is not a verified opportunity; a pending payment is not revenue.
@@ -398,3 +398,44 @@ This section supersedes the 19:15 WAT metric snapshot for current operating stat
 - Commercial snapshot remains: 0 deals, 0 prospects, 0 revenue-ledger entries; 7 pending store orders worth NGN 175,000 and 0 paid orders.
 - The Grants.gov detail-enrichment repair has now passed two successive 50-record runs (100 total, zero errors); 1,082 remain.
 - Next: observe scheduled verifier execution, expand the source allowlist safely, diagnose the 42 failed/2 partial source runs, and populate the real commercial pipeline.
+
+
+## 22. Official World Bank API provenance, global leads and integration blockers — 17 December 2026, 21:10 WAT
+
+### World Bank source verification
+
+- Created restricted RPC `public.mark_worldbank_source_verified(text[],timestamptz)` with a fixed search path. Privilege test confirmed: `anon=false`, `authenticated=false`, `service_role=true`.
+- Updated and deployed `velora-scheduled-worldbank-discovery` v8 to call this RPC after importing the latest official dataset window. The function imports the latest 12,000 records, excludes contract awards and marks explicit past-deadline notices expired.
+- Controlled importer run succeeded: 3,128 non-award notice IDs/titles confirmed against the official World Bank dataset API. The database now shows 3,128 World Bank source-verified records (2,575 expired and 553 marked new with future deadlines).
+- Together with 10 USTDA records that passed approved publisher-page/title checks, the inventory has **3,138 source-verified of 8,479** records. **5,341 remain unverified**.
+- The source-verification definition is provenance only. It does not prove an opportunity remains open, its deadline has not been amended, the applicant is eligible, or a bidder will win.
+
+### Global opportunity examples surfaced
+
+The official World Bank dataset currently includes records such as Nigeria's IDEAS-TVET starter-kit procurement (Packages 1 and 2, deadline date 18 December 2026), Côte d'Ivoire's AI-supported student learning-assessment consultancy (18 December), Zambia's Serenje–Mpika road rehabilitation (18 December), and Tanzania's aerial patrol aircraft hire (18 December). These are leads only; verify exact closing times, amendments, eligibility and documents in each original notice.
+
+### Other-platform connection tests
+
+- AfDB's official RSS directory advertises project and corporate procurement feeds. Both candidate feed endpoints returned HTTP 403 from the Supabase Edge runtime. Their registry entries are disabled/degraded; no cron schedule was created. Do not report AfDB as connected.
+- SAM.gov's official public opportunities API requires an API key. The source remains blocked until a valid key is configured in Supabase secrets.
+- Existing healthy feeds remain enabled; the source registry now has 63 entries: 16 enabled/healthy, 9 auth-required, 36 not tested and 2 degraded.
+- The source-run ledger now has 395 runs: 349 succeeded, 2 partial and 44 failed. The two additional failures are the AfDB 403 tests.
+
+### Current live system counts
+
+- 8,479 sector opportunities across 17 sectors; 3,138 source-verified, 5,341 not yet verified.
+- Deadline fields: 974 future, 3,425 past and 4,080 missing.
+- 152 automation tasks: 110 completed, 41 queued and 1 running. All 152 have `requires_human_approval=false`; this covers internal automation only, not external legal or financial commitments.
+- 45 Edge Functions listed ACTIVE; 12 active cron jobs.
+- Grants.gov detail enrichment: 150 records enriched since the repair, 982 remain.
+- 12,216 activity events.
+- Commercial pipeline remains empty: 0 deals, 0 prospects and 0 revenue-ledger entries. Store has 7 pending orders worth NGN 175,000 and 0 paid orders.
+- Supplier directory and promoted supplier leads remain empty.
+- Supabase issue checks still report two warnings: leaked-password protection disabled and an existing SECURITY DEFINER organization-creation function executable by authenticated users. The new World Bank verification RPC is restricted to service_role.
+
+### Next
+
+1. Continue automatic source verification of active opportunities, with source-specific official API methods where direct notice pages are dynamic.
+2. Diagnose 44 failed and 2 partial source runs; investigate the two AfDB 403 feed blocks and test the 36 untested sources.
+3. Connect SAM.gov after a valid API key is configured; do not store credentials in source code or chat.
+4. Populate a qualified supplier/prospect pipeline and prove a real payment-to-fulfilment transaction before paid scale-up.
