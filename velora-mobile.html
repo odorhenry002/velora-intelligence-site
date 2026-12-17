@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111f"><meta name="description" content="Private mobile command app for Velora Intelligence operations, approvals, opportunities and revenue.">
+<link rel="manifest" href="./velora-mobile.webmanifest"><link rel="icon" href="./velora-app-icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Velora Mobile Command</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--panel2:#172b40;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52;--warn:#ffd27a;--bad:#ff9d9d}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink);font:15px/1.5 system-ui,Arial,sans-serif;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+a{color:var(--accent)}button,input{font:inherit}button{border:0;border-radius:10px;padding:11px 14px;background:var(--accent);color:#062018;font-weight:800;cursor:pointer}button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}button.danger{background:#5a2a35;color:#ffe8ec}button:disabled{opacity:.5;cursor:wait}
+header{position:sticky;top:0;z-index:5;background:#07111fee;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px 15px;display:flex;justify-content:space-between;align-items:center;gap:10px}.brand{font-weight:900;letter-spacing:.07em;color:var(--accent)}main{width:min(900px,100%);margin:auto;padding:15px}.muted,.hint{color:var(--muted)}.small{font-size:.86rem}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px;margin:13px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{background:var(--panel2);border:1px solid var(--line);padding:13px;border-radius:12px;min-width:0}.metric strong{display:block;font-size:1.65rem;color:var(--accent);overflow-wrap:anywhere}.metric span{font-size:.82rem;color:var(--muted)}h1{font-size:1.8rem;line-height:1.15;margin:.4em 0}h2{font-size:1.12rem;margin:0 0 10px}.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.hidden{display:none!important}label{display:block;margin:12px 0 5px;font-weight:650}input{width:100%;padding:12px;border-radius:9px;border:1px solid var(--line);background:#07111f;color:var(--ink)}.status{padding:11px;border:1px solid var(--line);background:#07111f;border-radius:9px;margin-top:10px;white-space:pre-wrap}.item{border-top:1px solid var(--line);padding:12px 0}.item:first-child{border-top:0}.item strong{display:block}.pill{display:inline-block;padding:2px 8px;border:1px solid var(--line);border-radius:20px;color:var(--warn);font-size:.78rem}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.tabs{display:flex;gap:7px;overflow:auto;padding:3px 0 10px}.tabs button{white-space:nowrap;padding:9px 11px}.tabs button.active{background:#d5fff2}.tab{display:none}.tab.active{display:block}.notice{border-left:3px solid var(--warn);padding:10px;background:#29271f;border-radius:8px}.foot{padding:16px 0;text-align:center;color:var(--muted)}@media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">VELORA / MOBILE</div><div class="small muted" id="connection">Secure workspace · Connecting</div></div><button id="install" class="secondary hidden" type="button">Install app</button></header>
+<main>
+<section id="login" class="panel">
+<p class="brand">OWNER ACCESS</p><h1>Your Velora command app</h1><p class="muted">Sign in with the same Velora workspace account you use on the website. This app uses your existing secure account and organisation permissions.</p>
+<form id="loginForm"><label for="email">Email address</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required minlength="8"><div class="actions"><button id="signIn" type="submit">Sign in</button><a class="secondary" href="./auth.html">Account help</a></div></form><div class="status" id="loginStatus" role="status">Connecting securely…</div>
+</section>
+<section id="workspace" class="hidden">
+<div class="row"><div><p class="brand small">GLOBAL OPERATIONS</p><h1>Command overview</h1><p class="muted small" id="workspaceName">Loading workspace…</p></div><div class="actions"><button id="refresh" class="secondary">Refresh</button><button id="signOut" class="secondary">Sign out</button></div></div>
+<div class="grid">
+<div class="metric"><strong id="opportunities">—</strong><span>Opportunity records</span></div>
+<div class="metric"><strong id="applications">—</strong><span>Applications submitted*</span></div>
+<div class="metric"><strong id="pending">—</strong><span>Tasks awaiting approval</span></div>
+<div class="metric"><strong id="deals">—</strong><span>Commercial deals</span></div>
+<div class="metric"><strong id="prospects">—</strong><span>Sales prospects</span></div>
+<div class="metric"><strong id="revenue">—</strong><span>Verified revenue entries</span></div>
+<div class="metric"><strong id="automation">—</strong><span>Automation tasks</span></div>
+<div class="metric"><strong id="activity">—</strong><span>Recent activity records</span></div>
+</div>
+<p class="small muted">*Submitted count is based only on application records with a real submission timestamp or submission evidence. It is not the number of drafts.</p>
+<nav class="tabs" aria-label="Mobile app sections"><button class="active" data-tab="approvals">Approvals</button><button data-tab="work">Jobs & work</button><button data-tab="dealsTab">Deals & income</button><button data-tab="activityTab">Activity</button></nav>
+<section id="approvals" class="panel tab active"><div class="row"><h2>Approval inbox</h2><span class="pill" id="approvalCount">0 pending</span></div><p class="small muted">Approving a task releases it for internal processing only. It does not submit an application, sign a contract, send a message or transfer money.</p><div id="approvalList" class="muted">Loading approvals…</div></section>
+<section id="work" class="panel tab"><h2>Jobs & opportunities</h2><div id="jobList" class="muted">Loading work records…</div><div class="actions"><a href="./global-opportunity-sweep.html">Open opportunity sweep →</a><a href="./global-income-command-centre.html">Income command centre →</a></div></section>
+<section id="dealsTab" class="panel tab"><h2>Commercial pipeline</h2><div id="dealList" class="muted">Loading deals…</div><h2 style="margin-top:18px">Recent revenue ledger</h2><div id="revenueList" class="muted">Loading revenue…</div><div class="actions"><a href="./commercial-sales-pipeline.html">Sales pipeline →</a><a href="./store-revenue-delivery-control.html">Revenue & delivery →</a></div></section>
+<section id="activityTab" class="panel tab"><h2>Operations activity</h2><div id="activityList" class="muted">Loading activity…</div><div class="actions"><a href="./platform-execution-log.html">Execution log →</a><a href="./global-command-dashboard.html">Full command dashboard →</a></div></section>
+<div class="notice small">Security and control: the app uses your signed-in Supabase session and existing row-level security. Keep your password private. Do not share screenshots containing confidential customer or deal information.</div>
+</section>
+<div class="foot small">Velora Intelligence · Private owner workspace · <a href="./index.html">Website</a></div>
+</main>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.120.1';
+const URL='https://gecptrxvdjwdtlktmmry.supabase.co';
+const KEY='sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM';
+const db=createClient(URL,KEY);
+const $=id=>document.getElementById(id);
+let session=null,orgId=null,refreshTimer=null,installPrompt=null;
+function msg(node,value){$(node).textContent=value;}
+function esc(v){return String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmt(v){return Number(v||0).toLocaleString();}
+function item(title,detail,tag,link){return '<article class="item"><strong>'+esc(title)+'</strong><div class="small muted">'+esc(detail)+'</div>'+(tag?'<span class="pill">'+esc(tag)+'</span>':'')+(link&&/^https:\/\//.test(link)?'<div class="small"><a href="'+esc(link)+'" target="_blank" rel="noopener">Open source ↗</a></div>':'')+'</article>';}
+function showSession(s){session=s;$('login').classList.toggle('hidden',!!s);$('workspace').classList.toggle('hidden',!s);$('connection').textContent=s?'Signed in · Secure session':'Sign in required';}
+async function chooseOrg(){const {data,error}=await db.from('organization_members').select('organization_id,organizations(name)').eq('user_id',session.user.id).order('created_at',{ascending:true});if(error)throw error;if(!data?.length)throw new Error('No organisation membership found. Open Workspace Sign In and complete workspace setup first.');const preferred=data.find(x=>String(x.organizations?.name||'').trim().toUpperCase()==='VELORA INTELLIGENCE')||data[0];orgId=preferred.organization_id;$('workspaceName').textContent=(preferred.organizations?.name||'Velora workspace')+' · '+session.user.email;}
+async function count(table,filter){let q=db.from(table).select('id',{count:'exact',head:true}).eq('organization_id',orgId);if(filter)q=filter(q);const {count,error}=await q;if(error)throw error;return count||0;}
+async function refreshAll(){
+ $('refresh').disabled=true;msg('connection','Refreshing secure workspace…');
+ try{
+ const [op,apps,waiting,deals,prospects,revenue,auto,activity]=await Promise.all([
+ count('opportunities'),count('job_applications',q=>q.or('submitted_at.not.is.null,submission_evidence_url.not.is.null')),
+ count('automation_jobs',q=>q.eq('status','waiting_human').eq('requires_human_approval',true)),
+ count('commercial_deals'),count('global_sales_prospects'),count('global_revenue_ledger',q=>q.eq('status','verified')),
+ count('automation_jobs'),count('operations_activity_events')
+ ]);
+ [['opportunities',op],['applications',apps],['pending',waiting],['deals',deals],['prospects',prospects],['revenue',revenue],['automation',auto],['activity',activity]].forEach(([id,v])=>msg(id,fmt(v)));
+ await Promise.all([loadApprovals(),loadWork(),loadDeals(),loadRevenue(),loadActivity()]);
+ msg('connection','Live data refreshed · '+new Date().toLocaleTimeString());
+ }catch(e){msg('connection','Workspace data error · '+(e.message||'Unknown error'));}finally{$('refresh').disabled=false;}
+}
+async function loadApprovals(){
+ const {data,error}=await db.from('automation_jobs').select('id,title,job_type,status,approval_reason,created_at,source_opportunity_id').eq('organization_id',orgId).eq('status','waiting_human').eq('requires_human_approval',true).order('created_at',{ascending:false}).limit(30);
+ if(error){msg('approvalList','Could not load approval inbox: '+error.message);return;}
+ msg('approvalCount',(data||[]).length+' pending');
+ $('approvalList').innerHTML=data?.length?data.map(j=>'<article class="item"><strong>'+esc(j.title)+'</strong><div class="small muted">'+esc(j.job_type)+' · '+esc(new Date(j.created_at).toLocaleString())+'</div><p class="small">'+esc(j.approval_reason||'Human approval requested')+'</p><div class="actions"><button data-approve="'+esc(j.id)+'" data-choice="yes">Approve internal task</button><button class="danger" data-approve="'+esc(j.id)+'" data-choice="no">Reject</button></div></article>').join(''):'No tasks are currently waiting for your approval.';
+}
+async function decide(id,approve){
+ const label=approve?'Approve this task for internal processing?':'Reject and cancel this task?';if(!confirm(label))return;
+ document.querySelectorAll('[data-approve="'+CSS.escape(id)+'"]').forEach(b=>b.disabled=true);
+ try{const response=await fetch(URL+'/functions/v1/velora-automation-approval',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':KEY},body:JSON.stringify({job_id:id,approve,reason:approve?'Approved by workspace owner from Velora mobile app':'Rejected by workspace owner from Velora mobile app'})});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Approval request failed');await loadApprovals();msg('connection',approve?'Task approval recorded.':'Task rejected.');}
+ catch(e){msg('connection','Approval failed · '+(e.message||'Unknown error'));await loadApprovals();}
+}
+$('approvalList').addEventListener('click',e=>{const b=e.target.closest('[data-approve]');if(b)decide(b.dataset.approve,b.dataset.choice==='yes');});
+async function loadWork(){
+ const [jobs,apps]=await Promise.all([
+ db.from('opportunities').select('id,title,category,organisation,country,status,deadline,source_url,source_verification_status,eligibility_status').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(12),
+ db.from('job_applications').select('id,role_title,organisation,country,status,source_url,submitted_at,submission_evidence_url,deadline').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(12)
+ ]);
+ if(jobs.error||apps.error){msg('jobList','Work records unavailable: '+[jobs.error,apps.error].filter(Boolean).map(x=>x.message).join(' · '));return;}
+ const a=(jobs.data||[]).map(x=>item(x.title,(x.organisation||'Organisation unknown')+' · '+(x.country||'Country unknown')+' · '+(x.category||'Opportunity')+' · '+(x.status||'Status unknown'),(x.source_verification_status||'Source unverified')+' / '+(x.eligibility_status||'Eligibility unknown'),x.source_url));
+ const b=(apps.data||[]).map(x=>item(x.role_title,(x.organisation||'Organisation unknown')+' · '+(x.country||'')+' · '+(x.status||'Draft')+' · '+(x.submitted_at?'Submitted '+new Date(x.submitted_at).toLocaleDateString():'Not submitted'),x.submission_evidence_url?'Submission evidence recorded':'Draft / no submission evidence',x.source_url));
+ $('jobList').innerHTML=(a.concat(b).join(''))||'No job or opportunity records found.';
+}
+async function loadDeals(){const [d,p]=await Promise.all([db.from('commercial_deals').select('id,title,counterparty_name,country,estimated_value,currency_code,stage,verification_status,source_url').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(10),db.from('global_sales_prospects').select('id,company_name,country,estimated_deal_value,currency_code,lead_status,verification_status,source_url').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(10)]);if(d.error||p.error){msg('dealList','Pipeline unavailable: '+[d.error,p.error].filter(Boolean).map(x=>x.message).join(' · '));return;}const x=(d.data||[]).map(v=>item(v.title,(v.counterparty_name||'Counterparty unknown')+' · '+(v.country||'')+' · '+(v.currency_code||'')+' '+fmt(v.estimated_value),v.stage+' / '+v.verification_status,v.source_url));const y=(p.data||[]).map(v=>item(v.company_name,(v.country||'')+' · '+(v.currency_code||'')+' '+fmt(v.estimated_deal_value),v.lead_status+' / '+v.verification_status,v.source_url));$('dealList').innerHTML=x.concat(y).join('')||'No deals or sales prospects recorded yet.';}
+async function loadRevenue(){const {data,error}=await db.from('global_revenue_ledger').select('id,title,counterparty_name,amount,currency_code,status,entry_type,event_date,evidence_url').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(12);if(error){msg('revenueList','Revenue ledger unavailable: '+error.message);return;}$('revenueList').innerHTML=data?.length?data.map(v=>item(v.title,(v.counterparty_name||'')+' · '+(v.currency_code||'')+' '+fmt(v.amount)+' · '+(v.event_date||''),v.status+' / '+v.entry_type,v.evidence_url)).join(''):'No revenue ledger entries. Pending orders, proposed deal values and unsigned contracts are not collected revenue.';}
+async function loadActivity(){const {data,error}=await db.from('operations_activity_events').select('id,entity_label,action,previous_status,current_status,occurred_at').eq('organization_id',orgId).order('occurred_at',{ascending:false}).limit(15);if(error){msg('activityList','Activity unavailable: '+error.message);return;}$('activityList').innerHTML=data?.length?data.map(v=>item(v.entity_label,v.action+' · '+(v.previous_status||'')+' → '+(v.current_status||'')+' · '+new Date(v.occurred_at).toLocaleString(),'Activity')).join(''):'No activity events found.';}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('signIn').disabled=true;msg('loginStatus','Signing in…');try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;session=data.session;showSession(session);await chooseOrg();await refreshAll();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshAll();},60000);}catch(e){msg('loginStatus',e.message||'Sign in failed');}finally{$('signIn').disabled=false;}});
+$('refresh').addEventListener('click',refreshAll);
+$('signOut').addEventListener('click',async()=>{if(refreshTimer)clearInterval(refreshTimer);await db.auth.signOut();session=null;orgId=null;showSession(null);msg('loginStatus','Signed out securely.');});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));});
+db.auth.getSession().then(async({data,error})=>{if(error){msg('loginStatus',error.message);return;}if(data.session){session=data.session;showSession(session);try{await chooseOrg();await refreshAll();refreshTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshAll();},60000);}catch(e){msg('connection',e.message||'Workspace setup required');}}else msg('loginStatus','Sign in with your existing Velora workspace account.');});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('install').classList.remove('hidden');});
+$('install').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('install').classList.add('hidden');});
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./velora-mobile-sw.js').catch(()=>{}));
+</script>
+</body></html>
