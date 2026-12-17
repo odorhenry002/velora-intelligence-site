@@ -10,7 +10,7 @@ This register separates what is built, what has run, what has been checked again
 
 | Capability | Built | Working evidence | Verified result | Still needed |
 |---|---|---|---|---|
-| Public website and 17-sector workspaces | Yes | GitHub Pages generated deployment succeeded in run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057). | Independent Supabase HTTP checks returned **200 for all 42 checked pages**, including homepage, mobile app, global dashboard, store, procurement, sales, logistics and all 17 sector workspaces. No static HTML/assets changed after the successful Pages build. | The GitHub source-validation workflow still fails before any steps start because no runner is assigned. The published website is reachable; the CI runner issue remains separate. |
+| Public website and 17-sector workspaces | Yes | GitHub Pages generated deployment succeeded in run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057), publishing commit `e598b4c3`. | Independent Supabase HTTP checks returned **200 for all 44 checked URLs**. However, cache-busted checks for the recently changed prospect-CRM and commercial-pipeline pages still served the old navigation, proving the deployed content is behind `main`. | Trigger a fresh GitHub Pages build for the current `main` commit. The dynamic Pages workflow has not run since `e598b4c3`; source-validation jobs still fail before steps start. |
 | Global opportunity inventory | Yes | Supabase database and scheduled ingestion are active. | **8,481 records across 17 sectors**, with sector counts reconciling to the total. | Expand source coverage and keep checking freshness, duplicates and deadlines. |
 | Source registry and ingestion | Yes | **63 registered sources**: 16 enabled/healthy, 9 auth-required, 36 not tested, 2 degraded. | **411 source runs**: 364 succeeded, 2 partial, 45 failed. Eleven recurring cron jobs have recent successful executions; weekly cleanup is not due daily. | Diagnose 44 failed and 2 partial runs; test the 36 untested sources and connect credentialed sources when access is available. |
 | Source verification | Yes — sector verifier v4 and World Bank API verification | Sector verifier v4 checks approved domains, active records and page/meta titles; it paginates through the inventory. World Bank importer v8 verifies official dataset notice IDs/titles through a restricted RPC. | **3,138 of 8,481 source-verified**: 3,128 World Bank official dataset records plus 10 USTDA publisher-page/title matches. | **5,343 remain unverified.** Continue 10-record/15-minute batches and add source-specific methods only after review. Provenance does not prove a notice is open or an applicant eligible. |
@@ -48,12 +48,13 @@ This register separates what is built, what has run, what has been checked again
 
 ### GitHub Pages
 
-- The generated branch-based Pages deployment succeeded in run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057), publishing commit `e598b4c3`.
-- Later commits changed only workflows, documentation and Supabase functions; no static HTML/assets changed after that Pages build.
+- The last successful generated Pages deployment is run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057), publishing commit `e598b4c3`.
+- Later commits changed documentation, Supabase functions, the health-check workflow, `commercial-sales-pipeline.html` and `global-sales-prospecting.html`. Those latest static navigation changes are **not yet visible on the published site**.
 - Removed the redundant custom `.github/workflows/static.yml` workflow because it failed before runner assignment while Pages was already using the generated branch-deployment workflow.
 - Changed the site health workflow to manual/scheduled triggers independent of the removed workflow.
-- Checked all 40 URLs in the site-health workflow plus `velora-mobile.html` from Supabase's network: **42/42 returned HTTP 200**.
-- The separate GitHub source-validation workflow still fails before executing steps. Latest checked run [50146240147](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50146240147) has an empty steps list. This is a runner-allocation failure, not a completed code validation.
+- Checked all **44 URLs** now listed in the site-health workflow from Supabase's network: **44/44 returned HTTP 200**. HTTP reachability does not prove the deployed HTML matches the latest branch.
+- The separate GitHub source-validation workflow still fails before executing steps. Latest checked run [50152011013](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50152011013) has an empty steps list. This is a runner-allocation failure, not a completed code validation.
+- The GitHub Pages dynamic deployment workflow has no run for the newer `main` commits. Cache-busted HTTP responses for the prospect CRM and commercial pipeline confirmed the old HTML is still served. The new navigation links are committed but not published.
 
 ### Grants.gov
 
@@ -163,3 +164,17 @@ Every future status update must state **Built**, **Working**, **Verified** and *
 2. Identify evidence-backed, capable suppliers only if the bid is viable; do not create supplier identities or quotes from assumptions.
 3. Expand buyer/supplier lead conversion to other live, source-verified opportunities, and only create deals after a real counterparty engagement or documented commercial agreement.
 4. Continue processing current/fresh opportunity tasks; keep expired opportunities out of the active queue.
+
+
+## 8. Deployment freshness correction — 17 December 2026, 21:42 WAT
+
+A second deployment check found an important distinction:
+
+- All **44** URLs in the current site-health list returned HTTP 200, including the prospect CRM, business development network and commercial sales pipeline.
+- But cache-busted response-body checks for `global-sales-prospecting.html` and `commercial-sales-pipeline.html` did **not** contain the new cross-links committed to `main`. The server is still serving the older HTML.
+- The last successful Pages dynamic deployment remains run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057), which published commit `e598b4c3`.
+- There is no `pages build and deployment` dynamic workflow run for the later `main` commits. The latest source-validation run [50152011013](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50152011013) failed with an empty job-steps list before any validation ran.
+
+**Status:** Pages is reachable, but the latest main-branch static changes are not yet deployed. Do not claim the deployed site is current until the new build completes and the served HTML is checked for the new links.
+
+**Required owner action if no Pages build starts automatically:** Open repository **Settings → Pages → Build and deployment**. Confirm the configured source/branch points to the intended current deployment (`main` and `/(root)` if using branch deployment), then save to trigger a fresh build. If the source is **GitHub Actions**, use the Pages deployment workflow's **Run workflow** action if available. After the build succeeds, recheck the cache-busted HTML.
