@@ -3,7 +3,7 @@
 <style>
 :root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52}*{box-sizing:border-box}body{margin:0;padding:24px 14px;font:16px/1.6 system-ui,Arial,sans-serif;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink)}main{width:min(1000px,100%);margin:auto}a{color:var(--accent)}.brand,.tag{color:var(--accent);font-weight:800;letter-spacing:.08em}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}.muted{color:var(--muted)}button{background:var(--accent);color:#062018;border:0;border-radius:8px;padding:12px 16px;font:inherit;font-weight:800;cursor:pointer}button:disabled{opacity:.5}.status{padding:12px;border:1px solid var(--line);border-radius:8px;margin:16px 0;white-space:pre-wrap}.price{font-size:1.5rem;font-weight:800}
 </style></head><body><main>
-<p class="brand">VELORA INTELLIGENCE</p><h1>Velora Store</h1><p class="muted">Business research, supplier intelligence and procurement support. Prices are in Nigerian naira. Service scope and delivery dates are confirmed before work begins.</p><p class="status">Live checkout is enabled. Payments are processed securely by Paystack in Nigerian naira (NGN). An order is marked paid only after Velora verifies the transaction with Paystack.</p>
+<p class="brand">VELORA INTELLIGENCE</p><h1>Velora Store</h1><p class="muted">Business research, supplier intelligence and procurement support. Prices are in Nigerian naira. Please confirm the exact service scope and delivery date with Velora before paying. Digital toolkits are not currently offered for paid download.</p><p class="status">Live checkout is enabled. Payments are processed securely by Paystack in Nigerian naira (NGN). An order is marked paid only after Velora verifies the transaction with Paystack.</p>
 <div id="status" class="status" role="status" aria-live="polite">Connecting to the published catalogue…</div><button id="retry" type="button" hidden>Retry catalogue loading</button><p><a href="auth.html">Sign in / create account</a> · <a href="index.html">Homepage</a></p>
 <div id="products" class="grid"></div>
 <script type="module">
@@ -44,6 +44,13 @@ async function load(){
    const btn=document.createElement('button');btn.textContent='Pay securely with Paystack';btn.dataset.productSlug=p.slug;
    btn.addEventListener('click',()=>startCheckout(p,btn,supabase));
    card.append(name,desc);
+   if(p.product_type==='service'){
+    const scope=document.createElement('a');
+    scope.href='mailto:odorhenry64@gmail.com?subject='+encodeURIComponent('Service scope enquiry: '+(p.name||'Velora service'));
+    scope.textContent='Confirm scope before payment';
+    scope.style.display='inline-block';scope.style.margin='4px 0 12px';
+    card.append(scope);
+   }
    if(p.product_type==='digital'){
     const files=document.createElement('a');
     files.href='https://github.com/odorhenry002/velora-intelligence-site/tree/main/digital-products';
