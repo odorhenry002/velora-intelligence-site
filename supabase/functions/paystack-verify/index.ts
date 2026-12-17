@@ -107,7 +107,46 @@ const corsHeaders = {
                                                                                                                                                                                                                                                                                                                                                                                       Number(tx.amount) !== Number(order.amount_kobo) ||
                                                                                                                                                                                                                                                                                                                                                                                             tx.currency !== order.currency_code
                                                                                                                                                                                                                                                                                                                                                                                                 ) {
-                                                                                                                                                                                                                                                                                                                                                                                                      return json({
+                                                                                                                                                                                                                                                                                                                                                                                                      const paidAt = tx.paid_at || new Date().toISOString();
+const fractionDigits = new Intl.NumberFormat("en", {
+  style: "currency",
+  currency: order.currency_code,
+}).resolvedOptions().maximumFractionDigits;
+const majorAmount = Number(tx.amount) / (10 ** fractionDigits);
+if (!Number.isFinite(majorAmount) || majorAmount <= 0) {
+  return json({ error: "Verified payment amount could not be reconciled." }, 409);
+}
+const { error: ledgerError } = await admin.from("global_revenue_ledger").upsert({
+  organization_id: "fe577b61-ce5a-4a47-9663-32cf9a19b2d7",
+  created_by: order.user_id,
+  store_order_id: order.id,
+  entry_type: "receipt",
+  title: "Velora Store order payment",
+  amount: majorAmount,
+  currency_code: order.currency_code,
+  status: "verified",
+  event_date: paidAt.slice(0, 10),
+  payment_reference: reference,
+  evidence_notes: JSON.stringify({
+    provider: "Paystack",
+    verification: "server_to_server_success",
+    transaction_id: tx.id ?? null,
+    channel: tx.channel ?? null,
+    paid_at: paidAt,
+  }),
+  verified_at: paidAt,
+  verified_by: null,
+  updated_at: new Date().toISOString(),
+}, {
+  onConflict: "organization_id,store_order_id",
+  ignoreDuplicates: true,
+});
+if (ledgerError) {
+  console.error("Verified payment ledger write failed:", ledgerError.message);
+  return json({ error: "Payment is verified, but revenue reconciliation is pending. Contact support with your reference." }, 500);
+}
+
+return json({
                                                                                                                                                                                                                                                                                                                                                                                                               status: order.status,
                                                                                                                                                                                                                                                                                                                                                                                                                       paid: false,
                                                                                                                                                                                                                                                                                                                                                                                                                               message: "Paystack has not confirmed a matching successful payment. Your order remains unpaid."
