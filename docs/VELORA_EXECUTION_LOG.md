@@ -4,7 +4,7 @@
 **Repository:** https://github.com/odorhenry002/velora-intelligence-site  
 **Live site:** https://odorhenry002.github.io/velora-intelligence-site/  
 **Supabase project:** `gecptrxvdjwdtlktmmry` (eu-west-1)  
-**Last verified snapshot:** 17 December 2026, 20:55 WAT (UTC+1)  
+**Last verified snapshot:** 17 December 2026, 20:58 WAT (UTC+1)  
 **Purpose:** One durable, evidence-based record of product decisions, implementation, deployments, operations, blockers, approvals and commercial outcomes.
 
 > This log separates deployed code, running infrastructure, observed data, aspirations and uncompleted work. A commit is not proof of a working feature; a discovered record is not a verified opportunity; a pending payment is not revenue.
@@ -383,3 +383,18 @@ This section supersedes the 19:15 WAT metric snapshot for current operating stat
 3. Diagnose 42 failed and 2 partial source runs; expand public feeds and connect credentialed sources with authorized credentials.
 4. Populate the sales pipeline from evidence-backed leads and complete a genuine customer payment-to-fulfilment test.
 5. Connect permitted commerce, procurement and logistics partners and measure actual usage before scaling infrastructure.
+
+
+## 21. Sector-wide source verification deployed — 17 December 2026, 20:58 WAT
+
+- Added `supabase/functions/velora-sector-opportunity-source-verifier/index.ts` to GitHub in commit `7825285762b015a5c25086831faf3c54e55a15af`.
+- Deployed Edge Function `velora-sector-opportunity-source-verifier` version 1, ACTIVE.
+- The verifier targets the main `sector_opportunities` table (not the separate legacy `opportunities` table). It checks only HTTPS URLs whose host matches a reviewed source-domain allowlist, does not follow redirects, reads at most 64 KiB and requires the stored title to match the page content before setting `source_verified=true`.
+- The controlled scheduler-authenticated test (request 735) returned HTTP 200: **10 records checked, 10 source-verified, 0 update errors**. All ten were USTDA records with reachable publisher pages and matching titles.
+- Database now shows **8,476 total sector opportunities, 10 source-verified, 8,466 remaining unverified**.
+- Scheduled the verifier in PostgreSQL cron as job 14, `velora-sector-opportunity-source-verifier-15m`, every 15 minutes, batch size 10. The manual test is verified; the first scheduled tick is pending observation.
+- The verifier's meaning of source verification is intentionally narrow: approved publisher URL reachable and bounded page content matches the stored title. It does not prove the opportunity is open, the deadline is valid, eligibility is satisfied, or the counterparty is legitimate. Aggregators such as FreeTender and Public Procurement NG are not auto-verified until original issuer URLs are available.
+- Current live database snapshot: 8,476 opportunities; 62 sources (16 enabled/healthy, 9 auth-required, 37 not tested); 385 source runs (341 succeeded, 2 partial, 42 failed); 147 automation tasks (107 completed, 40 queued); 44 Edge Functions ACTIVE; 12 active cron jobs; 8,943 activity events.
+- Commercial snapshot remains: 0 deals, 0 prospects, 0 revenue-ledger entries; 7 pending store orders worth NGN 175,000 and 0 paid orders.
+- The Grants.gov detail-enrichment repair has now passed two successive 50-record runs (100 total, zero errors); 1,082 remain.
+- Next: observe scheduled verifier execution, expand the source allowlist safely, diagnose the 42 failed/2 partial source runs, and populate the real commercial pipeline.
