@@ -98,6 +98,17 @@ Connect by workflow and account authorization, not by adding logos.
 | OpenStreetMap / Nominatim | Geocoding and map context | Attribution, policy and rate limits: https://operations.osmfoundation.org/policies/nominatim/ |
 | GLEIF LEI data | Legal entity reference and identity checks | Open LEI data: https://www.gleif.org/en/lei-data |
 | UN Comtrade | International trade statistics and market research | Official API and limits: https://comtradeapi.un.org/ |
+| NIST National Vulnerability Database | Technology/cybersecurity vulnerability intelligence | Public API with rate-limit/key conditions: https://nvd.nist.gov/developers/vulnerabilities |
+| FAOSTAT | Agriculture, food production and commodity statistics | Official API; current production authentication/token requirements: https://www.fao.org/faostat/en/docs/redoc-static.html |
+| WHO Global Health Observatory | Healthcare market and public-health statistics | Public OData API; not patient or provider records: https://www.who.int/data/gho/info/gho-odata-api |
+| World Bank Projects & Operations | Transport, infrastructure and development projects | Official Projects API and public project datasets: https://datahelpdesk.worldbank.org/knowledgebase/articles/889386-developer-information-overview |
+| UNCTADstat | Maritime, merchant fleet, shipping and port-performance indicators | Official public data centre; use supported data/download access: https://unctadstat.unctad.org/datacentre/ |
+| UNIDO Statistics Portal | Manufacturing and industrial production/trade statistics | Official API and datasets: https://stat.unido.org/unido-statistics-portal-api |
+| USGS Mineral Resources Online Spatial Data | Mining and mineral-resource geospatial research | Official API directory: https://www.usgs.gov/faqs/does-usgs-have-apis |
+| ITU DataHub | Telecoms and ICT connectivity indicators | Official data portal; use documented/public download access only: https://datahub.itu.int/ |
+| UNESCO Institute for Statistics | Education, science and culture indicators | Official Data API and bulk data resources: https://databrowser.uis.unesco.org/resources |
+| UN Tourism | Hospitality, tourism and accommodation market indicators | Official dashboard/statistics data; not live booking inventory: https://www.untourism.int/tourism-data/un-tourism-tourism-dashboard |
+
 
 These are targets and official entry points, not a claim that every provider is already connected. Implement free/open sources first. Commercial/partner integrations need the owner's account, credentials, contracts, fees or approval and stay pending until tested.
 
