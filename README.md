@@ -42,17 +42,17 @@ All workspace links above use the repository's current GitHub Pages base path.
 
 ## Honest operating status
 
-Latest direct verification: 17 December 2026, approximately 21:12 WAT. See the [Velora Verification Register](docs/VELORA_VERIFICATION_REGISTER.md) for the full built/working/verified/needs-building matrix.
+Latest direct verification: 17 December 2026, approximately 21:30 WAT. See the [Velora Verification Register](docs/VELORA_VERIFICATION_REGISTER.md) for the full built/working/verified/needs-building matrix. The opportunity-screening queue was corrected to exclude expired notices, and the AI worker is now v24.
 
-- The main sector inventory contains **8,479 records across 17 sectors**.
-- **3,138 records are source-verified**: 3,128 World Bank notice IDs/titles confirmed against the official dataset API and 10 USTDA publisher pages with matching titles. **5,341 records remain unverified.** Provenance does not prove open status or bidder eligibility.
+- The main sector inventory contains **8,481 records across 17 sectors**.
+- **3,138 records are source-verified**: 3,128 World Bank notice IDs/titles confirmed against the official dataset API and 10 USTDA publisher pages with matching titles. **5,343 records remain unverified.** Provenance does not prove open status or bidder eligibility.
 - The source registry contains **63 sources**: **16 enabled/healthy**, **9 auth-required**, **36 not tested**, and **2 degraded**. Both degraded AfDB RSS endpoints returned HTTP 403 and remain disabled. SAM.gov requires an API key.
-- The source-run ledger contains **395 runs**: **349 succeeded, 2 partial, 44 failed**.
+- The source-run ledger contains **411 runs**: **364 succeeded, 2 partial, 45 failed**.
 - There are **12 active scheduled jobs** and **45 active Edge Functions**.
-- The automation queue contains **152 tasks**: **110 completed, 41 queued, 1 running**. All 152 are auto-approved for internal automation only; external bids, contracts, purchases and payments remain approval-gated.
+- The automation queue contains **167 tasks**: **121 completed, 23 queued, 23 cancelled**. The 23 cancelled tasks had already-expired deadlines and were logged. The active queue now excludes expired notices. Internal automation is auto-approved; external bids, contracts, purchases and payments remain approval-gated.
 - Grants.gov detail enrichment has repaired its boot error and enriched **150 records**, with **982 remaining**. Detail enrichment is not eligibility verification.
 - The public website, mobile page, global dashboard and all other URLs in the health-check list returned **HTTP 200 across 42/42 checks** from an independent Supabase server check.
-- The commercial pipeline has **0 deals, 0 prospects and 0 revenue-ledger entries**. Store records show **7 pending orders worth ₦175,000 and 0 paid orders**; pending value is not revenue.
+- The commercial pipeline now has **1 verified public-source buyer prospect and 1 internal follow-up**, with **0 deals and 0 revenue-ledger entries**. The prospect is the Federal Ministry of Education (FME) – IDEAS Project; no external contact has been made. Store records show **7 pending orders worth ₦175,000 and 0 paid orders**; pending value is not revenue.
 - Paystack Live Mode is reported active by the owner, but a genuine customer payment-to-fulfilment cycle has not yet been verified.
 - The $1B ambition and 1M searches/second are stretch goals, not present capabilities. External sources publish on their own schedules and enforce their own access limits.
 
