@@ -151,6 +151,21 @@ The Supabase advisor reports INFO `rls_enabled_no_policy` for the private backen
 
 No records were seeded: there are still no merchant connections, and no product/inventory sync is active. These tables are schema foundations only. Provider-specific API adapters, webhook verification, callback token persistence and operational reconciliation remain launch gates.
 
+
+## Commerce sync queue reliability foundation deployed (2026-12-17)
+
+Migration `commerce_sync_queue_leases_and_payload` has been applied and verified on production.
+
+Additive fields on `private.commerce_sync_jobs`:
+- `job_payload`: sanitized connector parameters; never credentials, tokens or unnecessary personal data.
+- `priority`: bounded 0–1000, with lower numbers processed first.
+- `lease_owner` and `lease_expires_at`: reserved for atomic worker claim/lease handling and abandoned-job recovery.
+- `last_attempt_at`, `cancel_requested_at` and `dead_lettered_at`: operational lifecycle timestamps.
+
+Three indexes support ready-job ordering, expired-lease recovery and tenant/status monitoring. Verification confirmed all seven new columns and all three indexes exist. RLS remains enabled; `anon` and `authenticated` still have no direct SELECT access, while `service_role` retains backend SELECT/UPDATE access.
+
+Important implementation boundary: this is the queue data-model foundation, not a running commerce worker. No commerce sync jobs exist, no provider accounts are connected and no audit events have been recorded. Atomic claim/heartbeat/finish operations, provider adapters, callback credential persistence and sandbox tests are still required before any marketplace sync can run. The existing Velora AI task worker processes the separate internal automation queue and must not be represented as a commerce sync worker.
+
 ## Current status
 
 - Database metadata/job/audit foundation: deployed and SQL-verified.
