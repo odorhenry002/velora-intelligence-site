@@ -4,6 +4,10 @@
 
 Velora is a multi-sector commerce, procurement, sourcing, opportunity intelligence, logistics and service-delivery platform. This repository contains the public GitHub Pages website and its connected Supabase Edge Function source.
 
+## 2027 execution roadmap
+
+The [Velora 2027 Global Commerce Operating System Roadmap](docs/VELORA_2027_ROADMAP.md) defines the commercial strategy, global multilingual discovery architecture, revenue engines, phased execution, search-scale benchmarks, operating metrics and current verified baseline. The $1B ambition and 1M queries/second are stretch goals, not current performance claims or guaranteed outcomes.
+
 ## Live workspaces
 
 - [Public website](https://odorhenry002.github.io/velora-intelligence-site/)
@@ -28,7 +32,11 @@ All workspace links above use the repository's current GitHub Pages base path.
 
 ## Honest operating status
 
-Deployment of source code and Edge Functions is not proof of live operation. Current project checks have found zero confirmed imported opportunities, supplier candidates or queued automation jobs. Scheduled discovery is not active until the named `velora_scheduler` secret is stored in Supabase Vault and the activation SQL is run. AI execution requires `GEMINI_API_KEY`; payment execution requires the correct Paystack test/live credentials and webhook signing secret. The public source feeds and authenticated user flows still require end-to-end testing.
+Deployment of source code and Edge Functions is not proof of end-to-end operation. The 17 December 2026 audit confirmed six active Velora cron jobs (four discovery jobs every 15 minutes, a task worker every five minutes and weekly history cleanup) and the named scheduler secret in Supabase Vault. Recent cron records confirm scheduled dispatches, but do not independently prove that each Edge Function successfully fetched, parsed and saved source data.
+
+At audit time, the database contained 14 mixed opportunity records, but zero rows in the global discovery source registry, global procurement notices, discovery run history, global sales prospects and global funding opportunities. The 14 opportunity records include saved prospects, job records and a connection-test record; they are not 14 verified live tenders or deals. The store contained seven pending orders totalling ₦175,000 and zero paid orders. Pending orders are not revenue.
+
+The next priority is end-to-end connector observability, source registry population, data-quality review, payment reconciliation and secure digital fulfilment. AI execution and payment execution still depend on their configured provider credentials. See the [2027 roadmap](docs/VELORA_2027_ROADMAP.md) for the detailed baseline and backlog.
 
 The platform does not automatically submit tenders, job applications, funding applications, messages, contracts, payments or signatures. Human authorization is required for external commitments and regulated decisions.
 
