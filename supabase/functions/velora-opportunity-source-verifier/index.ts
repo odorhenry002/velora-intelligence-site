@@ -1,0 +1,164 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const ORIGIN = "https://odorhenry002.github.io";
+const cors = {
+  "Access-Control-Allow-Origin": ORIGIN,
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin"
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+function isPublicHttps(raw: string): URL | null {
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:" || u.username || u.password) return null;
+    const h = u.hostname.toLowerCase();
+    if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") ||
+        h === "127.0.0.1" || h === "::1" || /^10\./.test(h) ||
+        /^192\.168\./.test(h) || /^169\.254\./.test(h) ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(h)) return null;
+    return u;
+  } catch { return null; }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "POST required." }, 405);
+  if (req.headers.get("origin") !== ORIGIN) return json({ error: "Origin not allowed." }, 403);
+
+  const auth = req.headers.get("Authorization") ?? "";
+  if (!auth.startsWith("Bearer ")) return json({ error: "A signed-in Velora session is required." }, 401);
+  const projectUrl = Deno.env.get("SUPABASE_URL") ?? "https://gecptrxvdjwdtlktmmry.supabase.co";
+  const publicKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? (() => {
+    try { return JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ?? ""; } catch { return ""; }
+  })();
+  if (!publicKey || !serviceKey) return json({ error: "Server-side Supabase credentials are not configured." }, 503);
+
+  const userDb = createClient(projectUrl, publicKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: auth } }
+  });
+  const { data: userData, error: userError } = await userDb.auth.getUser(auth.slice(7));
+  if (userError || !userData.user) return json({ error: "Session could not be authenticated." }, 401);
+
+  const admin = createClient(projectUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  try {
+    const { data: memberships, error: memberError } = await userDb.from("organization_members")
+      .select("organization_id,organizations(name)").eq("user_id", userData.user.id);
+    if (memberError) throw memberError;
+    if (!memberships?.length) return json({ error: "No organisation membership found." }, 403);
+    const membership = memberships.find((m: any) => String(m.organizations?.name ?? "").trim() === "VELORA INTELLIGENCE") ?? memberships[0];
+    const organizationId = membership.organization_id;
+    const body = await req.json().catch(() => ({}));
+    const limit = Math.max(1, Math.min(10, Number.isFinite(Number(body?.limit)) ? Math.floor(Number(body.limit)) : 5));
+
+    const { data: rows, error: queryError } = await admin.from("opportunities")
+      .select("id,title,source_url,source_verification_status,source_checked_at,evidence_metadata")
+      .eq("organization_id", organizationId)
+      .not("source_url", "is", null)
+      .in("source_verification_status", ["discovered_unverified","source_check_required","source_unavailable"])
+      .order("source_checked_at", { ascending: true, nullsFirst: true })
+      .limit(limit);
+    if (queryError) throw queryError;
+
+    const results = [];
+    for (const row of rows ?? []) {
+      const url = isPublicHttps(String(row.source_url ?? ""));
+      if (!url) {
+        results.push({ id: row.id, title: row.title, outcome: "skipped_unsafe_or_non_https_url" });
+        continue;
+      }
+      let httpStatus: number | null = null;
+      let outcome = "check_inconclusive";
+      let detail = "";
+      try {
+        const response = await fetch(url.toString(), {
+          method: "GET",
+          redirect: "manual",
+          headers: { "User-Agent": "VeloraSourceEvidenceBot/1.0 (+https://odorhenry002.github.io/velora-intelligence-site/)", "Accept": "text/html,application/xhtml+xml,application/pdf,*/*", "Range": "bytes=0-65535" },
+          signal: AbortSignal.timeout(12000)
+        });
+        httpStatus = response.status;
+        const contentType = response.headers.get("content-type") ?? "";
+        let pageText = "";
+        let titleMatch: boolean | null = null;
+        let statusSignals: string[] = [];
+        if (httpStatus >= 200 && httpStatus < 300 && (contentType.includes("text/html") || contentType.includes("application/xhtml+xml"))) {
+          const reader = response.body?.getReader();
+          if (reader) {
+            const chunks: Uint8Array[] = [];
+            let total = 0;
+            while (total < 98304) {
+              const part = await reader.read();
+              if (part.done) break;
+              const chunk = part.value.subarray(0, 98304 - total);
+              chunks.push(chunk); total += chunk.length;
+              if (chunk.length < part.value.length) break;
+            }
+            await reader.cancel().catch(() => {});
+            const bytes = new Uint8Array(total);
+            let offset = 0;
+            for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+            pageText = new TextDecoder("utf-8", { fatal: false }).decode(bytes)
+              .replace(/<script[\s\S]*?<\/script>/gi, " ")
+              .replace(/<style[\s\S]*?<\/style>/gi, " ")
+              .replace(/<[^>]+>/g, " ")
+              .replace(/&nbsp;|&#160;/gi, " ")
+              .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+              .replace(/\s+/g, " ").trim();
+          }
+        } else {
+          await response.body?.cancel().catch(() => {});
+        }
+        if (httpStatus === 404 || httpStatus === 410) {
+          outcome = "source_unavailable";
+          detail = "Original URL returned a not-found or gone response. This does not prove the opportunity itself is closed; check the publisher's current notice page.";
+        } else if (httpStatus >= 200 && httpStatus < 300) {
+          outcome = "page_reachable_not_verified";
+          detail = "Original URL responded successfully. Limited HTML text was inspected where available; signals are clues only, not proof the listing is active or closed.";
+        } else if (httpStatus >= 300 && httpStatus < 400) {
+          outcome = "redirect_not_followed";
+          detail = "Publisher returned a redirect. It was not followed automatically; inspect the destination before treating the source as verified.";
+        } else {
+          detail = "The source returned HTTP " + httpStatus + ". This may reflect access controls, throttling or a temporary error; no closure conclusion was made.";
+        }
+        const normalizedText = pageText.toLowerCase().replace(/[^a-z0-9]+/g, " ");
+        const normalizedTitle = String(row.title ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        titleMatch = normalizedTitle.length >= 8 && normalizedText.includes(normalizedTitle);
+        statusSignals = [
+          "no longer accepting applications", "position has been filled",
+          "this position has been filled", "job is no longer available",
+          "applications are closed", "tender has been cancelled",
+          "procurement has been cancelled", "vacancy is closed"
+        ].filter(signal => normalizedText.includes(signal));
+      } catch (error) {
+        detail = error instanceof Error ? error.message.slice(0, 500) : "Network check failed.";
+      }
+
+      const checkedAt = new Date().toISOString();
+      const prior = row.evidence_metadata && typeof row.evidence_metadata === "object" ? row.evidence_metadata : {};
+      const history = Array.isArray(prior.verification_checks) ? prior.verification_checks : [];
+      const check = { checked_at: checkedAt, method: "official_page_http_and_html_signal_probe", http_status: httpStatus, outcome, detail, content_type: contentType || null, title_match: titleMatch, closure_signals: statusSignals, inspected_text_chars: pageText.length };
+      const nextStatus = outcome === "source_unavailable" ? "source_unavailable" : "source_check_required";
+      const { error: updateError } = await admin.from("opportunities").update({
+        source_verification_status: nextStatus,
+        source_checked_at: checkedAt,
+        source_check_method: "official_page_http_and_html_signal_probe",
+        source_http_status: httpStatus,
+        source_verification_notes: detail + " Title text match: " + titleMatch + ". Possible closure language: " + statusSignals.join("; ") + ".",
+        evidence_metadata: { ...prior, verification_checks: [...history, check].slice(-20) },
+        updated_at: checkedAt
+      }).eq("id", row.id).eq("organization_id", organizationId);
+      results.push({ id: row.id, title: row.title, outcome: updateError ? "database_update_failed" : outcome, http_status: httpStatus, title_match: titleMatch, possible_closure_signals: statusSignals, inspected_text_chars: pageText.length, detail: updateError?.message ?? detail });
+    }
+    return json({
+      ok: true, checked: results.length, organization_id: organizationId, results,
+      limitation: "This worker checks original-URL reachability and extracts limited HTML text signals (up to 96 KiB). Title matches and closure phrases are evidence clues only: it does not declare a listing active or closed, follow redirects, verify employer identity, or infer eligibility/deadline."
+    });
+  } catch (error) {
+    return json({ error: error instanceof Error ? error.message : "Verification run failed." }, 500);
+  }
+});
