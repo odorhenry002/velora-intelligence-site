@@ -184,6 +184,9 @@ Security verification:
 - The security advisor does not report these functions; its existing SECURITY DEFINER warning remains limited to the previously reviewed `public.create_organization(text)` function.
 - Existing private-table RLS and browser-role restrictions remain unchanged.
 
+
+The queue also has `public.velora_commerce_enqueue_sync_job(connection_id, job_type, idempotency_key, payload, priority, max_attempts)`. It accepts only authorized connections and inbound catalogue/inventory jobs, enforces bounded payload/priority/retry settings, rejects common credential field names in payloads, and returns the existing job for an identical idempotent request. Reusing a key with different job parameters is rejected. Execute is restricted to `service_role`; a future authenticated Edge Function must perform owner/admin membership checks before calling it. The function does not grant browser users direct queue access.
+
 This deploys atomic queue lifecycle primitives, not an active marketplace worker. No job rows or authorized merchant connections exist yet. The worker endpoint, provider-specific adapters, credential lifecycle, sandbox contract tests and end-to-end sync verification remain outstanding. The existing internal AI task worker is a separate queue and is not the commerce worker.
 
 ## Current status
