@@ -1,0 +1,12 @@
+{
+  "name": "Velora Intelligence Mobile Command",
+  "short_name": "Velora",
+  "description": "Private owner command app for Velora operations, approvals, opportunities, deals and revenue.",
+  "start_url": "./velora-mobile.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "orientation": "portrait",
+  "icons": [{"src":"./velora-app-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
