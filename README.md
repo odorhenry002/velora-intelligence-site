@@ -28,7 +28,7 @@ All workspace links above use the repository's current GitHub Pages base path.
 - 17-sector opportunity and revenue data model.
 - Supplier evidence capture, review and sourcing-lead promotion.
 - Real-estate and aviation asset/transaction workspaces.
-- Public opportunity importers for TED, World Bank, USTDA, remote-work feeds and Kaduna open-contracting data.
+- Public opportunity importers for TED, World Bank, USTDA, eight remote-work/freelance public feed endpoints (Remote OK, Jobicy, Arbeitnow, Himalayas, We Work Remotely, WordPress Jobs, and Hacker News hiring/freelance via HNRSS) and Kaduna open-contracting data.
 - Authenticated task queue, approval gates, retry/cancel controls and AI task worker.
 - Portfolio draft, client delivery, acceptance and feedback records.
 - Paystack checkout and transaction verification functions.
@@ -38,7 +38,7 @@ All workspace links above use the repository's current GitHub Pages base path.
 
 Deployment of source code and Edge Functions is not proof of end-to-end operation. The 17 December 2026 audit confirmed six active Velora cron jobs (four discovery jobs every 15 minutes, a task worker every five minutes and weekly history cleanup), with the scheduler secret present in Supabase Vault.
 
-The shared sector ingestion pipeline currently contains 1,545 records across 15 sectors; none are marked source-verified. The source registry now has 51 entries across all 17 sectors, with 8 enabled/healthy and the remainder awaiting testing, authorization or an importer. Source-run history contains 162 successful and 35 failed attempts. Active successful importers include TED, World Bank, USTDA and five remote-work feeds. These are source-linked leads and research records, not guaranteed jobs or independently verified deals. TED and World Bank importers preserve localized source values; full language detection and translation remain on the roadmap. The live 17-sector status view is available from the Global Command Dashboard.
+The shared sector ingestion pipeline currently contains 1,545 records across 15 sectors; none are marked source-verified. The source registry now has 51 entries across all 17 sectors, with 8 enabled/healthy and the remainder awaiting testing, authorization or an importer. Source-run history contains 162 successful and 35 failed attempts. Active successful importers include TED, World Bank, USTDA and eight remote-work/freelance feed endpoints. These are source-linked leads and research records, not guaranteed jobs or independently verified deals. TED and World Bank importers preserve localized source values; full language detection and translation remain on the roadmap. The live 17-sector status view is available from the Global Command Dashboard.
 
 The repository contains free preview guides and editable CSV examples under [digital-products](digital-products/README.md). The private digital delivery bucket has been provisioned, but the digital products are unpublished until genuinely differentiated paid editions are uploaded privately; public previews remain separate. The Store continues to offer service packages with scope confirmed before work begins. Paystack Live Mode is active according to the owner, and the live configuration is preserved. Server-side verification, webhooks, owner reconciliation and fulfilment controls are part of the commerce workflow. See the [2027 roadmap](docs/VELORA_2027_ROADMAP.md) and [master blueprint](docs/VELORA_MASTER_PLATFORM_BLUEPRINT.md) for the architecture and implementation backlog.
 
