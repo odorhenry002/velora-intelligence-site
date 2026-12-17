@@ -42,13 +42,18 @@ All workspace links above use the repository's current GitHub Pages base path.
 
 ## Honest operating status
 
-Deployment of source code and Edge Functions is not proof of end-to-end operation. The 17 December 2026 audit confirmed eleven active Supabase cron jobs: TED, Grants.gov, USTDA and remote-work discovery every 15 minutes; World Bank procurement discovery hourly; Grants.gov detail enrichment every five minutes; opportunity task generation every 15 minutes; the AI task worker every five minutes; FreeTender global tender discovery every 30 minutes; Taraba/Kaduna open-contracting discovery every 30 minutes; and weekly history cleanup. Scheduler credentials are held in Supabase Vault.
+Latest direct verification: 17 December 2026, approximately 20:55 WAT. See the [Velora Verification Register](docs/VELORA_VERIFICATION_REGISTER.md) for the complete built/working/verified/needs-building matrix.
 
-The shared sector ingestion pipeline returned **8,453 records** at the 17 December 2026 audit, represented across all 17 sectors; the grouped sector breakdown returned 8,450, leaving a three-record reconciliation issue. **Zero of 8,453 records are marked source-verified.** The source registry contains 62 entries, 16 enabled and marked healthy. Source-run history contains 304 succeeded, 2 partial and 42 failed attempts at the latest audit. The 11 active cron jobs run the connected sources on source-specific schedules (15 minutes, 30 minutes, hourly, and weekly cleanup); they do not poll every second. Taraba State's 2026 OCDS release package and Kaduna State KADPPA's OC4IDS infrastructure project API are connected. FreeTender is connected as an aggregator, not the issuing authority. World Bank, TED, Grants.gov, USTDA and remote-work feeds are also in the discovery network. Historical notices, forecasts, awards and project records are retained as intelligence, not automatically labelled open tenders or jobs. At the audit, 886 records had future deadline timestamps, 3,425 had past timestamps and 4,142 had no deadline; none of these counts independently proves an opportunity is open or that the founder is eligible. See the [Master Execution Log](docs/VELORA_EXECUTION_LOG.md) for the timestamped data baseline and per-sector counts.
-
-The repository contains free preview guides and editable CSV examples under [digital-products](digital-products/README.md). The private digital delivery bucket has been provisioned, but the digital products are unpublished until genuinely differentiated paid editions are uploaded privately; public previews remain separate. The Store continues to offer service packages with scope confirmed before work begins. Paystack Live Mode is active according to the owner, and the live configuration is preserved. Server-side verification, webhooks, owner reconciliation and fulfilment controls are part of the commerce workflow. See the [2027 roadmap](docs/VELORA_2027_ROADMAP.md) and [master blueprint](docs/VELORA_MASTER_PLATFORM_BLUEPRINT.md) for the architecture and implementation backlog.
-
-The opportunity review generator now backfills the oldest unreviewed source-linked records across the full inventory, without CV, country, language or capability matching. It enqueues five internal evidence-triage tasks every 15 minutes with idempotency protection. The AI task worker runs every five minutes and its scheduled batch size has been raised from one to two; it drafts and quality-checks internal work from supplied evidence and does not browse the public web. At the latest check around 19:15 WAT, the automation queue contained 66 completed tasks, 50 queued tasks and 1 running task, with no failed tasks. Worker v22 completed one previously failing historical-notice triage task; worker v23 now enforces explicit verification-status fields and restores provider fallback. This is a real processing backlog, not completed work; the worker does not independently browse the public web. The platform does not automatically submit tenders, job applications, funding applications, messages, contracts, payments or signatures. Human authorization is required for external commitments and regulated decisions.
+- The main sector inventory contains **8,476 records across 17 sectors**; the per-sector counts reconcile exactly.
+- The source registry contains **62 sources**: **16 enabled/healthy**, **9 auth-required**, and **37 not tested**.
+- The source-run ledger contains **383 runs**: **339 succeeded, 2 partial, 42 failed**.
+- There are **10 active scheduled jobs** and **43 active Edge Functions**. The recurring jobs have recent successful executions, but this does not certify every source record.
+- The automation queue contains **147 tasks**: **105 completed, 42 queued**. The worker creates internal drafts and evidence triage; it does not browse the open web autonomously or submit external applications.
+- **Zero of 8,476 sector opportunity records are source-verified.** The currently deployed verifier targets the older 14-row `public.opportunities` table, not the main sector inventory. A dedicated sector verifier remains to be built.
+- Grants.gov detail enrichment was repaired and tested: the latest run enriched 50 records with zero errors; 1,132 remain. This is detail enrichment, not source or eligibility verification.
+- The commercial pipeline has **0 deals, 0 prospects and 0 revenue-ledger entries**. Store records show **7 pending orders worth ₦175,000 and 0 paid orders**; pending value is not revenue.
+- Paystack Live Mode is reported active by the owner, but a genuine customer payment-to-fulfilment cycle has not yet been verified.
+- The $1B ambition and 1M searches/second are stretch goals, not present capabilities. External sources publish on their own schedules and enforce their own access limits.
 
 ## Secure digital product delivery
 
@@ -64,11 +69,13 @@ Follow [SECRETS_AND_LAUNCH.md](SECRETS_AND_LAUNCH.md) before enabling scheduled 
 
 ## Quality checks
 
-GitHub Actions is configured to run:
+GitHub Actions is configured for:
 - Static HTML checks for duplicate IDs and missing local links.
 - Inline JavaScript syntax validation.
 - Obvious secret-literal scanning.
-- HTTP availability checks for the published workspaces. The Pages deployment succeeds, but health-check jobs currently fail before runner assignment; see [GITHUB_ACTIONS_RUNNER_DIAGNOSTIC.md](GITHUB_ACTIONS_RUNNER_DIAGNOSTIC.md) for the run evidence and owner-side checks.
+- Scheduled/manual HTTP availability checks for published workspaces.
+
+The public site uses GitHub Pages' generated branch-deployment workflow. Its latest successful build is run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057), commit `e598b4c3`. The changes after that build are workflow/backend-only; no HTML or static assets changed. The redundant custom Pages Actions workflow was removed. The separate source-validation workflow still fails before executing any steps because GitHub does not assign a runner; this is not a passed validation. See [GITHUB_ACTIONS_RUNNER_DIAGNOSTIC.md](GITHUB_ACTIONS_RUNNER_DIAGNOSTIC.md) and the [Verification Register](docs/VELORA_VERIFICATION_REGISTER.md).
 
 Run locally with Node 20 or later:
 
@@ -78,23 +85,8 @@ node tools/validate-site.mjs
 
 ## Deployment
 
-The site is published through GitHub Pages from the `main` branch. Supabase Edge Functions are deployed separately to project `gecptrxvdjwdtlktmmry`. Never commit service-role/secret API keys, Gemini credentials, Paystack secrets, webhook secrets, passwords or customer data.
+The public frontend is published through GitHub Pages' branch-based deployment from `main`. The latest successful generated Pages build is run `50126681057`; the later repository commits changed only workflow/backend files, not the published HTML assets. Supabase Edge Functions are deployed separately to project `gecptrxvdjwdtlktmmry`. Never commit service-role/secret API keys, Gemini credentials, Paystack secrets, webhook secrets, passwords or customer data.
 
+## Current verification and operating record
 
-## Operational audit — 17 December 2026, 19:00 WAT
-
-Latest verified maintenance:
-- GitHub Pages deployment succeeded for commit `e2bfaef7a1ccdf5fa17929aa52f9b1ed9c3b1547` (run 50123516439), publishing the Platform Execution Log page and homepage/Global Command Dashboard links.
-- Paystack transaction verifier is active at Edge Function v12; webhook is active at v12. Both are deployed. The latest owner reconciliation function is v7 and now requires a live transaction domain, matching reference, safe integer amount and matching currency.
-- Universal task worker is active at v21.
-- Store has seven pending orders and zero paid orders at the audit; pending value is not revenue.
-- The private digital delivery bucket contains ten private toolkit files; digital products remain unpublished. The Store no longer links paid product cards directly to the public GitHub source folder.
-
-Audit findings and limitations:
-- GitHub Pages deployment succeeded. The two custom GitHub Actions source-validation and health-check jobs fail before executing any steps: job details show runner ID 0, blank runner name and empty steps. This is an account/runner provisioning issue, not a passed validation. See [runner diagnostic](GITHUB_ACTIONS_RUNNER_DIAGNOSTIC.md) and [GitHub Actions settings](https://github.com/odorhenry002/velora-intelligence-site/settings/actions).
-- Supabase security advisors report eight private commerce tables with RLS and no policies (service-role-only design), one warning for authenticated execution of `public.create_organization(text)` as SECURITY DEFINER, and leaked-password protection disabled. The create-organization function must be reviewed before changing privileges; the project owner should enable leaked-password protection.
-- Performance advisors report 342 unused-index notices. Do not bulk-drop indexes on a new workload; inspect query plans and real usage first.
-- Health advisors returned no lints at this snapshot. This does not certify production readiness.
-- The worker prepares internal drafts and quality checks; it does not automatically submit applications, bids, emails, contracts, payments or signatures. End-to-end customer payment, delivery and acceptance must be tested before claiming fully automated revenue.
-
-See the [Master Execution Log](docs/VELORA_EXECUTION_LOG.md) for the complete product scope, current metrics, project history, targets, blockers and prioritized backlog.
+Use the [Velora Verification Register](docs/VELORA_VERIFICATION_REGISTER.md) for the latest evidence-based status. Use the [Master Execution Log](docs/VELORA_EXECUTION_LOG.md) for dated implementation history, decisions, metrics, approvals and outstanding work.
