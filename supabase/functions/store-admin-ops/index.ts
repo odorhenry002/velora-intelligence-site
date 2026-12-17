@@ -51,6 +51,60 @@ Deno.serve(async (req: Request) => {
     }
 
     const body=await req.json();
+    if(body.action==="reconcile"){
+      const orderId=String(body.order_id||"");
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) return json({error:"Invalid order ID."},400);
+      const paystackKey=Deno.env.get("PAYSTACK_SECRET_KEY");
+      if(!paystackKey) return json({error:"Paystack verification is not configured."},503);
+      const {data:order,error:orderError}=await admin.from("store_orders")
+        .select("id,user_id,amount_kobo,currency_code,paystack_reference,status,store_products(product_type)")
+        .eq("id",orderId).maybeSingle();
+      if(orderError) throw orderError;
+      if(!order) return json({error:"Order not found."},404);
+      if(order.status!=="pending" && order.status!=="paid") return json({error:"Only pending or already-paid orders can be reconciled."},409);
+      if(!/^VELORA-[A-F0-9]{32}$/.test(order.paystack_reference||"")) return json({error:"Order has no valid Paystack reference."},409);
+      const verifyResponse=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(order.paystack_reference),{
+        headers:{Authorization:"Bearer "+paystackKey}
+      });
+      const verification=await verifyResponse.json();
+      if(!verifyResponse.ok || !verification?.status || !verification?.data) {
+        console.error("Paystack reconciliation request failed:",verification?.message||verifyResponse.status);
+        return json({error:"Paystack could not confirm this transaction yet. The order remains unchanged."},502);
+      }
+      const tx=verification.data;
+      if(tx.reference!==order.paystack_reference || Number(tx.amount)!==Number(order.amount_kobo) || tx.currency!==order.currency_code){
+        console.error("Paystack reconciliation details did not match the order.");
+        return json({error:"Paystack transaction details do not match this order. No changes were made."},409);
+      }
+      if(tx.status!=="success"){
+        if(["failed","abandoned"].includes(tx.status) && order.status==="pending"){
+          const {error:updateError}=await admin.from("store_orders").update({status:"failed",updated_at:new Date().toISOString()})
+            .eq("id",order.id).eq("status","pending");
+          if(updateError) throw updateError;
+        }
+        return json({success:true,paid:false,status:tx.status,message:"Paystack reports "+String(tx.status||"an unresolved status")+". No payment was recorded as revenue and delivery remains locked."});
+      }
+      if(order.status!=="paid"){
+        const {data:updated,error:updateError}=await admin.from("store_orders").update({
+          status:"paid",paid_at:tx.paid_at||new Date().toISOString(),updated_at:new Date().toISOString()
+        }).eq("id",order.id).eq("status","pending").select("id").maybeSingle();
+        if(updateError) throw updateError;
+        if(!updated){
+          const {data:latest,error:latestError}=await admin.from("store_orders").select("status").eq("id",order.id).maybeSingle();
+          if(latestError) throw latestError;
+          if(latest?.status!=="paid") return json({error:"Order status changed during reconciliation. Refresh and check again."},409);
+        }
+      }
+      const {error:fulfilmentError}=await admin.from("store_order_fulfilments").upsert({
+        order_id:order.id,user_id:order.user_id,
+        fulfilment_type:order.store_products?.product_type==="digital"?"digital":"service",
+        delivery_status:"not_started",
+        delivery_summary:"Payment verified against Paystack. Awaiting fulfilment.",
+        updated_at:new Date().toISOString()
+      },{onConflict:"order_id",ignoreDuplicates:true});
+      if(fulfilmentError) throw fulfilmentError;
+      return json({success:true,paid:true,status:"success",message:"Paystack confirms successful payment. Velora has marked the order paid and queued fulfilment."});
+    }
     const orderId=String(body.order_id||"");
     const status=String(body.delivery_status||"");
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) return json({error:"Invalid order ID."},400);
