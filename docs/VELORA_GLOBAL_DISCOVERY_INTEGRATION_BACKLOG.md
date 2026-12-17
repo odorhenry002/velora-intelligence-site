@@ -38,6 +38,13 @@
 - Search across languages and currencies. Store original text; translation is an additional field and never replaces the source text.
 - Show raw totals separately from unique records, verified-open records and records with unknown status.
 
+## Automated opportunity review queue
+
+- The Supabase scheduler now backfills the oldest source-linked opportunity records in batches of five every 15 minutes. It does not match against the founder's CV, country, language, education or capability profile.
+- The worker processes up to two queued tasks every five minutes. Each task is an internal evidence-triage draft using supplied source material only; it does not browse, contact counterparties, submit applications or alter the opportunity record.
+- Latest observed queue: 6,116 records still awaiting triage, 27 queued tasks and 6 completed tasks. This is a multi-day backlog; discovery totals must not be represented as reviewed or actionable results.
+- Queue throughput is deliberately bounded by the connected AI provider's rate limits and operating cost. Increase only after measuring provider quotas, latency, failures and cost per completed deliverable.
+
 ## Action and application engine
 
 The engine may autonomously research, compare, prepare drafts, prefill internal forms and queue recommended next steps. External submissions, account creation, identity attestations, binding bids, legal agreements, payment, transfers, investment allocations or messages sent in the user's name require explicit authorization or a previously defined, bounded mandate. No false claims, fabricated qualifications, forged documents, application fees or guaranteed-award claims.
