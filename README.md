@@ -42,7 +42,7 @@ The shared sector ingestion pipeline currently contains 1,545 records across 15 
 
 The repository contains free preview guides and editable CSV examples under [digital-products](digital-products/README.md). The private digital delivery bucket has been provisioned, but the digital products are unpublished until genuinely differentiated paid editions are uploaded privately; public previews remain separate. The Store continues to offer service packages with scope confirmed before work begins. Paystack Live Mode is active according to the owner, and the live configuration is preserved. Server-side verification, webhooks, owner reconciliation and fulfilment controls are part of the commerce workflow. See the [2027 roadmap](docs/VELORA_2027_ROADMAP.md) and [master blueprint](docs/VELORA_MASTER_PLATFORM_BLUEPRINT.md) for the architecture and implementation backlog.
 
-The platform does not automatically submit tenders, job applications, funding applications, messages, contracts, payments or signatures. Human authorization is required for external commitments and regulated decisions.
+The AI task worker is scheduled every five minutes but only processes tasks placed in its internal queue; at the current audit the queue was empty. It drafts and quality-checks internal work from supplied inputs and does not browse the public web. Sector-specific API adapters and automatic task generation remain part of the build. The platform does not automatically submit tenders, job applications, funding applications, messages, contracts, payments or signatures. Human authorization is required for external commitments and regulated decisions.
 
 ## Secure digital product delivery
 
