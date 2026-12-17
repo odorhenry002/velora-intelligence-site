@@ -1,0 +1,245 @@
+import { withSupabase } from "npm:@supabase/server@1";
+
+const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
+const MAX_BYTES = 65536;
+const TIMEOUT_MS = 12000;
+const VERIFICATION_DEFINITION =
+  "source_verified means an approved publisher/source URL returned HTTP 200/206 and the page content matched the stored title. It does not prove the listing is currently open, the deadline is valid, applicant eligibility, counterparty identity, or commercial legitimacy.";
+
+const SOURCE_DOMAINS: Record<string, string[]> = {
+  "world bank": ["projects.worldbank.org"],
+  "kaduna state kadppa": ["kadppa-backend-972168318932.us-central1.run.app"],
+  "grants.gov": ["grants.gov"],
+  "ted europe": ["ted.europa.eu"],
+  "jobicy": ["jobicy.com"],
+  "himalayas": ["himalayas.app"],
+  "remote ok": ["remoteok.com"],
+  "we work remotely": ["weworkremotely.com"],
+  "arbeitnow": ["arbeitnow.com", "arbeitnow.ch", "arbeitnow.fr", "arbeitnow.co.uk", "arbeitnow.nl"],
+  "hacker news": ["news.ycombinator.com"],
+  "ustda": ["ustda.gov"],
+  "wordpress jobs": ["jobs.wordpress.net"],
+  "taraba state": ["procurement.tarabastate.gov.ng"]
+};
+
+function approvedDomains(sourceName: string): string[] {
+  const name = sourceName.toLowerCase();
+  if (name.includes("freetender") || name.includes("public procurement ng")) return [];
+  for (const [key, domains] of Object.entries(SOURCE_DOMAINS)) {
+    if (name.includes(key)) return domains;
+  }
+  return [];
+}
+
+function isAllowedHost(host: string, domains: string[]): boolean {
+  const normalized = host.toLowerCase().replace(/\.$/, "");
+  return domains.some(domain => normalized === domain || normalized.endsWith("." + domain));
+}
+
+function normalizeText(value: string): string {
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+async function readBounded(response: Response): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (total < MAX_BYTES) {
+      const part = await reader.read();
+      if (part.done) break;
+      const chunk = part.value.subarray(0, MAX_BYTES - total);
+      chunks.push(chunk);
+      total += chunk.length;
+      if (chunk.length < part.value.length) break;
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+}
+
+function pageText(raw: string, contentType: string): string {
+  if (contentType.includes("text/html") || contentType.includes("application/xhtml+xml")) {
+    return raw.replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;|&#160;/gi, " ")
+      .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'").replace(/\s+/g, " ").trim();
+  }
+  return raw.replace(/\s+/g, " ").trim();
+}
+
+async function inspect(row: any): Promise<Record<string, unknown>> {
+  const checkedAt = new Date().toISOString();
+  const url = (() => {
+    try { return new URL(String(row.source_url || "")); } catch { return null; }
+  })();
+  let outcome = "not_checked_unapproved_source_domain";
+  let httpStatus: number | null = null;
+  let contentType = "";
+  let titleMatch = false;
+  let detail = "";
+  let host = url?.hostname.toLowerCase() || null;
+  let verified = false;
+
+  const domains = approvedDomains(String(row.source_name || ""));
+  if (!url || url.protocol !== "https:" || url.username || url.password) {
+    outcome = "unsafe_or_invalid_url";
+    detail = "Only credential-free HTTPS source URLs are eligible for automatic checks.";
+  } else if (!domains.length) {
+    outcome = "secondary_aggregator_or_unregistered_source";
+    detail = "This source is not in the approved original-publisher domain allowlist; no automatic verification was attempted.";
+  } else if (!isAllowedHost(url.hostname, domains)) {
+    outcome = "source_domain_not_approved";
+    detail = "The URL host does not match the approved domain for this registered source; no network request was made.";
+  } else {
+    try {
+      const response = await fetch(url.toString(), {
+        method: "GET",
+        redirect: "manual",
+        headers: {
+          "User-Agent": "VeloraSourceEvidenceBot/1.0 (+https://odorhenry002.github.io/velora-intelligence-site/)",
+          "Accept": "text/html,application/xhtml+xml,application/json,text/plain;q=0.9,*/*;q=0.1",
+          "Range": "bytes=0-65535"
+        },
+        signal: AbortSignal.timeout(TIMEOUT_MS)
+      });
+      httpStatus = response.status;
+      contentType = response.headers.get("content-type") || "";
+      if (httpStatus === 404 || httpStatus === 410) {
+        outcome = "source_unavailable";
+        detail = "The approved publisher URL returned 404/410. This does not prove that the opportunity is closed.";
+        await response.body?.cancel().catch(() => {});
+      } else if (httpStatus >= 300 && httpStatus < 400) {
+        outcome = "redirect_requires_review";
+        detail = "Redirects are not followed automatically; inspect the destination before changing verification state.";
+        await response.body?.cancel().catch(() => {});
+      } else if ((httpStatus === 200 || httpStatus === 206) &&
+        (contentType.includes("text/html") || contentType.includes("application/xhtml+xml") ||
+         contentType.includes("application/json") || contentType.startsWith("text/"))) {
+        const raw = await readBounded(response);
+        const text = pageText(raw, contentType);
+        const storedTitle = String(row.title || "").trim();
+        const lowerText = text.toLocaleLowerCase();
+        const lowerTitle = storedTitle.toLocaleLowerCase();
+        const normalizedTitle = normalizeText(storedTitle);
+        titleMatch = storedTitle.length >= 8 &&
+          (lowerText.includes(lowerTitle) ||
+           (normalizedTitle.length >= 12 && normalizeText(text).includes(normalizedTitle)));
+        if (titleMatch) {
+          outcome = "reachable_title_match";
+          detail = "Approved publisher URL is reachable and its bounded page content contains the stored title.";
+          verified = true;
+        } else {
+          outcome = "reachable_title_mismatch";
+          detail = "Approved publisher URL is reachable, but the bounded page content did not match the stored title.";
+        }
+      } else {
+        outcome = "http_or_content_type_inconclusive";
+        detail = "The publisher response was not a supported successful HTML/JSON/text response.";
+        await response.body?.cancel().catch(() => {});
+      }
+    } catch (error) {
+      outcome = "network_check_failed";
+      detail = error instanceof Error ? error.message.slice(0, 400) : "Network check failed.";
+    }
+  }
+
+  const prior = row.match_explanation && typeof row.match_explanation === "object" &&
+    !Array.isArray(row.match_explanation) ? row.match_explanation : {};
+  const verification = {
+    checked_at: checkedAt,
+    method: "approved_source_domain_http_title_match",
+    outcome,
+    source_host: host,
+    http_status: httpStatus,
+    content_type: contentType || null,
+    title_match: titleMatch,
+    detail,
+    definition: VERIFICATION_DEFINITION
+  };
+  const { error } = await row.db.from("sector_opportunities").update({
+    source_verified: verified,
+    match_explanation: { ...prior, source_verification: verification },
+    updated_at: checkedAt
+  }).eq("id", row.id).eq("organization_id", ORG_ID).eq("source_verified", false);
+
+  return {
+    id: row.id,
+    title: row.title,
+    source_name: row.source_name,
+    outcome: error ? "database_update_failed" : outcome,
+    http_status: httpStatus,
+    title_match: titleMatch,
+    source_verified: !error && verified,
+    detail: error?.message || detail
+  };
+}
+
+export default {
+  fetch: withSupabase({ auth: "secret:velora_scheduler" }, async (req, ctx) => {
+    if (req.method !== "POST") return Response.json({ error: "POST required." }, { status: 405 });
+    const db = ctx.supabaseAdmin;
+    let body: { limit?: number } = {};
+    try { body = await req.json(); } catch { /* empty scheduler payload is valid */ }
+    const limit = Math.max(1, Math.min(10, Number.isFinite(Number(body.limit)) ? Math.floor(Number(body.limit)) : 10));
+
+    const { data: candidates, error: queryError } = await db.from("sector_opportunities")
+      .select("id,title,source_url,source_name,match_explanation")
+      .eq("organization_id", ORG_ID)
+      .eq("source_verified", false)
+      .not("source_url", "is", null)
+      .order("created_at", { ascending: true })
+      .limit(100);
+    if (queryError) return Response.json({ error: queryError.message }, { status: 500 });
+
+    const now = Date.now();
+    const pending = (candidates || []).filter((row: any) => {
+      const checkedAt = row.match_explanation?.source_verification?.checked_at;
+      if (!checkedAt) return true;
+      const parsed = Date.parse(String(checkedAt));
+      return !Number.isFinite(parsed) || now - parsed > 30 * 24 * 60 * 60 * 1000;
+    }).slice(0, limit);
+
+    let cursor = 0;
+    let sourceVerified = 0;
+    let updateErrors = 0;
+    const results: Record<string, unknown>[] = [];
+    const concurrency = 3;
+    const workers = Array.from({ length: concurrency }, async () => {
+      while (cursor < pending.length) {
+        const row = pending[cursor++];
+        const result = await inspect({ ...row, db });
+        if (result.source_verified === true) sourceVerified++;
+        if (result.outcome === "database_update_failed") updateErrors++;
+        results.push(result);
+      }
+    });
+    await Promise.all(workers);
+
+    const { count: remainingCount, error: countError } = await db.from("sector_opportunities")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", ORG_ID)
+      .eq("source_verified", false);
+    return Response.json({
+      ok: updateErrors === 0,
+      verifier: "Velora sector opportunity source verifier",
+      checked: results.length,
+      source_verified: sourceVerified,
+      update_errors: updateErrors,
+      remaining_unverified: countError ? null : remainingCount,
+      results,
+      note: "Source verification confirms only that an approved publisher URL is reachable and its bounded content matches the stored title. It does not confirm open status, deadline, eligibility or commercial legitimacy."
+    }, { status: updateErrors ? 500 : 200 });
+  })
+};
