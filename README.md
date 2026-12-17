@@ -44,13 +44,13 @@ All workspace links above use the repository's current GitHub Pages base path.
 
 Latest direct verification: 17 December 2026, approximately 20:55 WAT. See the [Velora Verification Register](docs/VELORA_VERIFICATION_REGISTER.md) for the complete built/working/verified/needs-building matrix.
 
-- The main sector inventory contains **8,476 records across 17 sectors**; the per-sector counts reconcile exactly.
-- The source registry contains **62 sources**: **16 enabled/healthy**, **9 auth-required**, and **37 not tested**.
+- The main sector inventory contains **8,479 records across 17 sectors**; the per-sector counts reconcile exactly.
+- The source registry contains **63 sources**: **16 enabled/healthy**, **9 auth-required**, **36 not tested**, and **2 degraded**.
 - The source-run ledger contains **385 runs**: **341 succeeded, 2 partial, 42 failed**.
-- There are **12 active scheduled jobs** and **44 active Edge Functions**. The recurring jobs have recent successful executions, but this does not certify every source record.
-- The automation queue contains **147 tasks**: **107 completed, 40 queued**. The worker creates internal drafts and evidence triage; it does not browse the open web autonomously or submit external applications.
+- There are **12 active scheduled jobs** and **45 active Edge Functions**. The recurring jobs have recent successful executions, but this does not certify every source record.
+- The automation queue contains **152 tasks**: **110 completed, 41 queued, 1 running**. The worker creates internal drafts and evidence triage; it does not browse the open web autonomously or submit external applications.
 - **Zero of 8,476 sector opportunity records are source-verified.** The currently deployed verifier targets the older 14-row `public.opportunities` table, not the main sector inventory. A dedicated sector verifier remains to be built.
-- Grants.gov detail enrichment was repaired and tested: two runs enriched 100 records with zero errors; 1,082 remain. This is detail enrichment, not source or eligibility verification.
+- Grants.gov detail enrichment was repaired and tested: three runs enriched 150 records with zero errors; 982 remain. This is detail enrichment, not source or eligibility verification.
 - The commercial pipeline has **0 deals, 0 prospects and 0 revenue-ledger entries**. Store records show **7 pending orders worth ₦175,000 and 0 paid orders**; pending value is not revenue.
 - Paystack Live Mode is reported active by the owner, but a genuine customer payment-to-fulfilment cycle has not yet been verified.
 - The $1B ambition and 1M searches/second are stretch goals, not present capabilities. External sources publish on their own schedules and enforce their own access limits.
