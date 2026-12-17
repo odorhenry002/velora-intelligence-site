@@ -78,3 +78,22 @@ node tools/validate-site.mjs
 
 The site is published through GitHub Pages from the `main` branch. Supabase Edge Functions are deployed separately to project `gecptrxvdjwdtlktmmry`. Never commit service-role/secret API keys, Gemini credentials, Paystack secrets, webhook secrets, passwords or customer data.
 
+
+## Operational audit — 17 December 2026
+
+Latest verified maintenance:
+- GitHub Pages deployment succeeded for commit `b02d8033055f4ee0323e8e5cbab34b5fe0c194c4`.
+- Paystack transaction verifier is active at Edge Function v12. It only marks an order paid after Paystack confirms a matching successful **live** transaction, including reference, amount and currency.
+- Paystack webhook is active at v12 and now also rejects test-domain transactions before changing an order to paid.
+- Universal task worker is active at v19. Its output quality gate now accepts both Markdown section headings and labelled sections, avoiding false failures on otherwise well-structured drafts.
+- Five source-opportunity triage tasks that had failed solely on the old heading-format check were requeued after the worker fix. Their completion and artifact downloads still require runtime confirmation.
+
+Audit findings and limitations:
+- The static-source validation workflow has repeatedly failed before its first step; GitHub reports `runner_id: 0` and no executed steps. This is a runner-allocation failure, not a successful source-validation result. The Pages build/deploy workflow is succeeding separately.
+- All 112 tables in the exposed `public` schema have RLS enabled. Eight `private.commerce_*` tables have RLS enabled, no policies, and no direct `anon` or `authenticated` table privileges; they remain service-role-only by design.
+- The `create_organization(text)` SECURITY DEFINER function is executable by authenticated users only, checks `auth.uid()`, validates the workspace name, and uses an empty search path. Review it before changing its security mode.
+- Supabase Auth leaked-password protection is currently disabled and should be enabled in the Supabase Auth security settings by the project owner.
+- Performance advisors report unindexed foreign keys, overlapping permissive read policies and one duplicate index. Hundreds of unused-index notices are not grounds for automatic deletion while workloads are still new; review query plans and real usage before changing indexes.
+- The internal AI worker creates drafts from queued tasks; successful cron invocation does not prove a task completed, that a result was stored, or that a signed-in user downloaded it. Do not represent imported opportunity records as independently verified.
+
+This audit does not certify the platform as production-complete. Live payment, task-artifact, tenant-isolation and end-to-end customer workflows still need controlled runtime tests.
