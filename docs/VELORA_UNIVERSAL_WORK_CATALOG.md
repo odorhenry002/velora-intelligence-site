@@ -40,3 +40,8 @@ Never invent user qualifications, work history, certifications, client results, 
 ## Coverage is not a guarantee
 
 A supported task type means the worker can attempt an internal deliverable when a task is queued and sufficient inputs are supplied. It does not mean every job listing is indexed, every skill is available, every task is automatically generated, every external platform is connected, or every task will succeed. Measure queue throughput, output quality, completion, customer acceptance and unit economics before making performance claims.
+
+
+## Private task deliverables
+
+When the Universal Workbench worker completes a task, it now attempts to save a Markdown copy of the generated draft in the private `velora-task-artifacts` Storage bucket. Artifact metadata is stored in `public.automation_job_artifacts`, with workspace-member read access enforced by RLS. The Workbench requests short-lived signed download URLs for authorized members. A failed artifact upload is reported separately and does not erase the task's generated draft. Current file limits are 1 MiB and Markdown/plain text only; this is a text-deliverable path, not a general binary document renderer.
