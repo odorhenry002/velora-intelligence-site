@@ -10,7 +10,7 @@ a{color:var(--accent)}.btn{display:inline-block;padding:10px 14px;border-radius:
 </style></head><body><main>
 <p><strong>VELORA INTELLIGENCE</strong></p><h1>My digital downloads</h1>
 <p class="muted">Downloads are available only for digital orders verified as paid by Paystack. Links expire after 10 minutes; request a fresh link if one expires.</p>
-<div id="status" class="status">Checking your account…</div><div id="downloads"></div>
+<div id="status" class="status">Checking your account…</div><div id="downloads"></div><section class="panel"><h2>AI work deliverables</h2><p class="muted">Private files created by completed Universal Workbench tasks. Access is limited to members of your Velora workspace.</p><div id="work-artifacts" class="muted">Loading work deliverables…</div></section>
 <p><a href="store.html">Store</a> · <a href="dashboard.html">Command Centre</a></p>
 </main><script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
@@ -21,6 +21,26 @@ try{
  const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;
  if(!session){const a=document.createElement('a');a.href='./auth.html?next='+encodeURIComponent('my-downloads.html');a.textContent='Sign in to view your downloads';status.textContent='Sign in with the same account used for checkout. ';status.append(a);}
  else{
+  try{
+   const {data:members,error:memberError}=await supabase.from('organization_members').select('organization_id').eq('user_id',session.user.id);
+   if(memberError)throw memberError;
+   const orgIds=[...new Set((members||[]).map(x=>x.organization_id).filter(Boolean))];
+   const workRoot=document.getElementById('work-artifacts');
+   if(!orgIds.length){workRoot.textContent='No workspace membership is connected to this account.';}
+   else{
+    const {data:artifacts,error:artifactError}=await supabase.from('automation_job_artifacts').select('job_id,organization_id,object_path,file_name,created_at').in('organization_id',orgIds).order('created_at',{ascending:false}).limit(100);
+    if(artifactError)throw artifactError;
+    if(!artifacts?.length){workRoot.textContent='No saved AI work deliverables yet. Completed Workbench tasks will appear here when their files are saved.';}
+    else{
+     const jobIds=[...new Set(artifacts.map(x=>x.job_id))];
+     const {data:jobs,error:jobsError}=await supabase.from('automation_jobs').select('id,title,job_type,created_at').in('id',jobIds);
+     if(jobsError)throw jobsError;
+     const byId=Object.fromEntries((jobs||[]).map(x=>[x.id,x]));
+     const rows=await Promise.all(artifacts.map(async item=>{const {data:link,error}=await supabase.storage.from('velora-task-artifacts').createSignedUrl(item.object_path,600);return {...item,job:byId[item.job_id],url:error?null:link?.signedUrl};}));
+     workRoot.innerHTML=rows.map(item=>'<div class="file"><strong>'+esc(item.job?.title||'Velora task deliverable')+'</strong><p class="muted">'+esc(item.job?.job_type||'AI work')+' · '+esc(item.created_at||'')+'</p>'+(item.url?'<a class="btn" href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer" download>Download '+esc(item.file_name)+'</a><span class="muted">Link expires in 10 minutes</span>':'<span class="muted">Download link unavailable. Refresh and try again.</span>')+'</div>').join('');
+    }
+   }
+  }catch(workError){document.getElementById('work-artifacts').textContent='Could not load AI work deliverables: '+(workError.message||'Try again later.');}
   const {data,error}=await supabase.functions.invoke('store-digital-delivery',{body:{action:'list'}});
   if(error)throw error;
   const items=data.downloads||[];
