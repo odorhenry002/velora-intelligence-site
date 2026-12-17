@@ -198,3 +198,17 @@ This deploys atomic queue lifecycle primitives, not an active marketplace worker
 - Marketplace synchronization: not active.
 - Production listing/order mutation: disabled.
 - Public roadmap page: deployed to GitHub Pages; actual marketplace connection still requires account authorization and end-to-end testing.
+
+## Authenticated commerce operations endpoint deployed (2026-12-17)
+
+Supabase Edge Function `commerce-operations` version 1 is deployed with platform JWT verification enabled.
+
+Supported actions:
+- `overview`: returns only the selected workspace's provider connection metadata and latest sync-job operational fields; secrets and Vault IDs are not returned.
+- `enqueue`: after verifying the signed-in user and workspace owner/admin permission, validates the connection belongs to that workspace and is already `authorized`, then calls the service-role-only safe enqueue RPC.
+- Only inbound `catalog_import` and `inventory_sync` jobs are accepted. Payloads must be JSON objects under 32 KB; idempotency keys and priorities are bounded. Outbound listing, pricing, inventory mutation, order changes, refunds and customer-data imports remain disabled.
+- Requests are restricted to the Velora GitHub Pages origin, use no-store responses, and never return provider credentials.
+
+Deployment verification: a fresh Edge Function fetch confirmed `commerce-operations` is ACTIVE at version 1 with `verify_jwt=true`. This verifies deployment/source retrieval, not a signed-in browser end-to-end test.
+
+Current operational status remains: no authorized marketplace connections, no queued commerce jobs, no provider adapters and no live marketplace synchronization. The endpoint is an authenticated control plane, not a provider worker. A separate adapter/worker plus provider sandbox tests and an authorized merchant connection are still required.
