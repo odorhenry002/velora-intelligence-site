@@ -22,6 +22,8 @@ on public.automation_job_artifacts (organization_id, created_at desc);
 
 alter table public.automation_job_artifacts enable row level security;
 grant select on public.automation_job_artifacts to authenticated;
+-- The Edge Function uses the service role to create artifact metadata after private uploads.
+grant select, insert, update on public.automation_job_artifacts to service_role;
 
 create policy automation_job_artifacts_select_member
 on public.automation_job_artifacts
