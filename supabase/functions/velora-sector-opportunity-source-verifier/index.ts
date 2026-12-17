@@ -200,15 +200,19 @@ export default {
     const pageSize = 250;
     while (pending.length < limit) {
       const { data: page, error: queryError } = await db.from("sector_opportunities")
-        .select("id,title,source_url,source_name,match_explanation")
+        .select("id,title,source_url,source_name,match_explanation,deadline_at,status")
         .eq("organization_id", ORG_ID)
         .eq("source_verified", false)
+        .in("status", ["new","screening","qualified","pursuing","proposal_draft","awaiting_human_action"])
         .not("source_url", "is", null)
+        .order("deadline_at", { ascending: true, nullsFirst: false })
         .order("created_at", { ascending: true })
         .range(offset, offset + pageSize - 1);
       if (queryError) return Response.json({ error: queryError.message }, { status: 500 });
       if (!page?.length) break;
       for (const row of page) {
+        const deadline = row.deadline_at ? Date.parse(String(row.deadline_at)) : Number.NaN;
+        if (Number.isFinite(deadline) && deadline < now) continue;
         const checkedAt = row.match_explanation?.source_verification?.checked_at;
         const parsed = checkedAt ? Date.parse(String(checkedAt)) : Number.NaN;
         const stale = !Number.isFinite(parsed) || now - parsed > 30 * 24 * 60 * 60 * 1000;
