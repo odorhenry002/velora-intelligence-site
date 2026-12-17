@@ -207,9 +207,18 @@ Deno.serve(async (req) => {
       const output = (candidate?.content?.parts || [])
         .map((p: any) => p.text || "").join("").trim();
       const requiredSections = ["Result", "Evidence/Assumptions", "Risks & Checks", "Human Action Required"];
-      const outputLines = output.split("\n").map((line: string) => line.trim().replace(/^#{1,6}\s*/, ""));
+      // Accept normal Markdown headings, bold labels and "Label:" lines.
+      // The old gate only accepted "Label:" and rejected valid heading-based drafts.
+      const outputLines = output.split("\n").map((line: string) =>
+        line.trim()
+          .replace(/^#{1,6}\s*/, "")
+          .replace(/^\*\*(.*?)\*\*$/, "$1")
+          .replace(/\s*[:：]\s*$/, "")
+          .trim()
+          .toLowerCase()
+      );
       const missingSections = requiredSections.filter(section =>
-        !outputLines.some(line => line.toLowerCase().startsWith((section + ":").toLowerCase()))
+        !outputLines.some(line => line === section.toLowerCase())
       );
       const wordCount = output.split(/\s+/).filter(Boolean).length;
       if (!output || output.length < 300 || wordCount < 45) {
