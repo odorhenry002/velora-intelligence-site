@@ -4,9 +4,9 @@
 - Business Research Report — NGN 25,000
 - Supplier Research Package — NGN 50,000
 - Procurement Support Package — NGN 75,000
-- Procurement & Supplier Sourcing Toolkit — NGN 5,000 (published; guide + editable CSV workbook; manual fulfilment)
-- Tender & Opportunity Tracker Toolkit — NGN 10,000 (published; guide + editable CSV workbook; manual fulfilment)
-- Velora Complete Business & Freelance Toolkit — NGN 20,000 (published; three guides + three editable CSV workbooks; manual fulfilment)
+- Procurement & Supplier Sourcing Toolkit — NGN 5,000 (draft; unpublished pending private file delivery)
+- Tender & Opportunity Tracker Toolkit — NGN 10,000 (draft; unpublished pending private file delivery)
+- Velora Complete Business & Freelance Toolkit — NGN 20,000 (draft; unpublished pending private file delivery)
 
 ## Implemented source files
 - `backend/supabase/store-payments.sql`: product catalogue and customer order tables with RLS.
@@ -30,7 +30,7 @@
 - Orders are created and updated by trusted Edge Functions using the Supabase server-side secret-key environment (modern named secret keys, with legacy fallback); customers can only read their own orders.
 - The browser return page is not proof of payment. The verify function calls Paystack directly and checks success, reference, exact amount and currency.
 - The first version accepts NGN only and currently publishes service products only.
-- Three digital products are published and their six source deliverables are committed under `digital-products/`. The store links customers to the included files. Fulfilment is manual after server-side payment verification; no private download entitlement or automatic fulfilment is implemented yet.
+- Public files under `digital-products/` are free preview resources only. The three digital products are unpublished until private file storage, paid customer entitlements and a secure delivery process are implemented. Do not charge customers for public preview files.
 - Service payments do not mean scope or delivery date is automatically agreed. Confirm scope and delivery terms with the customer before beginning work.
 - The `paystack-webhook` Edge Function is deployed and validates the timestamped `Paystack-Signature` header against `PAYSTACK_WEBHOOK_SECRET`, then independently verifies the transaction amount, currency and reference with Paystack before marking an order paid. Confirm the webhook URL and the matching test/live signing secret in Paystack Dashboard. Refund/reversal handling, automated fulfilment, receipts and customer support workflows are not yet implemented. Do not describe the integration as fully production-hardened until those controls are added and tested.
 - Never mark an order paid based solely on a browser redirect or screenshot.
