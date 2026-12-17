@@ -18,7 +18,7 @@
 | Remote OK, Jobicy, Arbeitnow, Himalayas, We Work Remotely | Public remote job feeds | Public feeds / RSS | Existing remote discovery lane; audit freshness, deduplicate and preserve all countries |
 | TED | EU procurement notices | Public Search API and open data | Existing importer; audit pagination, languages, deadline freshness |
 | World Bank procurement | World Bank-financed procurement | Public data/API | Existing importer is defective: current audit found the first 1,000 records are historical (newest in 2011). Do not count as a fresh live feed until replaced with a current-notice query and tested |
-| Grants.gov | US federal grant opportunities | Search2 and fetchOpportunity documented without authentication | Next low-friction API connector; paginate, fetch details, preserve eligibility and applicant-type restrictions |
+| Grants.gov | US federal grant opportunities | Public Search2 API; no authentication required | ACTIVE: Edge Function v3, 15-minute schedule; first full run fetched and inserted 1,329 posted/forecasted records. Original notice eligibility remains unverified |
 | SAM.gov | US federal contract opportunities | Public API requires user API key | Implement after owner obtains key; store only in Supabase Vault; paginate by posted date and monitor daily limits |
 | UNGM | UN system procurement, consultancy, implementing-partner notices | Notice API uses OAuth; production client credentials issued by UNGM Secretariat | Request API access; do not scrape account-gated content or assume access |
 | ReliefWeb | Humanitarian jobs, reports and related notices | Official API documentation | Assess permitted endpoints, rate limits and attribution; ingest jobs and other opportunity types separately |
@@ -48,14 +48,13 @@ The engine may autonomously research, compare, prepare drafts, prefill internal 
 
 ## Immediate implementation order
 
-1. Fix the World Bank historical-slice importer and add stale-source alarms.
-2. Implement Grants.gov public search and detail ingestion; verify pagination and current/open status.
-3. Obtain and securely configure a SAM.gov public API key; then implement its paginated feed.
-4. Request UNGM API client credentials; implement only after authorization is granted.
-5. Assess ReliefWeb and EBRD official access methods and terms.
-6. Expand the job and commercial discovery lanes without profile matching.
-7. Build one global deduplicated index and source-health dashboard; measure new, unique, fresh and verified records separately.
-8. Add account-authorized application and marketplace connectors only after access, policy and permission checks.
+1. Replace the World Bank historical-slice importer with a current-notice query and add stale-source alarms; the old schedule has been removed and the source marked degraded.
+2. Obtain and securely configure a SAM.gov public API key; then implement its paginated feed.
+3. Request UNGM API client credentials; implement only after authorization is granted.
+4. Assess ReliefWeb and EBRD official access methods and terms.
+5. Expand the job and commercial discovery lanes without profile matching.
+6. Build one global deduplicated index and source-health dashboard; measure new, unique, fresh and verified records separately.
+7. Add account-authorized application and marketplace connectors only after access, policy and permission checks.
 
 ## Verified external references
 
