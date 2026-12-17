@@ -32,7 +32,7 @@ All workspace links above use the repository's current GitHub Pages base path.
 - 17-sector opportunity and revenue data model.
 - Supplier evidence capture, review and sourcing-lead promotion.
 - Real-estate and aviation asset/transaction workspaces.
-- Public opportunity importers for TED, Grants.gov, USTDA, eight remote-work/freelance public feed endpoints (Remote OK, Jobicy, Arbeitnow, Himalayas, We Work Remotely, WordPress Jobs, and Hacker News hiring/freelance via HNRSS) and Kaduna open-contracting data. The World Bank historical-slice importer is paused pending replacement.
+- Public opportunity importers for TED, Grants.gov, World Bank Finances One, USTDA, eight remote-work/freelance public feed endpoints (Remote OK, Jobicy, Arbeitnow, Himalayas, We Work Remotely, WordPress Jobs, and Hacker News hiring/freelance via HNRSS) and Kaduna open-contracting data.
 - Authenticated task queue, approval gates, retry/cancel controls and AI task worker.
 - Portfolio draft, client delivery, acceptance and feedback records.
 - Paystack checkout and transaction verification functions.
