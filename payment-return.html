@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payment Status | Velora Intelligence</title>
-<style>body{margin:0;padding:28px 16px;font:16px/1.6 system-ui,Arial,sans-serif;background:#07111f;color:#edf4ff}main{max-width:650px;margin:8vh auto;background:#101f32;border:1px solid #263b52;border-radius:14px;padding:24px}p{color:#a9b9cc}a{color:#63e6be}</style></head><body><main><h1>Checking payment status</h1><p id="status">Contacting Velora's secure payment verifier…</p><p><a href="store.html">Return to Velora Store</a> · <a href="dashboard.html">Command Centre</a></p><script type="module">
+<style>body{margin:0;padding:28px 16px;font:16px/1.6 system-ui,Arial,sans-serif;background:#07111f;color:#edf4ff}main{max-width:650px;margin:8vh auto;background:#101f32;border:1px solid #263b52;border-radius:14px;padding:24px}p{color:#a9b9cc}a{color:#63e6be}</style></head><body><main><h1>Checking payment status</h1><p id="status">Contacting Velora's secure payment verifier…</p><p><a href="store.html">Return to Velora Store</a> · <a href="my-downloads.html">My Downloads</a> · <a href="dashboard.html">Command Centre</a></p><script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 const supabase=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
 const node=document.getElementById('status');
@@ -13,7 +13,7 @@ try{
  else{
   const {data,error}=await supabase.functions.invoke('paystack-verify',{body:{reference}});
   if(error)throw error;
-  node.textContent=data?.message||data?.error||'Payment status could not be confirmed.';
+  node.textContent=data?.message||data?.error||'Payment status could not be confirmed.';if(data?.paid){const a=document.createElement('a');a.href='./my-downloads.html';a.textContent='Open My Downloads';node.append(' ');node.append(a);}
  }
 }catch(e){node.textContent='Verification could not complete: '+(e.message||'Please try again.');}
 </script></main></body></html>
