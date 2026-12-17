@@ -182,11 +182,21 @@ Build durable task queue, bounded agents, retries, human approvals, quality scor
 - Search broadly across all countries, languages and industries. Do not filter global discovery by the founder's CV, education, location or language.
 - Tailor personal applications only after discovery, with the CV attached to job/funding applications as requested.
 - Do not fabricate listings, counterparties, prices, inventory, licences, eligibility, verification, demand, revenue or successful integrations.
-- Internal research, code, database, testing and documentation may proceed under standing approval while preserving existing features.
-- Do not send external messages, submit applications/tenders, place orders, publish third-party listings, sign contracts, accept terms, make payments, buy subscriptions or make legal/financial commitments without explicit approval.
+- **Default operating mode: autonomous AI execution within a pre-authorized mandate.** Velora should discover, research, compare, draft, communicate, coordinate, transact and complete routine workflows itself when the relevant connector is authenticated and the tenant's rules, limits and permissions authorize the action. Do not require a human click for every routine step.
+- Routine customer/supplier follow-ups, RFQs, quote collection, approved listings, scheduling, order updates, logistics coordination and other reversible/low-risk operations may run automatically within configured templates, rate limits, spending caps and audit controls.
+- AI may prepare, negotiate and execute commercial steps within explicit pricing, volume, delivery, payment and risk boundaries. It must not invent authority, exceed a mandate, accept material changes outside approved limits or misrepresent the user.
+- **Human-only actions:** legally binding signatures, personal identity proof/biometric checks where law or provider requires the person, sworn/legal attestations, regulated approvals reserved to licensed persons, physical inspections or actions requiring a human body, and exceptional decisions outside the approved mandate.
+- Escalate only when law/provider rules require a human, the action exceeds configured financial/risk limits, a fraud/sanctions/safety/privacy alert is raised, evidence conflicts materially, or the action is irreversible and outside standing authorization. Otherwise complete the work and report it.
+- Payments, refunds, credit, insurance, investments and regulated services require the relevant licensed provider and pre-authorized transaction limits; no autonomous borrowing, investment allocation or uncapped transfers.
+- Every external action must have an authenticated connector, least-privilege scope, idempotency, pre/post validation, timestamped audit trail, receipt/evidence, failure recovery and a defined rollback or compensation path where possible.
 - Regulated finance, insurance, healthcare, aviation, mining and public procurement must use applicable licensed/authorized parties and controls.
 - The $1 billion 2027 ambition and 1,000,000 searches/second are stretch goals. Report revenue, GMV, pipeline, valuation and throughput separately.
 - Prefer free official/public sources and current infrastructure. Add paid APIs, domains, licences or infrastructure only after value/cost and owner approval are clear.
 
 ## 10. Definition of real work
 A task is complete only when Velora records its input/source and timestamp, action performed, records changed or artifact produced, validation result, errors/limitations, owner/tenant, audit event, next action and approval state. A scheduled invocation, empty page, imported URL, generated draft or queued task is not itself a completed commercial outcome.
+
+
+## 11. Autonomy implementation baseline (17 December 2026)
+
+Velora's existing queue and scheduled worker are retained. The task worker was upgraded to version 15 with an opt-in Google Search grounding path for research-oriented task families. When enabled, it requires provider grounding metadata before accepting a researched result and stores source URLs, search queries and Google's search-suggestion payload alongside the task output. It defaults to disabled until the project setting `GEMINI_GROUNDING_ENABLED=true` is configured; the grounded model defaults to `gemini-2.5-flash-lite`. This is a deployed capability, not proof that grounded research is currently enabled or that external business actions are connected. The worker still does not send communications, transact, sign or modify third-party systems. Those require dedicated, least-privilege action adapters and the autonomy controls above.
