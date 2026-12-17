@@ -1,7 +1,7 @@
 import { withSupabase } from "npm:@supabase/server@1";
 
 const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
-const API = "https://datacatalogapi.worldbank.org/dexapps/fone/api/apiservice?datasetId=DS00979&resourceId=RS00909&top=1000&type=json";
+const API_BASE = "https://datacatalogapi.worldbank.org/dexapps/fone/api/apiservice?datasetId=DS00979&resourceId=RS00909&type=json";
 const SOURCE = "World Bank Group Procurement Notice dataset";
 const SOURCE_URL = "https://financesone.worldbank.org/d/DS00979";
 const TERMS_URL = "https://datacatalogapi.worldbank.org/dexapps/fone/api/api-explorer?id=DS00979";
@@ -69,18 +69,39 @@ export default {
    if(runError)throw runError;
    runId=run.id;
 
-   const response=await fetch(API,{
-    headers:{"Accept":"application/json","User-Agent":"VeloraScheduledDiscovery/1.0"},
-    signal:AbortSignal.timeout(45000)
+   const headers={"Accept":"application/json","User-Agent":"VeloraScheduledDiscovery/1.0"};
+   const probeResponse=await fetch(API_BASE+"&skip=0&top=1",{
+    headers,signal:AbortSignal.timeout(30000)
    });
-   const raw=await response.text();
-   if(!response.ok)throw new Error("World Bank API HTTP "+response.status+": "+raw.slice(0,500));
-   const payload=JSON.parse(raw);
-   const records:Record<string,unknown>[]=Array.isArray(payload.data)?payload.data:Array.isArray(payload)?payload:[];
+   const probeRaw=await probeResponse.text();
+   if(!probeResponse.ok)throw new Error("World Bank API count request HTTP "+probeResponse.status+": "+probeRaw.slice(0,500));
+   const probe=JSON.parse(probeRaw);
+   const datasetCount=Number(probe.count);
+   if(!Number.isFinite(datasetCount)||datasetCount<1)throw new Error("World Bank API returned an invalid dataset count.");
+   const pageSize=1000;
+   const pagesToFetch=12;
+   const skip=Math.max(0,datasetCount-pageSize*pagesToFetch);
+   const records:Record<string,unknown>[]=[];
+   for(let page=0;page<pagesToFetch;page++) {
+    const pageSkip=skip+page*pageSize;
+    const response=await fetch(API_BASE+"&skip="+pageSkip+"&top="+pageSize,{
+     headers,signal:AbortSignal.timeout(45000)
+    });
+    const raw=await response.text();
+    if(!response.ok)throw new Error("World Bank API page "+(page+1)+" HTTP "+response.status+": "+raw.slice(0,500));
+    const payload=JSON.parse(raw);
+    const pageRows:Record<string,unknown>[]=Array.isArray(payload.data)?payload.data:Array.isArray(payload)?payload:[];
+    if(!pageRows.length)break;
+    records.push(...pageRows);
+    if(pageRows.length<pageSize)break;
+   }
+   if(!records.length)throw new Error("World Bank API latest-page window returned no records.");
    if(!Array.isArray(records))throw new Error("World Bank API returned an unrecognised data shape.");
    const now=new Date().toISOString();
    const rows=[];
    for(const n of records) {
+    const noticeType=str(n.notice_type);
+    if(/contract\s*award/i.test(noticeType))continue;
     const title=str(pick(n,["bid_description","description","title"])).trim();
     const id=str(pick(n,["id","notice_id","procurement_notice_id"])).trim();
     const sourceUrl=canonical(pick(n,["url","notice_url","link"]));
@@ -90,7 +111,6 @@ export default {
     const country=str(pick(n,["country_name","country"]))||null;
     const project=str(pick(n,["project_id","project_number"]))||null;
     const buyer=str(pick(n,["implementing_agency","buyer_name","agency"]))||null;
-    const noticeType=str(n.notice_type);
     const category=str(pick(n,["procurement_category","procurement_type"]));
     const method=str(pick(n,["procurement_method","method"]));
     const sourceSector=str(n.sector);
@@ -112,7 +132,7 @@ export default {
      title:title.slice(0,240),buyer_or_counterparty:buyer,country,
      description:evidence,published_at:published,deadline_at:deadline,
      source_name:SOURCE,source_url:sourceUrl,evidence_excerpt:evidence,evidence_captured_at:now,
-     source_record_id:id,status:"new",eligibility_status:"unknown",match_score:0,
+     source_record_id:id,status:deadline && deadline < now ? "expired" : "new",eligibility_status:"unknown",match_score:0,
      match_explanation:{
       method:"World Bank public procurement dataset; deterministic keyword classification",
       sector_keyword_hits:c.hits,project_id:project,notice_type:noticeType,
@@ -128,7 +148,7 @@ export default {
     source_name:SOURCE,source_type:"official_api",source_url:SOURCE_URL,
     access_mode:"public_no_key",terms_url:TERMS_URL,enabled:true,
     health_status:"healthy",last_checked_at:now,last_success_at:now,last_error:null,
-    notes:"System-initiated scheduled import. First 1,000 dataset rows per run; may include historical notices. Original notice status, deadline and eligibility must be checked."
+    notes:"System-initiated scheduled import queries the newest 12,000 rows using documented skip/top pagination. Contract awards are excluded from bid-opportunity records; expired notices are retained as expired. Original notice status, deadline and bidder eligibility still require verification. Data source updates daily; hourly ingestion is sufficient."
    },{onConflict:"organization_id,source_name,source_url"});
    if(sourceError)throw sourceError;
    let inserted=0;
@@ -144,15 +164,15 @@ export default {
      status:"succeeded",fetched_count:records.length,candidate_count:rows.length,
      inserted_count:inserted,duplicate_count:Math.max(0,rows.length-inserted),
      rejected_count:Math.max(0,records.length-rows.length),completed_at:new Date().toISOString(),
-     result_summary:{batch_limit:1000,dataset_count:payload.count??null}
+     result_summary:{page_size:1000,pages_fetched:Math.ceil(records.length/1000),window_records:records.length,dataset_count:datasetCount,offset:skip,latest_window:true,contract_awards_excluded:true,non_award_candidates:rows.length}
     }).eq("id",runId);
     if(error)throw error;
    }
    return Response.json({
     ok:true,importer:"World Bank",run_id:runId,records_returned:records.length,
     valid_records:rows.length,inserted,duplicates_or_existing:Math.max(0,rows.length-inserted),
-    total_dataset_records:payload.count??null,
-    note:"Dataset may contain historical notices. Verify original notice, open status, deadline and eligibility for the bidder's country of registration before pursuing."
+    total_dataset_records:datasetCount,offset:skip,window_records:records.length,pages_fetched:Math.ceil(records.length/1000),
+    note:"Latest dataset page imported. Contract awards excluded. Notices with past deadlines are marked expired; current status and bidder eligibility must still be checked against each original notice."
    });
   } catch(e) {
    const message=e instanceof Error?e.message:"World Bank scheduled import failed.";
