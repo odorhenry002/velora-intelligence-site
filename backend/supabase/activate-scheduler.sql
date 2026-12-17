@@ -21,16 +21,48 @@ select cron.schedule(
 );
 
 select cron.schedule(
-  'velora-worldbank-discovery-15m',
-  '*/15 * * * *',
+  'velora-worldbank-discovery-hourly',
+  '17 * * * *',
   $job$
     select net.http_post(
       url := 'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/velora-scheduled-worldbank-discovery',
       headers := jsonb_build_object('Content-Type','application/json','apikey',(select decrypted_secret from vault.decrypted_secrets where name='velora_scheduler')),
       body := '{}'::jsonb,
-      timeout_milliseconds := 15000
+      timeout_milliseconds := 120000
     );
   $job$
+);
+
+select cron.schedule(
+  'velora-grantsgov-discovery-15m',
+  '*/15 * * * *',
+  $job$
+    select net.http_post(
+      url := 'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/velora-scheduled-grantsgov-discovery',
+      headers := jsonb_build_object('Content-Type','application/json','apikey',(select decrypted_secret from vault.decrypted_secrets where name='velora_scheduler')),
+      body := '{}'::jsonb,
+      timeout_milliseconds := 60000
+    );
+  $job$
+);
+
+select cron.schedule(
+  'velora-grantsgov-detail-enrichment-5m',
+  '*/5 * * * *',
+  $job$
+    select net.http_post(
+      url := 'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/velora-grantsgov-detail-enrichment',
+      headers := jsonb_build_object('Content-Type','application/json','apikey',(select decrypted_secret from vault.decrypted_secrets where name='velora_scheduler')),
+      body := '{}'::jsonb,
+      timeout_milliseconds := 120000
+    );
+  $job$
+);
+
+select cron.schedule(
+  'velora-opportunity-task-generator-15m',
+  '*/15 * * * *',
+  $select public.velora_enqueue_opportunity_review_jobs();$
 );
 
 select cron.schedule(
