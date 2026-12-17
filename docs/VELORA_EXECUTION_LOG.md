@@ -4,7 +4,7 @@
 **Repository:** https://github.com/odorhenry002/velora-intelligence-site  
 **Live site:** https://odorhenry002.github.io/velora-intelligence-site/  
 **Supabase project:** `gecptrxvdjwdtlktmmry` (eu-west-1)  
-**Last verified snapshot:** 17 December 2026, 19:05 WAT (UTC+1)  
+**Last verified snapshot:** 17 December 2026, 20:55 WAT (UTC+1)  
 **Purpose:** One durable, evidence-based record of product decisions, implementation, deployments, operations, blockers, approvals and commercial outcomes.
 
 > This log separates deployed code, running infrastructure, observed data, aspirations and uncompleted work. A commit is not proof of a working feature; a discovered record is not a verified opportunity; a pending payment is not revenue.
@@ -35,7 +35,7 @@ The product lifecycle is:
 
 Do not silently exclude opportunities based on founder location, CV, education, language, sector, profile or assumed eligibility. Preserve all records and label unknown eligibility as unknown. Apply source-specific legal restrictions, deadlines and genuine eligibility only as facts, not guessed filters.
 
-## 2. Verified infrastructure snapshot
+## 2. Verified infrastructure snapshot (historical — 19:05 WAT; see Section 20 for the latest correction)
 
 | Area | Observed state at snapshot | Interpretation |
 |---|---:|---|
@@ -328,3 +328,58 @@ Do not rewrite prior entries to make progress appear better. Append corrections 
 - Roadmap updated: no fixed daily revenue cap; do not filter out legitimate six-figure or larger deals solely because of their size. Require due diligence, authority, scope, counterparties, delivery capacity, legal compliance and payment security.
 - Distinguish pipeline value from signed contracts, delivered work, invoiced amounts and collected cash. Optimise for profitable conversion, recurring revenue, time-to-cash and repeat business.
 - The installable mobile command app is committed in the separate Velora repository. The latest GitHub Pages publication for the new app has not yet been verified; until deployment succeeds, the app URL may not load publicly.
+
+
+## 20. Live verification correction and deployment repair — 17 December 2026, 20:55 WAT
+
+This section supersedes the 19:15 WAT metric snapshot for current operating status. Earlier entries remain as historical evidence.
+
+### Current database and runtime evidence
+
+- Supabase project `gecptrxvdjwdtlktmmry` is `ACTIVE_HEALTHY`, PostgreSQL 17.
+- `sector_opportunities`: **8,476 records across all 17 sectors**. The grouped sector counts reconcile exactly to 8,476.
+- `source_verified=true`: **0 records**; all 8,476 remain unverified at the source-verification flag.
+- Deadline fields: 886 future timestamps, 3,425 past timestamps, 4,165 null. These values do not establish whether a notice is currently open.
+- `sector_source_registry`: 62 entries — 16 enabled/healthy, 9 auth-required and 37 not tested.
+- `sector_source_runs`: 383 total — 339 succeeded, 2 partial and 42 failed.
+- `automation_jobs`: 147 total — 105 completed and 42 queued. No failed status appeared in the current grouped status query.
+- 43 Edge Functions are listed ACTIVE. This is deployment metadata, not proof that every function works.
+- 10 active cron jobs are configured. The nine recurring jobs had successful runs in the preceding 24 hours; weekly cleanup had no run in that 24-hour window, as expected.
+- Activity events: 8,833.
+- Commercial records: 0 deals, 0 sales prospects, 0 revenue-ledger entries. Supplier directory and promoted supplier leads remain empty.
+- Store: 7 pending orders worth NGN 175,000, 0 paid orders. Pending order value is not revenue.
+
+### Grants.gov enrichment repair and live test
+
+- Supabase logs showed `velora-grantsgov-detail-enrichment` failing at boot because `remainingCount` and `remainingError` were declared twice.
+- Removed the duplicate declaration, added the full function source to the repository at `supabase/functions/velora-grantsgov-detail-enrichment/index.ts`, and deployed Edge Function **v9**.
+- A controlled scheduler-authenticated invocation returned HTTP 200: **50 records enriched, 0 errors**, with 1,132 remaining for detail enrichment.
+- The function explicitly preserves `source_verified=false` and `eligibility_status=unassessed`. Enrichment must not be misreported as verification or eligibility.
+
+### Source-verification gap identified
+
+- The existing `velora-opportunity-source-verifier` function reads and updates the legacy `public.opportunities` table, which currently has 14 rows.
+- The main 8,476-record inventory is `public.sector_opportunities`. The legacy verifier does not process that inventory.
+- Therefore the main sector inventory has zero source-verified records. A dedicated, source-domain-restricted verifier and scheduler for `sector_opportunities` is a P1 build item. It must preserve unknown status and must not treat HTTP 200 alone as proof that an opportunity is open or eligible.
+
+### GitHub Pages and Actions correction
+
+- GitHub's generated branch-based Pages workflow succeeded in run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057), publishing commit `e598b4c31fc542326d2ed2094d85ebf12a97733e`.
+- Comparing that published commit with current main showed only workflow/backend changes; no HTML or static assets changed. The published frontend content therefore has no pending static-file changes from the later commits.
+- The redundant custom `.github/workflows/static.yml` was removed in commit `968fb948348eae7a6657cf13931f986f06c6c5ce`; it was repeatedly failing before runner assignment while GitHub Pages already used the generated branch-deployment workflow.
+- The health-check workflow was changed to manual and scheduled triggers, independent of the removed workflow.
+- The source-validation workflow remains unresolved: latest run [50143592118](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50143592118) failed with an empty steps list. This is not evidence that the validator itself failed; GitHub did not start its job. The owner-side runner/account issue still requires resolution.
+- An external HTTP page-load test was not confirmed in this audit. The successful GitHub Pages build is verified; end-user reachability must be checked separately.
+
+### Security and commercial warnings
+
+- Supabase issue checks currently report two warnings: leaked-password protection is disabled, and authenticated users can execute `public.create_organization(text)`, a SECURITY DEFINER function. Review the intended authorization before changing privileges; enable leaked-password protection in the Supabase Auth settings.
+- Paystack functions are deployed and the owner reports Live Mode is active, but there are no paid orders in the database. A genuine payment, webhook reconciliation, fulfilment and customer acceptance flow remains unverified.
+
+### Current next actions
+
+1. Resolve GitHub runner provisioning and confirm the Pages URL from a real external browser.
+2. Build a source-domain-restricted verifier for `sector_opportunities`; test it on a small batch before scheduling broader checks.
+3. Diagnose 42 failed and 2 partial source runs; expand public feeds and connect credentialed sources with authorized credentials.
+4. Populate the sales pipeline from evidence-backed leads and complete a genuine customer payment-to-fulfilment test.
+5. Connect permitted commerce, procurement and logistics partners and measure actual usage before scaling infrastructure.
