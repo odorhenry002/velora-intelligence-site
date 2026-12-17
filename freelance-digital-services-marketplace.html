@@ -75,7 +75,27 @@ async function init(){
  const {data:{session},error}=await db.auth.getSession();if(error)throw error;
  if(!session){say('status','Sign in to create a profile, publish services, post a brief or submit proposals. Public listings can still be browsed.');$('app').classList.remove('hidden');await loadPublic();return;}
  user=session.user;say('status','Signed in. Your drafts and proposals are private to your account; public listings are visible to everyone.');
- $('app').classList.remove('hidden');await Promise.all([loadProfile(),loadPublic(),loadMine()]);
+ $('app').classList.remove('hidden');await loadProfile();prefillVeloraDraft();await seedVeloraDrafts();await Promise.all([loadPublic(),loadMine()]);
+}
+async function seedVeloraDrafts(){
+ if(!user)return;
+ if(!profile){
+  const row={user_id:user.id,display_name:'Velora Intelligence',headline:'AI-assisted global opportunity research and procurement intelligence',bio:$('bio').value,country:'Nigeria',timezone:'Africa/Lagos',languages:['English (working language; other source languages retained where available)'],categories:['Business research','Procurement intelligence','Supplier discovery','Opportunity research','Digital services'],skills:['Public-source research','Opportunity mapping','Supplier research','Market comparison','Research synthesis','Proposal drafting'],availability:'available',visibility:'draft'};
+  const {error}=await db.from('marketplace_provider_profiles').insert(row);
+  if(error&&error.code!=='23505')throw error;
+  if(!error)profile=row;
+ }
+ const existing=await db.from('marketplace_service_offerings').select('id').eq('provider_user_id',user.id).limit(1);
+ if(existing.error)throw existing.error;
+ if((existing.data||[]).length===0){
+  const rows=[
+   {provider_user_id:user.id,title:'Global market and opportunity research report',category:'Consulting & professional services',description:'Deliverable: a structured research brief for a defined country, sector or commercial question. Includes search scope, dated source links, opportunity summaries, published eligibility or geography notes, and a concise comparison. Research is limited to accessible public sources; coverage is not guaranteed exhaustive. No invented contacts, supplier verification, legal advice, bidding, outreach or transactions. Client must provide the research question and scope.',currency_code:'USD',status:'draft'},
+   {provider_user_id:user.id,title:'Supplier discovery and procurement market scan',category:'Consulting & professional services',description:'Deliverable: a source-linked shortlist of potential suppliers for a specified product, service and destination, with publicly available company details, product fit indicators and questions for buyer due diligence. Listings are research leads, not verified suppliers. No guarantee of stock, pricing, licences, quality, shipping, or authority to negotiate or place orders. Buyer must independently verify each supplier before contracting.',currency_code:'USD',status:'draft'},
+   {provider_user_id:user.id,title:'Business opportunity and tender research brief',category:'Consulting & professional services',description:'Deliverable: a research brief identifying publicly accessible tenders, contracts, grants or partnership opportunities within a client-defined scope, with original links, published deadlines, eligibility information and required-document summaries where available. The scan is bounded by accessible sources and is not an exhaustive guarantee. No bid submission, application, representation, legal opinion or guarantee of award.',currency_code:'USD',status:'draft'}
+  ];
+  const {error}=await db.from('marketplace_service_offerings').insert(rows);
+  if(error)throw error;
+ }
 }
 async function loadProfile(){
  const {data,error}=await db.from('marketplace_provider_profiles').select('*').eq('user_id',user.id).maybeSingle();if(error)throw error;profile=data;
