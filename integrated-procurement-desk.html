@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Velora | Integrated Procurement Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#102137;--ink:#edf4ff;--muted:#a9b9cc;--line:#2a4058;--accent:#63e6be;--warn:#ffd27a}*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07111f,#122943);color:var(--ink);font:15px/1.5 system-ui,Arial,sans-serif}.wrap{width:min(1250px,95%);margin:auto;padding:24px 0 60px}a{color:var(--accent)}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.metric{background:#172e46;border-radius:10px;padding:14px}.metric strong{display:block;color:var(--accent);font-size:1.45rem;overflow-wrap:anywhere}.muted,.small{color:var(--muted)}.small{font-size:.88rem}.notice{background:#172e46;border-radius:8px;padding:12px;margin:10px 0}button{border:0;border-radius:8px;padding:10px 14px;background:var(--accent);color:#062018;font-weight:800;cursor:pointer}button.alt{background:transparent;border:1px solid var(--line);color:var(--ink)}button:disabled{opacity:.5;cursor:wait}input,select,textarea{width:100%;margin-top:5px;background:#081626;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:10px}label{display:block}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:850px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--accent)}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px}.warn{color:var(--warn)}.tag{border:1px solid var(--line);padding:2px 7px;border-radius:12px}
+</style></head><body><main class="wrap">
+<a href="global-command-dashboard.html">← Global command dashboard</a> · <a href="supplier-sourcing-quotes.html">Supplier sourcing & quotes</a> · <a href="commercial-sales-pipeline.html">Commercial sales pipeline</a>
+<p class="muted">VELORA INTELLIGENCE · PROCUREMENT-TO-REVENUE WORKFLOW</p><h1>Integrated Procurement Desk</h1>
+<p class="muted">Capture buyer demand, compare supplier quotations and convert an approved sourcing opportunity into a commercial deal with traceable database links.</p>
+<section class="panel"><div id="status" class="notice">Checking signed-in workspace…</div><button id="refresh" class="alt">Refresh all records</button> <span id="updated" class="small"></span></section>
+<div class="grid" id="metrics"></div>
+<div class="two">
+<section class="panel"><h2>1 · Register buyer demand</h2><div class="grid">
+<label>Demand type<select id="recordType"><option value="wholesale_buyer_demand">Wholesale buyer demand</option><option value="retail_buyer_demand">Retail buyer demand</option><option value="private_label_demand">Private-label demand</option><option value="consumer_goods_tender">Consumer goods tender</option></select></label>
+<label>Product / service category<input id="category" maxlength="180" required></label>
+<label>Request title<input id="requestTitle" maxlength="240" required></label>
+<label>Buyer country<input id="country" maxlength="120" required></label>
+<label>Destination market<input id="destination" maxlength="180"></label>
+<label>Quantity / stock required<input id="quantity" maxlength="160" placeholder="e.g. 2,000 units"></label>
+<label>Minimum order quantity<input id="moq" maxlength="120"></label>
+<label>Target unit price (optional)<input id="budget" type="number" min="0" step="any"></label>
+<label>Currency<input id="currency" maxlength="3" value="NGN"></label>
+<label>Packaging / unit<input id="unit" maxlength="120"></label>
+<label>Required by<input id="deadline" type="date"></label>
+<label>Source / buyer brief URL (HTTPS)<input id="source" type="url"></label>
+</div><label>Specifications, compliance and delivery requirements<textarea id="notes" rows="3" maxlength="4000"></textarea></label>
+<p class="small">New demand is saved as unverified. Record only buyer information you are authorised to hold.</p><button id="saveRequest">Save buyer request</button></section>
+<section class="panel"><h2>2 · Create deal from a request and quote</h2><div class="grid">
+<label>Buyer request<select id="requestSelect"><option value="">Select buyer request (optional)</option></select></label>
+<label>Supplier quote<select id="quoteSelect"><option value="">Select supplier quote (optional)</option></select></label>
+<label>Deal title<input id="dealTitle" maxlength="200" required></label>
+<label>Sector / category<input id="dealCategory" maxlength="80" required></label>
+<label>Counterparty<input id="counterparty" maxlength="200"></label>
+<label>Country<input id="dealCountry" maxlength="100"></label>
+<label>Estimated deal value<input id="dealValue" type="number" min="0" step="any" value="0"></label>
+<label>Currency<input id="dealCurrency" maxlength="3" value="NGN"></label>
+<label>Commission rate (%)<input id="rate" type="number" min="0" max="100" step="any" value="0"></label>
+<label>Follow-up date<input id="followup" type="date"></label>
+</div><label>Commercial scope / next action<textarea id="dealDescription" rows="3" maxlength="4000"></textarea></label>
+<p class="small">Choose a buyer request and/or supplier quote to attach a database-enforced, same-organisation relationship. A commission estimate is not income. Do not use an unagreed commission rate.</p><button id="createDeal">Create linked commercial deal</button></section>
+</div>
+<section class="panel"><h2>Buyer demand register</h2><div class="tablewrap"><table><thead><tr><th>Request</th><th>Category</th><th>Buyer market</th><th>Quantity</th><th>Deadline</th><th>Verification</th><th>Status</th></tr></thead><tbody id="requestRows"></tbody></table></div></section>
+<section class="panel"><h2>Available supplier quotations</h2><div class="tablewrap"><table><thead><tr><th>Supplier</th><th>Item</th><th>Quantity</th><th>Unit price</th><th>Estimated landed total</th><th>Currency</th><th>Verification</th><th>Status</th></tr></thead><tbody id="quoteRows"></tbody></table></div></section>
+<section class="panel"><h2>Linked commercial deals</h2><div class="tablewrap"><table><thead><tr><th>Deal</th><th>Buyer request</th><th>Supplier quote</th><th>Value</th><th>Expected commission</th><th>Stage</th><th>Verification</th></tr></thead><tbody id="dealRows"></tbody></table></div></section>
+<section class="panel"><h2>Workflow and controls</h2><ol><li>Capture a genuine buyer requirement and keep the source evidence.</li><li>Register suppliers and quotations in the supplier workspace; compare matching specifications and landed costs.</li><li>Use this page to create a deal linked to the selected buyer request and supplier quote.</li><li>Verify counterparties, quote validity, availability, compliance and delivery terms before proposing anything.</li><li>Only record agreed commissions, invoices and receipts in the revenue ledger when supporting evidence exists. Reconcile receipts independently.</li></ol><p class="small warn">This workspace does not contact buyers or suppliers, send quotations, submit tenders, award orders, issue purchase orders, accept contracts or initiate payments. Those external actions require your review and approval.</p></section>
+</main>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const db=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
+const $=id=>document.getElementById(id);let session=null,orgId=null,requests=[],quotes=[],suppliers=[],deals=[];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2});
+const landed=q=>Number(q.quantity)*Number(q.unit_price)+Number(q.freight_cost||0)+Number(q.insurance_cost||0)+Number(q.tax_cost||0)+Number(q.duty_cost||0);
+function status(s){$('status').textContent=s}
+function render(){
+ const m=[['Buyer requests',requests.length],['Unverified requests',requests.filter(x=>x.verification_status!=='verified').length],['Supplier quotations',quotes.length],['Verified quotations',quotes.filter(x=>x.verification_status==='verified').length],['Commercial deals',deals.length],['Deals linked to both sides',deals.filter(x=>x.procurement_record_id&&x.supplier_quote_id).length]];
+ $('metrics').innerHTML=m.map(([k,v])=>'<div class="metric"><strong>'+esc(v)+'</strong><span class="small">'+esc(k)+'</span></div>').join('');
+ $('requestSelect').innerHTML='<option value="">Select buyer request (optional)</option>'+requests.map(r=>'<option value="'+r.id+'">'+esc(r.title)+' · '+esc(r.country)+'</option>').join('');
+ $('quoteSelect').innerHTML='<option value="">Select supplier quote (optional)</option>'+quotes.map(q=>'<option value="'+q.id+'">'+esc(suppliers.find(s=>s.id===q.supplier_id)?.supplier_name||'Supplier')+' · '+esc(q.item_description)+' · '+esc(q.currency_code)+' '+fmt(landed(q))+'</option>').join('');
+ $('requestRows').innerHTML=requests.map(r=>'<tr><td><b>'+esc(r.title)+'</b><div class="small">'+esc(r.record_type.replaceAll('_',' '))+'</div></td><td>'+esc(r.product_category)+'</td><td>'+esc(r.country)+(r.destination_market?' → '+esc(r.destination_market):'')+'</td><td>'+esc(r.quantity_stock_capacity||'—')+'</td><td>'+esc(r.deadline||'—')+'</td><td>'+esc(r.verification_status)+'</td><td>'+esc(r.status)+'</td></tr>').join('')||'<tr><td colspan="7">No buyer requests recorded.</td></tr>';
+ $('quoteRows').innerHTML=quotes.map(q=>'<tr><td>'+esc(suppliers.find(s=>s.id===q.supplier_id)?.supplier_name||'Supplier')+'</td><td>'+esc(q.item_description)+'</td><td>'+fmt(q.quantity)+' '+esc(q.unit_of_measure||'')+'</td><td>'+esc(q.currency_code)+' '+fmt(q.unit_price)+'</td><td><b>'+esc(q.currency_code)+' '+fmt(landed(q))+'</b></td><td>'+esc(q.currency_code)+'</td><td>'+esc(q.verification_status)+'</td><td>'+esc(q.quote_status)+'</td></tr>').join('')||'<tr><td colspan="8">No supplier quotations recorded.</td></tr>';
+ $('dealRows').innerHTML=deals.map(d=>'<tr><td><b>'+esc(d.title)+'</b><div class="small">'+esc(d.category)+'</div></td><td>'+esc(requests.find(r=>r.id===d.procurement_record_id)?.title||'Not linked')+'</td><td>'+esc(quotes.find(q=>q.id===d.supplier_quote_id)?.item_description||'Not linked')+'</td><td>'+esc(d.currency_code)+' '+fmt(d.estimated_value)+'</td><td>'+esc(d.currency_code)+' '+fmt(d.expected_commission)+'</td><td>'+esc(d.stage)+'</td><td>'+esc(d.verification_status)+'</td></tr>').join('')||'<tr><td colspan="7">No commercial deals recorded.</td></tr>';
+}
+async function load(){
+ const [a,b,c,d]=await Promise.all([
+  db.from('global_retail_consumer_commerce_records').select('*').eq('organization_id',orgId).in('record_type',['retail_buyer_demand','wholesale_buyer_demand','private_label_demand','consumer_goods_tender']).order('created_at',{ascending:false}).limit(500),
+  db.from('supplier_quotes').select('*').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(500),
+  db.from('supplier_directory').select('id,supplier_name,country').eq('organization_id',orgId).limit(500),
+  db.from('commercial_deals').select('*').eq('organization_id',orgId).order('updated_at',{ascending:false}).limit(500)
+ ]);
+ for(const x of [a,b,c,d])if(x.error)throw x.error;
+ requests=a.data||[];quotes=b.data||[];suppliers=c.data||[];deals=d.data||[];render();$('updated').textContent='Updated '+new Date().toLocaleString();
+}
+function validHttps(v){if(!v)return true;try{return new URL(v).protocol==='https:'}catch{return false}}
+$('saveRequest').onclick=async()=>{
+ const title=$('requestTitle').value.trim(),category=$('category').value.trim(),country=$('country').value.trim(),currency=$('currency').value.trim().toUpperCase(),url=$('source').value.trim(),budget=$('budget').value;
+ if(title.length<2||!category||!country||!/^[A-Z]{3}$/.test(currency)||!validHttps(url)|| (budget!==''&&(!Number.isFinite(Number(budget))||Number(budget)<0))){status('Check title, category, country, three-letter currency, optional budget and HTTPS source.');return}
+ const payload={organization_id:orgId,created_by:session.user.id,record_type:$('recordType').value,product_category:category,title,country,destination_market:$('destination').value.trim()||null,quantity_stock_capacity:$('quantity').value.trim()||null,minimum_order_quantity:$('moq').value.trim()||null,unit_price:budget===''?null:Number(budget),currency_code:currency,packaging_unit:$('unit').value.trim()||null,deadline:$('deadline').value||null,source_url:url||null,notes:$('notes').value.trim()||null,verification_status:'unverified',status:'new'};
+ const b=$('saveRequest');b.disabled=true;try{const {error}=await db.from('global_retail_consumer_commerce_records').insert(payload);if(error)throw error;status('Buyer request saved as unverified.');['category','requestTitle','country','destination','quantity','moq','budget','unit','deadline','source','notes'].forEach(id=>$(id).value='');await load()}catch(e){status('Could not save buyer request: '+e.message)}finally{b.disabled=false}
+};
+$('requestSelect').onchange=()=>{
+ const r=requests.find(x=>x.id===$('requestSelect').value);if(!r)return;
+ $('dealTitle').value='Sourcing: '+r.title;$('dealCategory').value=r.product_category;$('dealCountry').value=r.country;$('dealCurrency').value=r.currency_code||'NGN';$('dealDescription').value='Buyer request: '+r.title+'\nDestination: '+(r.destination_market||'Not specified')+'\nQuantity: '+(r.quantity_stock_capacity||'Not specified')+'\nRequirements: '+(r.notes||'');
+};
+$('quoteSelect').onchange=()=>{
+ const q=quotes.find(x=>x.id===$('quoteSelect').value);if(!q)return;
+ $('dealValue').value=landed(q).toFixed(2);$('dealCurrency').value=q.currency_code;$('counterparty').value=suppliers.find(s=>s.id===q.supplier_id)?.supplier_name||'';
+};
+$('createDeal').onclick=async()=>{
+ const title=$('dealTitle').value.trim(),category=$('dealCategory').value.trim(),currency=$('dealCurrency').value.trim().toUpperCase(),value=Number($('dealValue').value),rate=Number($('rate').value),requestId=$('requestSelect').value||null,quoteId=$('quoteSelect').value||null;
+ if(title.length<1||category.length<1||!/^[A-Z]{3}$/.test(currency)||!Number.isFinite(value)||value<0||!Number.isFinite(rate)||rate<0||rate>100){status('Enter a deal title, category, valid currency, non-negative value and commission rate from 0–100.');return}
+ if(!requestId&&!quoteId){status('Link at least one buyer request or supplier quote to this deal.');return}
+ const payload={organization_id:orgId,created_by:session.user.id,procurement_record_id:requestId,supplier_quote_id:quoteId,title,category,deal_type:'brokerage',description:$('dealDescription').value.trim()||null,counterparty_name:$('counterparty').value.trim()||null,country:$('dealCountry').value.trim()||null,estimated_value:value,currency_code:currency,commission_rate:rate,expected_commission:Number((value*rate/100).toFixed(2)),stage:'qualifying',verification_status:'unverified',next_action:'Verify buyer requirement, supplier quotation and commercial authority before outreach.',follow_up_date:$('followup').value||null};
+ const b=$('createDeal');b.disabled=true;try{const {error}=await db.from('commercial_deals').insert(payload);if(error)throw error;status('Linked deal created. It remains unverified; no outreach or payment was made.');['dealTitle','dealCategory','counterparty','dealCountry','dealDescription','followup'].forEach(id=>$(id).value='');$('dealValue').value='0';$('rate').value='0';$('requestSelect').value='';$('quoteSelect').value='';await load()}catch(e){status('Deal creation failed: '+e.message)}finally{b.disabled=false}
+};
+$('refresh').onclick=()=>load().then(()=>status('Procurement desk refreshed.')).catch(e=>status('Refresh failed: '+e.message));
+(async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;session=data.session;if(!session)throw Error('Sign in to Velora first, then reopen this page.');const {data:members,error:e}=await db.from('organization_members').select('organization_id,organizations(name)').eq('user_id',session.user.id).order('created_at',{ascending:true});if(e)throw e;if(!members?.length)throw Error('No organisation membership found for this account.');const org=members.find(x=>String(x.organizations?.name||'').trim()==='VELORA INTELLIGENCE')||members[0];orgId=org.organization_id;await load();status('Connected to your organisation. Buyer requests, supplier quotes and deals are loaded with organisation-level access.')}catch(e){status('Workspace connection error: '+e.message)}})();
+</script></body></html>
