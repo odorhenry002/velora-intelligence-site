@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Velora source freshness, eligibility and opportunity review workspace."><title>Velora | Discovery Quality Centre</title>
+<style>
+:root{color-scheme:dark;--p:#102137;--ink:#edf4ff;--muted:#a9b9cc;--line:#2a4058;--a:#63e6be;--w:#ffd27a;--bad:#ff9b9b}*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07111f,#122943);color:var(--ink);font:15px/1.5 system-ui,Arial,sans-serif}.wrap{width:min(1320px,95%);margin:auto;padding:24px 0 60px}a{color:var(--a)}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1}.panel{background:var(--p);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.metric{background:#172e46;border-radius:10px;padding:14px}.metric strong{display:block;color:var(--a);font-size:1.5rem}.muted,.small{color:var(--muted)}.small{font-size:.86rem}.notice{background:#172e46;border-radius:8px;padding:12px;margin:10px 0}input,select{width:100%;margin-top:5px;background:#081626;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:10px}label{display:block}button{border:0;border-radius:8px;padding:9px 12px;background:var(--a);color:#062018;font-weight:800;cursor:pointer}button.alt{background:transparent;border:1px solid var(--line);color:var(--ink)}button:disabled{opacity:.5;cursor:wait}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:1000px}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--a)}.card{background:#0b1a2b;border:1px solid var(--line);padding:12px;border-radius:10px;margin:10px 0}.pill{border:1px solid var(--line);padding:2px 8px;border-radius:14px;font-size:.8rem;display:inline-block;margin:2px}.warn{color:var(--w)}.bad{color:var(--bad)}.good{color:var(--a)}.actions{display:flex;gap:6px;flex-wrap:wrap;min-width:210px}.actions select{min-width:145px}.source{overflow-wrap:anywhere}
+</style></head><body><main class="wrap">
+<a href="global-command-dashboard.html">← Global command dashboard</a> · <a href="global-sector-revenue-engine.html">Sector & revenue engine</a> · <a href="opportunity-matching-engine.html">Opportunity matching engine</a>
+<p class="muted">VELORA INTELLIGENCE · SOURCE GOVERNANCE & LEAD QUALITY</p><h1>Discovery Quality Centre</h1>
+<p class="muted">Monitor public-source freshness, expiry, importer runs and eligibility. Human reviewers can verify source records and classify eligibility; the system never invents verification.</p>
+<section class="panel"><div id="status" class="notice">Connecting to your signed-in workspace…</div><button id="refresh" class="alt">Refresh audit</button> <span id="updated" class="small"></span></section>
+<div class="grid" id="metrics"></div>
+<section class="panel"><h2>Source health registry</h2><div class="tablewrap"><table><thead><tr><th>Source</th><th>Enabled</th><th>Health</th><th>Last checked</th><th>Last success</th><th>Latest importer run</th><th>Recent result</th><th>Last error</th></tr></thead><tbody id="sourceRows"></tbody></table></div></section>
+<section class="panel"><h2>Opportunity quality filters</h2><div class="grid">
+<label>Source<select id="sourceFilter"><option value="">All sources</option></select></label>
+<label>Sector<select id="sectorFilter"><option value="">All sectors</option><option value="real_estate">Real estate</option><option value="aviation">Aviation</option><option value="energy">Energy</option><option value="construction">Construction</option><option value="technology">Technology</option><option value="finance">Finance</option><option value="agriculture">Agriculture</option><option value="healthcare">Healthcare</option><option value="transport">Transport</option><option value="maritime">Maritime</option><option value="manufacturing">Manufacturing</option><option value="mining">Mining</option><option value="telecoms">Telecoms</option><option value="education">Education</option><option value="professional_services">Professional services</option><option value="hospitality">Hospitality</option><option value="public_sector">Public sector</option></select></label>
+<label>Quality state<select id="qualityFilter"><option value="needs_review">Needs review</option><option value="all">All records</option><option value="verified">Source verified</option><option value="unverified">Source unverified</option><option value="eligible">Eligibility verified</option><option value="unknown">Eligibility unknown / unassessed</option><option value="expired">Expired</option></select></label>
+<label>Commercial status<select id="statusFilter"><option value="">All statuses</option><option>new</option><option>screening</option><option>qualified</option><option>disqualified</option><option>pursuing</option><option>proposal_draft</option><option>awaiting_human_action</option><option>submitted_by_user</option><option>won</option><option>lost</option><option>expired</option><option>on_hold</option></select></label>
+<label>Search<input id="search" placeholder="Title, buyer, country or sector"></label>
+<label>Page size<select id="pageSize"><option>25</option><option>50</option><option>100</option></select></label>
+</div><div class="notice small">Source verification means a reviewer checked the original publisher/source. Eligibility verification means the reviewer checked the actual buyer/tender/employer rules and country requirements. A source being healthy does not mean every listing is active or eligible.</div><button id="apply" class="alt">Apply filters</button> <span id="pageInfo" class="small"></span></section>
+<section class="panel"><h2>Review opportunities</h2><div id="opportunityRows"><div class="notice">Loading…</div></div><div class="actions"><button id="prev" class="alt">Previous</button><button id="next" class="alt">Next</button></div></section>
+<section class="panel"><h2>Recent importer runs</h2><div class="tablewrap"><table><thead><tr><th>Started</th><th>Source</th><th>Importer</th><th>Status</th><th>Fetched</th><th>Candidates</th><th>Inserted</th><th>Duplicates</th><th>Rejected</th><th>Errors / summary</th></tr></thead><tbody id="runRows"></tbody></table></div></section>
+<section class="panel"><h2>Quality rules</h2><ul><li>Public-feed importers keep source verification false and eligibility unknown until a human checks the original source.</li><li>Expired records are not treated as open opportunities. A missing deadline means unknown, not automatically open.</li><li>Do not change source verification based on a successful feed fetch alone.</li><li>Before marking eligible, check geographic eligibility, application/tender deadline, required registrations, licences, qualifications, budget, funding terms and delivery capacity.</li><li>Mark a record qualified only after source and eligibility are both verified. External applications and commercial outreach remain subject to approval.</li></ul></section>
+</main>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const db=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
+const $=id=>document.getElementById(id);let session=null,orgId=null,opps=[],sources=[],runs=[],page=0,filtered=[];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const date=s=>s?new Date(s).toLocaleString():'—';
+function status(s){$('status').textContent=s}
+function metric(k,v){return '<div class="metric"><strong>'+esc(v)+'</strong><span class="small">'+esc(k)+'</span></div>'}
+function renderSources(){
+ const last=new Map();for(const r of runs){if(!last.has(r.source_name))last.set(r.source_name,r)}
+ $('sourceRows').innerHTML=sources.map(s=>{const r=last.get(s.source_name);return '<tr><td><b>'+esc(s.source_name)+'</b><div class="small source"><a href="'+esc(s.source_url)+'" target="_blank" rel="noopener">Source endpoint</a>'+(s.terms_url?' · <a href="'+esc(s.terms_url)+'" target="_blank" rel="noopener">Terms</a>':'')+'</div></td><td>'+ (s.enabled?'Yes':'No')+'</td><td>'+esc(s.health_status)+'</td><td>'+date(s.last_checked_at)+'</td><td>'+date(s.last_success_at)+'</td><td>'+esc(r?.status||'No run logged')+'</td><td>'+esc(r?('Fetched '+r.fetched_count+' / inserted '+r.inserted_count+' / rejected '+r.rejected_count):'—')+'</td><td class="small">'+esc(s.last_error||'—')+'</td></tr>'}).join('')||'<tr><td colspan="8">No registered sources.</td></tr>';
+ $('sourceFilter').innerHTML='<option value="">All sources</option>'+[...new Set(opps.map(o=>o.source_name))].sort().map(s=>'<option>'+esc(s)+'</option>').join('');
+}
+function applyFilters(){
+ const source=$('sourceFilter').value,sector=$('sectorFilter').value,q=$('search').value.toLowerCase().trim(),quality=$('qualityFilter').value,st=$('statusFilter').value,now=Date.now();
+ filtered=opps.filter(o=>{
+  const expired=o.deadline_at&&new Date(o.deadline_at).getTime()<now;
+  if(source&&o.source_name!==source)return false;if(sector&&o.sector!==sector)return false;if(st&&o.status!==st)return false;
+  if(q&&![o.title,o.buyer_or_counterparty,o.country,o.region,o.city,o.sector,o.description].join(' ').toLowerCase().includes(q))return false;
+  if(quality==='needs_review'&&(o.source_verified&&o.eligibility_status==='eligible_verified'&&!expired))return false;
+  if(quality==='verified'&&!o.source_verified)return false;if(quality==='unverified'&&o.source_verified)return false;
+  if(quality==='eligible'&&o.eligibility_status!=='eligible_verified')return false;
+  if(quality==='unknown'&&!['unknown','unassessed','potential_match'].includes(o.eligibility_status))return false;
+  if(quality==='expired'&&!expired)return false;
+  return true;
+ }).sort((a,b)=>new Date(b.evidence_captured_at)-new Date(a.evidence_captured_at));
+ page=0;renderPage();
+}
+function renderPage(){
+ const size=Number($('pageSize').value),pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.min(page,pages-1);const rows=filtered.slice(page*size,(page+1)*size);
+ $('pageInfo').textContent='Page '+(page+1)+' of '+pages+' · '+filtered.length+' records';
+ $('opportunityRows').innerHTML=rows.map(o=>{
+  const expired=o.deadline_at&&new Date(o.deadline_at).getTime()<Date.now();
+  return '<article class="card" data-id="'+o.id+'"><div><b>'+esc(o.title)+'</b> <span class="pill">'+esc(o.sector)+'</span> <span class="pill">'+esc(o.status)+'</span></div><div class="small">'+esc(o.buyer_or_counterparty||'Buyer not named')+' · '+esc([o.city,o.region,o.country].filter(Boolean).join(', ')||'Market unspecified')+' · '+esc(o.source_name)+'</div><p class="small">'+esc(String(o.description||o.evidence_excerpt||'').slice(0,450))+'</p><div class="small"><a href="'+esc(o.source_url)+'" target="_blank" rel="noopener">Open original source</a> · Published: '+date(o.published_at)+' · Deadline: '+date(o.deadline_at)+' · Captured: '+date(o.evidence_captured_at)+'</div><div><span class="pill '+(o.source_verified?'good':'warn')+'">Source '+(o.source_verified?'verified':'unverified')+'</span><span class="pill">Eligibility: '+esc(o.eligibility_status)+'</span><span class="pill '+(expired?'bad':'')+'">'+(expired?'Deadline passed':o.deadline_at?'Deadline not passed':'No deadline recorded')+'</span></div><div class="actions" style="margin-top:10px"><button class="verify" data-id="'+o.id+'" '+(o.source_verified?'disabled':'')+'>Verify original source</button><select class="eligibility" data-id="'+o.id+'"><option value="">Set eligibility…</option><option value="unknown">Unknown</option><option value="unassessed">Unassessed</option><option value="potential_match">Potential match</option><option value="eligible_verified">Eligible — verified</option><option value="ineligible">Ineligible</option></select><select class="dealstatus" data-id="'+o.id+'"><option value="">Set workflow status…</option><option value="screening">Screening</option><option value="qualified">Qualified</option><option value="disqualified">Disqualified</option><option value="on_hold">On hold</option><option value="expired">Expired</option></select><button class="save alt" data-id="'+o.id+'">Save review</button></div></article>';
+ }).join('')||'<div class="notice">No records match these filters.</div>';
+ $('prev').disabled=page===0;$('next').disabled=(page+1)>=pages;
+}
+async function allRows(table,select){let all=[],from=0;while(true){const {data,error}=await db.from(table).select(select).eq('organization_id',orgId).range(from,from+999);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<1000)break;from+=1000}return all}
+async function load(){
+ const [a,b,c]=await Promise.all([
+ allRows('sector_opportunities','id,sector,opportunity_type,title,buyer_or_counterparty,country,region,city,description,eligibility_summary,deadline_at,published_at,source_name,source_url,evidence_excerpt,evidence_captured_at,status,eligibility_status,source_verified,next_action,match_score,created_at'),
+ allRows('sector_source_registry','id,source_name,source_type,source_url,terms_url,enabled,health_status,last_checked_at,last_success_at,last_error,notes'),
+ db.from('sector_source_runs').select('id,source_name,importer_key,status,fetched_count,candidate_count,inserted_count,duplicate_count,rejected_count,error_count,error_summary,result_summary,started_at,completed_at,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(250).then(x=>{if(x.error)throw x.error;return x.data||[]})
+ ]);
+ opps=a;sources=b;runs=c;
+ const now=Date.now(),expired=opps.filter(o=>o.deadline_at&&new Date(o.deadline_at).getTime()<now).length,verified=opps.filter(o=>o.source_verified).length,eligible=opps.filter(o=>o.eligibility_status==='eligible_verified').length,upcoming=opps.filter(o=>!o.deadline_at||new Date(o.deadline_at).getTime()>=now).length;
+ $('metrics').innerHTML=[metric('Total records',opps.length),metric('Source verified',verified),metric('Eligibility verified',eligible),metric('Deadline passed',expired),metric('Not expired / no deadline',upcoming),metric('Registered sources',sources.length),metric('Enabled sources',sources.filter(s=>s.enabled).length),metric('Importer runs loaded',runs.length)].join('');
+ renderSources();applyFilters();$('updated').textContent='Audit refreshed '+new Date().toLocaleString();status('Loaded '+opps.length+' opportunities, '+sources.length+' sources and '+runs.length+' recent importer runs.');
+ $('runRows').innerHTML=runs.map(r=>'<tr><td>'+date(r.started_at||r.created_at)+'</td><td>'+esc(r.source_name)+'</td><td>'+esc(r.importer_key)+'</td><td>'+esc(r.status)+'</td><td>'+r.fetched_count+'</td><td>'+r.candidate_count+'</td><td>'+r.inserted_count+'</td><td>'+r.duplicate_count+'</td><td>'+r.rejected_count+'</td><td class="small">'+esc(r.error_summary||JSON.stringify(r.result_summary||{}).slice(0,300)||'—')+'</td></tr>').join('')||'<tr><td colspan="10">No importer runs available.</td></tr>';
+}
+$('opportunityRows').addEventListener('click',async e=>{
+ const id=e.target?.dataset?.id;if(!id)return;const row=opps.find(x=>x.id===id);if(!row)return;
+ if(e.target.classList.contains('verify')){
+  if(!confirm('Confirm you opened the original publisher/source and checked that this exact listing exists? Only confirm the source, not eligibility.'))return;
+  e.target.disabled=true;try{const {error}=await db.from('sector_opportunities').update({source_verified:true,status:row.status==='new'?'screening':row.status,next_action:'Source checked by an authorised workspace reviewer; separately verify current availability and eligibility.'}).eq('id',id).eq('organization_id',orgId);if(error)throw error;status('Source verification saved. Eligibility remains '+row.eligibility_status+'.');await load()}catch(err){status('Could not save source verification: '+err.message)}return;
+ }
+ if(e.target.classList.contains('save')){
+  const card=e.target.closest('article'),elig=card.querySelector('.eligibility').value,st=card.querySelector('.dealstatus').value;
+  if(!elig&&!st){status('Choose an eligibility value or workflow status first.');return}
+  if(elig==='eligible_verified'&&!row.source_verified){status('Verify the original source first.');return}
+  if(st==='qualified'&&(!row.source_verified||((elig||row.eligibility_status)!=='eligible_verified'))){status('To qualify this record, source verification and eligibility verification must both be complete.');return}
+  const patch={};if(elig)patch.eligibility_status=elig;if(st)patch.status=st;
+  if(st==='qualified')patch.next_action='Qualified after human source and eligibility review. External application or outreach still requires approval.';
+  if(st==='disqualified')patch.next_action='Disqualified during human review; retain source evidence for audit.';
+  e.target.disabled=true;try{const {error}=await db.from('sector_opportunities').update(patch).eq('id',id).eq('organization_id',orgId);if(error)throw error;status('Review saved for '+row.title+'.');await load()}catch(err){status('Could not save review: '+err.message)}finally{e.target.disabled=false}
+ }
+});
+$('apply').onclick=applyFilters;$('sourceFilter').onchange=applyFilters;$('sectorFilter').onchange=applyFilters;$('qualityFilter').onchange=applyFilters;$('statusFilter').onchange=applyFilters;$('pageSize').onchange=applyFilters;$('search').oninput=()=>{clearTimeout(window.__dq);window.__dq=setTimeout(applyFilters,250)};
+$('prev').onclick=()=>{page=Math.max(0,page-1);renderPage()};$('next').onclick=()=>{page++;renderPage()};$('refresh').onclick=()=>load().catch(e=>status('Refresh failed: '+e.message));
+(async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;session=data.session;if(!session)throw Error('Sign in to Velora first.');const {data:m,error:e}=await db.from('organization_members').select('organization_id,organizations(name)').eq('user_id',session.user.id).limit(50);if(e)throw e;if(!m?.length)throw Error('No organisation membership found.');orgId=(m.find(x=>String(x.organizations?.name||'').trim().toLowerCase()==='velora intelligence')||m[0]).organization_id;await load()}catch(e){status('Workspace connection error: '+e.message)}})();
+</script></main></body></html>
