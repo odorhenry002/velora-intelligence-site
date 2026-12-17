@@ -1,0 +1,69 @@
+# Velora Global Discovery & Integration Backlog
+
+**Operating rule:** discover broadly first; qualify separately. Never suppress an opportunity because it does not match the founder's CV, country, language, education, skills, sector preferences or present resources. Preserve source-native country, language, currency, date and eligibility text. Add machine-readable clues as evidence, not as proof.
+
+## Target discovery universe
+
+1. Jobs: permanent, contract, temporary, part-time, remote, onsite, internships, executive and public-service vacancies.
+2. Freelance and digital work: software, cybersecurity, cloud, AI/ML, data annotation, evaluation, translation, research, writing, design, video, tutoring, admin, sales, support, consulting and creator work.
+3. Procurement: tenders, RFQs, RFPs, EOIs, framework agreements, subcontracting, vendor registrations, consulting assignments and contract awards that reveal buyer demand.
+4. Commerce: buyer requests, supplier offers, wholesale, distribution, import/export, inventory, logistics, manufacturing, commodities, assets, franchises, licensing and partnerships.
+5. Capital and programmes: grants, prizes, accelerators, research funding, challenges, investment calls, development finance and corporate innovation programmes.
+6. Other lawful online revenue: affiliate/partner programmes, marketplaces, digital products, content monetisation, referrals, reseller programmes and platform task marketplaces.
+
+## Integration register
+
+| Source | Coverage | Access | Velora status / next step |
+|---|---|---|---|
+| Remote OK, Jobicy, Arbeitnow, Himalayas, We Work Remotely | Public remote job feeds | Public feeds / RSS | Existing remote discovery lane; audit freshness, deduplicate and preserve all countries |
+| TED | EU procurement notices | Public Search API and open data | Existing importer; audit pagination, languages, deadline freshness |
+| World Bank procurement | World Bank-financed procurement | Public data/API | Existing importer is defective: current audit found the first 1,000 records are historical (newest in 2011). Do not count as a fresh live feed until replaced with a current-notice query and tested |
+| Grants.gov | US federal grant opportunities | Search2 and fetchOpportunity documented without authentication | Next low-friction API connector; paginate, fetch details, preserve eligibility and applicant-type restrictions |
+| SAM.gov | US federal contract opportunities | Public API requires user API key | Implement after owner obtains key; store only in Supabase Vault; paginate by posted date and monitor daily limits |
+| UNGM | UN system procurement, consultancy, implementing-partner notices | Notice API uses OAuth; production client credentials issued by UNGM Secretariat | Request API access; do not scrape account-gated content or assume access |
+| ReliefWeb | Humanitarian jobs, reports and related notices | Official API documentation | Assess permitted endpoints, rate limits and attribution; ingest jobs and other opportunity types separately |
+| EBRD | Project procurement | Official portal; API/data access to assess | Assess official terms and technical interface before adapter |
+| AfDB, BPP Nigeria, BPE Nigeria, EU Funding & Tenders | Regional/national procurement and programmes | Official portals | Directory links now; evaluate open APIs/feeds and legal access before automation |
+| Account-gated marketplaces (e.g. Upwork, Fiverr, LinkedIn) | Jobs and freelance contracts | Platform-specific API, partner or user-authorized access | No scraping behind login; use approved integrations or user-authorized saved-search notifications |
+
+## Non-negotiable ingestion model
+
+- **No founder-profile matching at ingestion.** Store all records first. Search filters are optional user interface controls only.
+- Keep raw source payload or a bounded evidence snapshot, original URL, source identifier, publisher, first-seen/last-seen times, source publication time, source-native language and currency.
+- Separate discovered, source-checked, source-verified, open, closed, expired, upcoming, historical, eligibility-unknown, eligibility-evidence-found-unconfirmed and eligibility-verified. Never infer verified from a feed response.
+- Keep original source deadline text and timezone. Ambiguous dates remain ambiguous until confirmed.
+- Deduplicate by publisher identifier where available; otherwise normalized source URL plus publisher. Update observations without overwriting user notes or manually verified states.
+- Record per-source run status, records fetched, inserted, duplicates, last successful fetch, latest publication date, latest deadline, errors, latency and stale-feed alarms.
+- Use incremental windows, pagination, bounded concurrency, exponential backoff, idempotency and provider rate limits. Do not repeatedly pull the same historical page.
+- Search across languages and currencies. Store original text; translation is an additional field and never replaces the source text.
+- Show raw totals separately from unique records, verified-open records and records with unknown status.
+
+## Action and application engine
+
+The engine may autonomously research, compare, prepare drafts, prefill internal forms and queue recommended next steps. External submissions, account creation, identity attestations, binding bids, legal agreements, payment, transfers, investment allocations or messages sent in the user's name require explicit authorization or a previously defined, bounded mandate. No false claims, fabricated qualifications, forged documents, application fees or guaranteed-award claims.
+
+## Scale and operating cadence
+
+“Every second” is an aspiration for event-driven processing, not a claim that every external source publishes or permits one request per second. Use source-specific schedules, webhooks where offered, queue workers and event triggers. Measure actual end-to-end throughput and latency before publishing capacity claims. One million discovered records is not one million current, open, legitimate or actionable opportunities.
+
+## Immediate implementation order
+
+1. Fix the World Bank historical-slice importer and add stale-source alarms.
+2. Implement Grants.gov public search and detail ingestion; verify pagination and current/open status.
+3. Obtain and securely configure a SAM.gov public API key; then implement its paginated feed.
+4. Request UNGM API client credentials; implement only after authorization is granted.
+5. Assess ReliefWeb and EBRD official access methods and terms.
+6. Expand the job and commercial discovery lanes without profile matching.
+7. Build one global deduplicated index and source-health dashboard; measure new, unique, fresh and verified records separately.
+8. Add account-authorized application and marketplace connectors only after access, policy and permission checks.
+
+## Verified external references
+
+- UNGM public procurement: https://www.ungm.org/
+- UNGM API developer centre: https://developer.ungm.org/
+- Grants.gov API guide: https://www.grants.gov/api/api-guide
+- SAM.gov public Opportunities API: https://open.gsa.gov/api/get-opportunities-public-api/
+- TED API documentation: https://docs.ted.europa.eu/api/latest/index.html
+- World Bank SOURCe: https://source.worldbank.org/
+- ReliefWeb API: https://apidoc.reliefweb.int/
+- EBRD procurement: https://www.ebrd.com/work-with-us/procurement.html
