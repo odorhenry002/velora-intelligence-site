@@ -184,3 +184,10 @@ The canonical 17-sector scope, workflows, integration map and acceptance gates n
 - Grounding is **not yet enabled**: the project must set `GEMINI_GROUNDING_ENABLED=true` in Supabase Edge Function secrets. The grounded model defaults to `gemini-2.5-flash-lite`; existing non-research tasks keep the configured standard model.
 - This upgrade enables a real web-research path but does not yet provide autonomous external execution. Next build: authenticated action adapters, tenant mandates, bounded permissions, idempotency, action receipts, retries and compensation/rollback.
 - Do not describe a connector as operational until authorization, a successful API test and a real end-to-end workflow are verified.
+
+
+## 11. Protected work and digital-services coverage
+
+Freelance and remote employment remain permanent first-class Velora channels alongside all 17 sectors. Preserve existing remote-work connectors and the 413 previously imported remote-work/freelance records in the current opportunity baseline; do not delete or replace these records when adding sector importers. Expand discovery for website design/development, cloud computing, cybersecurity (defensive/authorized engagements), software engineering, AI/data work, DevOps, data/ML, design, writing, tutoring, virtual assistance, consulting and contract projects. Distinguish personal jobs from corporate service contracts, tenders and procurement. Keep source URLs, language, date, compensation evidence, remote/location status and eligibility; detect scams and never fabricate listings.
+
+Worker v16 expands grounded-search eligibility to application/proposal drafting, website, cloud, defensive cybersecurity, software build, business-development and client-follow-up task families. Grounded research remains opt-in until `GEMINI_GROUNDING_ENABLED=true` is configured.
