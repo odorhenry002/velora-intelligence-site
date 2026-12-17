@@ -17,6 +17,13 @@
 <div class="panel"><div class="small muted">DELIVERED / ACCEPTED</div><div class="stat" id="delivered">0</div></div>
 </div>
 <div class="panel"><div class="row"><h2>Order ledger</h2><button id="refresh" class="secondary">Refresh records</button></div><p class="small muted">Customer email and order references are visible only in this authenticated owner workspace. Never share payment credentials or full customer data publicly.</p><div id="orders"></div></div>
+<div class="panel">
+ <h2>Private digital product files</h2>
+ <p class="small muted">Provision the current toolkit files into the private Supabase Storage bucket. Only a Velora workspace owner can run this. This does not publish products or charge customers.</p>
+ <button id="provisionAssets">Provision / refresh private toolkit files</button>
+ <p id="assetStatus" class="small muted" aria-live="polite">Private delivery is not provisioned yet.</p>
+ <p class="small muted">After provisioning, review the product contents and approve publication separately. Customer downloads require a paid order and signed, time-limited links.</p>
+</div>
 </section>
 </main>
 <script type="module">
@@ -39,6 +46,15 @@ function render(){
 async function save(id,btn){btn.disabled=true;try{const get=(a)=>document.querySelector('['+a+'="'+id+'"]')?.value||'';const body={order_id:id,fulfilment_type:get('data-type'),delivery_status:get('data-status'),due_at:get('data-due')?new Date(get('data-due')+'T12:00:00Z').toISOString():null,delivery_summary:get('data-summary'),delivery_url:get('data-url'),tracking_reference:get('data-ref'),internal_notes:get('data-notes')};await api('POST',body);msg('Delivery record saved. Payment status was not changed.');await load();}catch(e){msg(e.message,true);}finally{btn.disabled=false;}}
 async function load(){msg('Loading verified order ledger…');const data=await api('GET');orders=data.orders||[];fulfilments=data.fulfilments||[];render();msg('Loaded '+orders.length+' orders. '+(data.note||''));}
 $('refresh').addEventListener('click',()=>load().catch(e=>msg(e.message,true)));
+$('provisionAssets').addEventListener('click',async()=>{
+ const button=$('provisionAssets');button.disabled=true;$('assetStatus').textContent='Uploading toolkit files to private storage…';
+ try{
+  const {data,error}=await supabase.functions.invoke('store-digital-delivery',{body:{action:'provision'}});
+  if(error)throw error;
+  $('assetStatus').textContent='Success: '+data.uploaded_count+' private files uploaded across '+data.products_provisioned.length+' products. '+data.note;
+ }catch(e){$('assetStatus').textContent='Provisioning failed: '+(e.message||'Please retry.');}
+ finally{button.disabled=false;}
+});
 $('signout').addEventListener('click',async()=>{await supabase.auth.signOut();location.href='./auth.html';});
 async function start(){try{const {data,error}=await supabase.auth.getSession();if(error)throw error;session=data.session;if(!session)throw new Error('Sign in first.');$('app').hidden=false;await load();}catch(e){msg(e.message,true);}}
 start();
