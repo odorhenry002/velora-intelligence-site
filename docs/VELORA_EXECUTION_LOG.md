@@ -439,3 +439,31 @@ The official World Bank dataset currently includes records such as Nigeria's IDE
 2. Diagnose 44 failed and 2 partial source runs; investigate the two AfDB 403 feed blocks and test the 36 untested sources.
 3. Connect SAM.gov after a valid API key is configured; do not store credentials in source code or chat.
 4. Populate a qualified supplier/prospect pipeline and prove a real payment-to-fulfilment transaction before paid scale-up.
+
+
+## 23. Public site reachability and final status refresh — 17 December 2026, 21:12 WAT
+
+### Public website HTTP verification
+
+- Used Supabase's external HTTP client to check every URL listed in `.github/workflows/site-health.yml`, plus `/velora-mobile.html`.
+- All **42 of 42** requests returned HTTP 200 with no network error.
+- The homepage, mobile page and Global Command Dashboard were also checked individually and each returned HTTP 200.
+- This confirms that the published pages are reachable from an independent server network. If a particular Android device still reports `ERR_CONNECTION_REFUSED`, the remaining issue is likely on that device/network/DNS path rather than a general GitHub Pages outage.
+- The last successful GitHub Pages generated deployment remains run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057). The commits after that build changed only docs, workflow files and Supabase functions; no static HTML/assets changed.
+
+### Current state after the reachability check
+
+- 8,479 opportunities across 17 sectors; 3,138 source-verified, 5,341 not yet verified.
+- Source registry: 63 total — 16 enabled/healthy, 9 auth-required, 36 not tested, 2 degraded.
+- Source runs: 395 total — 349 succeeded, 2 partial, 44 failed.
+- Automation: 152 tasks — 110 completed, 41 queued, 1 running. All 152 are approved for internal automation; this is not authority for external commitments.
+- 45 Edge Functions ACTIVE; 12 active cron jobs.
+- Grants.gov enrichment: 150 records completed since repair; 982 remain.
+- 12,216 activity events.
+- Commercial pipeline: 0 deals, 0 prospects, 0 revenue-ledger entries. Store: 7 pending orders worth NGN 175,000, 0 paid orders.
+- AfDB project and corporate RSS feeds both returned HTTP 403 from Supabase Edge and remain disabled/degraded. SAM.gov remains blocked until an API key is configured.
+- GitHub source-validation workflow still fails before executing steps because no runner is assigned. This does not block the generated Pages deployment, but it prevents claiming that CI validation passed.
+
+### Reinvestment decision
+
+No paid infrastructure, subscriptions or API purchases were initiated. The existing stack is sufficient to continue source verification and improve the revenue pipeline. Review paid capacity only after the first verified commercial revenue and measured performance bottlenecks.
