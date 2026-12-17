@@ -159,20 +159,27 @@ export default {
     if(error)throw error;
     inserted+=data?.length??0;
    }
+   const noticeIds = rows.map((row:any) => String(row.source_record_id)).filter(Boolean);
+   const { data: sourceVerifiedCount, error: verifyError } = await db.rpc("mark_worldbank_source_verified", {
+    p_notice_ids: noticeIds,
+    p_verified_at: now
+   });
+   if(verifyError)throw verifyError;
+
    if(runId) {
     const {error}=await db.from("sector_source_runs").update({
      status:"succeeded",fetched_count:records.length,candidate_count:rows.length,
      inserted_count:inserted,duplicate_count:Math.max(0,rows.length-inserted),
      rejected_count:Math.max(0,records.length-rows.length),completed_at:new Date().toISOString(),
-     result_summary:{page_size:1000,pages_fetched:Math.ceil(records.length/1000),window_records:records.length,dataset_count:datasetCount,offset:skip,latest_window:true,contract_awards_excluded:true,non_award_candidates:rows.length}
+     result_summary:{page_size:1000,pages_fetched:Math.ceil(records.length/1000),window_records:records.length,dataset_count:datasetCount,offset:skip,latest_window:true,contract_awards_excluded:true,non_award_candidates:rows.length,source_verified_count:sourceVerifiedCount??0}
     }).eq("id",runId);
     if(error)throw error;
    }
    return Response.json({
     ok:true,importer:"World Bank",run_id:runId,records_returned:records.length,
     valid_records:rows.length,inserted,duplicates_or_existing:Math.max(0,rows.length-inserted),
-    total_dataset_records:datasetCount,offset:skip,window_records:records.length,pages_fetched:Math.ceil(records.length/1000),
-    note:"Latest dataset page imported. Contract awards excluded. Notices with past deadlines are marked expired; current status and bidder eligibility must still be checked against each original notice."
+    total_dataset_records:datasetCount,offset:skip,window_records:records.length,pages_fetched:Math.ceil(records.length/1000),source_verified_count:sourceVerifiedCount??0,
+    note:"Latest official World Bank dataset records imported and their source IDs/titles verified against the publisher API. Contract awards excluded. Notices with past deadlines are marked expired; current status and bidder eligibility must still be checked against each original notice."
    });
   } catch(e) {
    const message=e instanceof Error?e.message:"World Bank scheduled import failed.";
