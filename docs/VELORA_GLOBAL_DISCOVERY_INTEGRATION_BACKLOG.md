@@ -18,7 +18,7 @@
 | Remote OK, Jobicy, Arbeitnow, Himalayas, We Work Remotely | Public remote job feeds | Public feeds / RSS | Existing remote discovery lane; audit freshness, deduplicate and preserve all countries |
 | TED | EU procurement notices | Public Search API and open data | Existing importer; audit pagination, languages, deadline freshness |
 | World Bank procurement | World Bank-financed procurement | Public Finances One API with documented skip/top pagination | ACTIVE: Edge Function v7 fetches the latest 12,000 rows hourly; last run fetched 12,000, identified 3,128 non-award notices, inserted 2,876, and retained expired notices as expired. 553 World Bank records currently show status new; all remain unverified until original notices are checked |
-| Grants.gov | US federal grant opportunities | Public Search2 API; no authentication required | ACTIVE: Edge Function v3, 15-minute schedule; first full run fetched and inserted 1,329 posted/forecasted records. Original notice eligibility remains unverified |
+| Grants.gov | US federal grant opportunities | Public Search2 and fetchOpportunity APIs; no authentication required | ACTIVE: search every 15 minutes; detail enrichment every 5 minutes (50/run). 1,329 notices stored; 150 enriched, 75 with parsed source deadlines and 72 with award-value evidence. No notice is source- or eligibility-verified yet |
 | SAM.gov | US federal contract opportunities | Public API requires user API key | Implement after owner obtains key; store only in Supabase Vault; paginate by posted date and monitor daily limits |
 | UNGM | UN system procurement, consultancy, implementing-partner notices | Notice API uses OAuth; production client credentials issued by UNGM Secretariat | Request API access; do not scrape account-gated content or assume access |
 | ReliefWeb | Humanitarian jobs, reports and related notices | Official API documentation | Assess permitted endpoints, rate limits and attribution; ingest jobs and other opportunity types separately |
@@ -48,7 +48,7 @@ The engine may autonomously research, compare, prepare drafts, prefill internal 
 
 ## Immediate implementation order
 
-1. Replace the World Bank historical-slice importer with a current-notice query and add stale-source alarms; the old schedule has been removed and the source marked degraded.
+1. Continue Grants.gov detail enrichment for the remaining records; reconcile open/closed status and deadlines against current official notices.
 2. Obtain and securely configure a SAM.gov public API key; then implement its paginated feed.
 3. Request UNGM API client credentials; implement only after authorization is granted.
 4. Assess ReliefWeb and EBRD official access methods and terms.
