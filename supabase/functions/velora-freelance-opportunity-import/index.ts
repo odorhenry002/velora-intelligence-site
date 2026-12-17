@@ -42,5 +42,18 @@ Deno.serve(async(req)=>{if(req.method==="OPTIONS")return new Response("ok",{head
  }
  let saved=0;for(let i=0;i<rows.length;i+=50){const {data,error}=await db.from("sector_opportunities").upsert(rows.slice(i,i+50),{onConflict:"organization_id,duplicate_key",ignoreDuplicates:true}).select("id");if(error)throw error;saved+=(data||[]).length;}
  const {error:srcErr}=await db.from("sector_source_registry").upsert({organization_id:org,created_by:u.user.id,sector:"professional_services",source_name:"Velora remote-work public feeds",source_type:"public_feed",source_url:"https://remoteok.com/api",access_mode:"public_no_key",enabled:true,health_status:feeds.every(f=>!f.error)?"healthy":"degraded",last_checked_at:now,last_success_at:feeds.some(f=>f.items.length)?now:null,last_error:feeds.filter(f=>f.error).map(f=>f.name+": "+f.error).join("; ")||null,notes:"Aggregates Remote OK, Jobicy, remote Arbeitnow, Himalayas, We Work Remotely RSS, WordPress Jobs RSS and Hacker News Who is hiring/freelance RSS via hnrss.org. HNRSS is a third-party feed over public HN threads. Public-feed listings only; country eligibility must be verified on original listing."},{onConflict:"organization_id,source_name,source_url"});if(srcErr)throw srcErr;
+ const registryNames:Record<string,{name:string;sector:string;url:string}>={
+  "Remote OK":{name:"Remote OK public jobs API",sector:"technology",url:"https://remoteok.com/api"},
+  "Jobicy":{name:"Jobicy remote jobs API",sector:"professional_services",url:"https://jobicy.com/api/v2/remote-jobs?count=50"},
+  "Arbeitnow":{name:"Arbeitnow remote job board API",sector:"professional_services",url:"https://www.arbeitnow.com/api/job-board-api?page=1"},
+  "Himalayas":{name:"Himalayas remote jobs API",sector:"professional_services",url:"https://himalayas.app/jobs/api?limit=50"},
+  "We Work Remotely":{name:"We Work Remotely RSS",sector:"professional_services",url:"https://weworkremotely.com/remote-jobs.rss"},
+  "WordPress Jobs":{name:"WordPress Jobs RSS",sector:"technology",url:"https://jobs.wordpress.net/feed/"},
+  "Hacker News — Who is hiring":{name:"Hacker News Who is hiring RSS via HNRSS",sector:"technology",url:"https://hnrss.org/whoishiring/jobs"},
+  "Hacker News — freelance requests":{name:"Hacker News freelance RSS via HNRSS",sector:"professional_services",url:"https://hnrss.org/whoishiring/freelance"}
+ };
+ const healthRows=feeds.map(f=>{const r=registryNames[f.name];return r?{organization_id:org,created_by:u.user.id,sector:r.sector,source_name:r.name,source_type:"public_feed",source_url:r.url,access_mode:"public_no_key",enabled:true,health_status:f.error?"error":"healthy",last_checked_at:now,last_success_at:f.error?null:now,last_error:f.error||null,notes:"Automated public-feed check by Velora importer. A healthy HTTP/feed response confirms feed reachability only; each listing remains unverified and country eligibility must be checked at the original source."}:null}).filter(Boolean);
+ const {error:healthErr}=await db.from("sector_source_registry").upsert(healthRows,{onConflict:"organization_id,source_name,source_url"});
+ if(healthErr)throw healthErr;
  return json({ok:true,feeds:feeds.map(f=>({source:f.name,records:f.items.length,error:f.error||null})),records_examined:all.length,valid_recent_unique:rows.length,new_records_saved:saved,duplicates_or_existing:rows.length-saved,note:"Remote listings are not guaranteed to accept Nigerian applicants. No application was submitted; all imported records remain unverified."});
  }catch(e){return json({error:e instanceof Error?e.message:"Freelance import failed."},502)}});
