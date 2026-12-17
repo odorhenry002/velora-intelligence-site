@@ -194,22 +194,32 @@ export default {
     try { body = await req.json(); } catch { /* empty scheduler payload is valid */ }
     const limit = Math.max(1, Math.min(10, Number.isFinite(Number(body.limit)) ? Math.floor(Number(body.limit)) : 10));
 
-    const { data: candidates, error: queryError } = await db.from("sector_opportunities")
-      .select("id,title,source_url,source_name,match_explanation")
-      .eq("organization_id", ORG_ID)
-      .eq("source_verified", false)
-      .not("source_url", "is", null)
-      .order("created_at", { ascending: true })
-      .limit(100);
-    if (queryError) return Response.json({ error: queryError.message }, { status: 500 });
-
     const now = Date.now();
-    const pending = (candidates || []).filter((row: any) => {
-      const checkedAt = row.match_explanation?.source_verification?.checked_at;
-      if (!checkedAt) return true;
-      const parsed = Date.parse(String(checkedAt));
-      return !Number.isFinite(parsed) || now - parsed > 30 * 24 * 60 * 60 * 1000;
-    }).slice(0, limit);
+    const pending: any[] = [];
+    let offset = 0;
+    const pageSize = 250;
+    while (pending.length < limit) {
+      const { data: page, error: queryError } = await db.from("sector_opportunities")
+        .select("id,title,source_url,source_name,match_explanation")
+        .eq("organization_id", ORG_ID)
+        .eq("source_verified", false)
+        .not("source_url", "is", null)
+        .order("created_at", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (queryError) return Response.json({ error: queryError.message }, { status: 500 });
+      if (!page?.length) break;
+      for (const row of page) {
+        const checkedAt = row.match_explanation?.source_verification?.checked_at;
+        const parsed = checkedAt ? Date.parse(String(checkedAt)) : Number.NaN;
+        const stale = !Number.isFinite(parsed) || now - parsed > 30 * 24 * 60 * 60 * 1000;
+        if (stale) {
+          pending.push(row);
+          if (pending.length >= limit) break;
+        }
+      }
+      offset += page.length;
+      if (page.length < pageSize) break;
+    }
 
     let cursor = 0;
     let sourceVerified = 0;
