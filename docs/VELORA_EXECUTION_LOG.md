@@ -83,7 +83,7 @@ The sector breakdown and overall count were queried close together and differ by
 
 ### Active scheduled discovery
 
-Ten active cron jobs were found:
+Eleven active cron jobs were found:
 
 - TED public procurement: every 15 minutes.
 - Grants.gov discovery: every 15 minutes.
@@ -97,7 +97,7 @@ Ten active cron jobs were found:
 - Nigeria open-contracting sources: every 30 minutes.
 - Weekly cron history cleanup.
 
-Note: the list contains eleven functional schedules when the weekly cleanup is counted; the live cron query returned ten active rows at the time of the audit. Reconcile scheduler inventory and documentation. Last 24-hour cron history showed successful executions for all ten returned active jobs, with latest runs around 18:00 WAT for most 5/15/30-minute jobs and 17:17 WAT for World Bank. A scheduler success means the HTTP job ran, not that every upstream record is new or valid.
+Note: the list contains eleven functional schedules when the weekly cleanup is counted; the live cron query returned ten active rows at the time of the audit. Reconcile scheduler inventory and documentation. Last 24-hour cron history showed successful executions for all eleven returned active jobs, with latest runs around 18:00 WAT for most 5/15/30-minute jobs and 17:17 WAT for World Bank. A scheduler success means the HTTP job ran, not that every upstream record is new or valid.
 
 ### Source and opportunity quality
 
@@ -252,3 +252,12 @@ Do not rewrite prior entries to make progress appear better. Append corrections 
 3. Build the end-to-end universal commercial pipeline from discovery to verified revenue, not just digital product checkout.
 4. Resolve GitHub Actions runner provisioning.
 5. Run one genuine customer transaction and complete delivery before claiming that revenue automation works end-to-end.
+
+
+## 11. Audit corrections and security notices — 17 December 2026, 19:00 WAT
+
+- The cron inventory contains **11** active jobs, not 10. All 11 appeared in the active job query; the previous sentence has been corrected.
+- Current overall opportunity count query returned 8,453. The per-sector grouped query returned 8,450. This three-record difference is unresolved and is now a P0 data-integrity task.
+- Supabase security advisors currently report: (a) eight private commerce tables have RLS enabled and no policies, consistent with their service-role-only design; (b) one warning for authenticated execution of `public.create_organization(text)` as SECURITY DEFINER; and (c) leaked-password protection disabled. The create-organization function was previously reviewed as checking `auth.uid()`, validating workspace name and using an empty search path, but it must be reviewed before any privilege change. The project owner should enable leaked-password protection in Supabase Auth security settings.
+- Performance advisors report 342 unused-index notices. Do not bulk-drop indexes on a newly created platform; inspect query plans and actual workload before any removal.
+- Health advisors returned no lints at this snapshot. This does not certify full production readiness.
