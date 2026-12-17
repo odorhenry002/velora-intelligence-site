@@ -56,6 +56,21 @@ const $=id=>document.getElementById(id);let user=null,profile=null,offerings=[],
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const list=v=>v.split(',').map(x=>x.trim()).filter(Boolean);
 function say(id,s){$(id).textContent=s;}
+function prefillVeloraDraft(){
+ if(!$('displayName').value)$('displayName').value='Velora Intelligence';
+ if(!$('headline').value)$('headline').value='AI-assisted global opportunity research and procurement intelligence';
+ if(!$('bio').value)$('bio').value='Velora Intelligence is a digital platform project developing AI-assisted tools for global opportunity discovery, market research, supplier research and procurement intelligence. Current service scope is limited to structured public-source research, source-linked findings, comparison summaries and draft business materials. Velora does not claim to be a registered company, licensed procurement agent, verified supplier, or payment/escrow provider. Supplier credentials, availability, pricing and legal status must be independently confirmed before any transaction.';
+ if(!$('country').value)$('country').value='Nigeria';
+ if(!$('timezone').value)$('timezone').value='Africa/Lagos';
+ if(!$('languages').value)$('languages').value='English (working language; other source languages retained where available)';
+ if(!$('categories').value)$('categories').value='Business research, Procurement intelligence, Supplier discovery, Opportunity research, Digital services';
+ if(!$('skills').value)$('skills').value='Public-source research, Opportunity mapping, Supplier research, Market comparison, Research synthesis, Proposal drafting';
+ if(!$('availability').value)$('availability').value='available';
+ if(!$('visibility').value)$('visibility').value='draft';
+ if(!$('serviceTitle').value)$('serviceTitle').value='Global market and opportunity research report';
+ if(!$('serviceDescription').value)$('serviceDescription').value='Deliverable: a structured research brief for a defined country, sector or commercial question. Includes search scope, dated source links, opportunity summaries, eligibility or geography notes where published, and a concise comparison. Research is limited to accessible public sources; coverage is not guaranteed exhaustive. No invented contacts, verification, legal advice, bidding, outreach or transactions. Client must provide the research question and scope.';
+ if(!$('serviceStatus').value)$('serviceStatus').value='draft';
+}
 async function init(){
  const {data:{session},error}=await db.auth.getSession();if(error)throw error;
  if(!session){say('status','Sign in to create a profile, publish services, post a brief or submit proposals. Public listings can still be browsed.');$('app').classList.remove('hidden');await loadPublic();return;}
