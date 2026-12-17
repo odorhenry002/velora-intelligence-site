@@ -63,12 +63,8 @@ async function autoSaveDiscoveredListings(listings){
   organization_id:orgId,title:String(j.title).slice(0,240),category:'Remote job',
   organisation:String(j.company||j.source||'Employer not listed').slice(0,240),
   country:String(j.location||'Remote — verify eligibility').slice(0,240),source_url:j.url,
-  source_verification_status:'discovered_unverified',source_last_observed_at:observedAt,
-  source_check_method:'public_feed',
-  source_verification_notes:'Feed discovery only. Employer live vacancy not independently checked.',
-  eligibility_status:'unknown',eligibility_country:applicantCountry,
-  eligibility_evidence:j.geo.label+' — screening clue only; accepted-country policy not verified.',
-  deadline_status:'not_supplied',
+  // Only refresh feed-observation fields on conflict. Never downgrade a human/official verification state.
+  source_last_observed_at:observedAt,
   evidence_metadata:{feed_source:j.source||null,feed_observed_at:observedAt,published_date:j.date||null,raw_location:j.location||null,applicant_country:applicantCountry,verification_scope:'public_feed_only'}
  }));
  const {data,error}=await db.from('opportunities').upsert(payloads,{onConflict:'organization_id,source_url'}).select('id,source_url,title');
