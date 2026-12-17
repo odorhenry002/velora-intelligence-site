@@ -1,6 +1,6 @@
 # Velora Verification Register
 
-**Snapshot:** 17 December 2026, 20:55 WAT (19:55 UTC)  
+**Snapshot:** 17 December 2026, 20:58 WAT (19:58 UTC)  
 **Repository head:** `542e56e63fa8c35fd7b7c4c5500391ca0cbd9ee5`  
 **Supabase project:** `gecptrxvdjwdtlktmmry` — ACTIVE_HEALTHY, PostgreSQL 17  
 **Purpose:** Distinguish what exists in source, what has run, what has been independently checked, and what remains incomplete.
@@ -13,10 +13,10 @@
 |---|---|---|---|---|
 | Public website and 17-sector workspaces | Yes | GitHub Pages generated deployment succeeded | Last successful Pages build: run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057), commit `e598b4c3`. Comparison with current main shows only workflow/backend changes after that build; no HTML or static assets changed. | Confirm HTTP reachability from an external browser; resolve Actions runner issue for source-validation checks. |
 | Global opportunity inventory | Yes | Supabase database responds; ingestion runs continue | 8,476 records reconcile exactly across all 17 sectors. | Broaden source coverage and verify individual records. |
-| Source registry and ingestion | Yes | 62 registered sources; 16 enabled/healthy; 9 auth-required; 37 not tested | 383 source runs: 339 succeeded, 2 partial, 42 failed. Nine recurring cron jobs have successful runs in the last 24 hours; weekly cleanup is not due daily. | Diagnose failed/partial runs; connect or test the other 46 registry entries. |
-| Source verification | Partial | A verifier function is deployed, but it reads the legacy `public.opportunities` table (14 rows), not the main `public.sector_opportunities` inventory (8,476 rows). | 0 of 8,476 sector records are marked `source_verified=true`. | Build and schedule a safe verifier for the actual sector inventory. A reachable URL alone must not be labelled an open or eligible opportunity. |
-| Grants.gov detail enrichment | Yes | Edge Function v9 deployed and invoked successfully | Latest controlled run enriched 50/50 records with zero errors; 1,132 remain unenriched. Details are evidence only; source and eligibility verification remain false/unassessed. | Continue scheduled enrichment and then verify original notices and deadlines. |
-| AI task worker | Yes | Edge Function v23 active; five-minute scheduler is running | 147 task records: 105 completed, 42 queued, no failed tasks in the current status query. | Review output quality and backlog; tasks are internal drafts, not external submissions. |
+| Source registry and ingestion | Yes | 62 registered sources; 16 enabled/healthy; 9 auth-required; 37 not tested | 385 source runs: 341 succeeded, 2 partial, 42 failed. The nine pre-existing recurring discovery/worker jobs had successful runs in the last 24 hours; the new verifier has passed a controlled run and its first scheduled tick is pending. Weekly cleanup is not due daily. | Diagnose failed/partial runs; connect or test the other 46 registry entries. |
+| Source verification | Yes — new sector verifier v1 | The new verifier checks only approved publisher domains and matches the stored title against bounded page content. | Controlled run: 10/10 USTDA records matched; database now shows 10/8,476 source-verified. | Continue the 10-record/15-minute schedule; expand the allowlist only after reviewing each source. This does not prove a listing is open or eligible. |
+| Grants.gov detail enrichment | Yes | Edge Function v9 deployed and invoked successfully | Two runs since repair enriched 100 records with zero errors; 1,082 remain unenriched. Details are evidence only; source and eligibility verification remain false/unassessed. | Continue scheduled enrichment and then verify original notices and deadlines. |
+| AI task worker | Yes | Edge Function v23 active; five-minute scheduler is running | 147 task records: 107 completed, 40 queued, no failed tasks in the current status query. | Review output quality and backlog; tasks are internal drafts, not external submissions. |
 | Automation scheduler | Yes | 10 active cron jobs in PostgreSQL | All nine recurring jobs had successful executions in the last 24 hours; weekly cleanup had no run in that window, as expected. | Keep monitoring source-level success, not just HTTP/cron success. |
 | Procurement, supplier and commerce workspaces | Yes | Pages, tables and Edge Functions exist | Supplier sourcing requests: 2; supplier candidates: 6. Supplier directory and promoted supplier leads: 0. | Verify supplier evidence, populate qualified suppliers and complete real RFQ-to-order workflows. |
 | Commercial sales and deal pipeline | Yes | Deal/prospect/revenue schemas and workspaces exist | 0 commercial deals, 0 sales prospects, 0 revenue-ledger entries. | Populate evidence-backed prospects, qualify demand, make approved introductions, track proposals and close real deals. |
@@ -32,8 +32,8 @@
 - **Source registry:** 62 total; 16 enabled/healthy, 9 auth-required, 37 not tested.
 - **Source runs:** 383 total; 339 succeeded, 2 partial, 42 failed.
 - **Automation jobs:** 147 total; 105 completed, 42 queued.
-- **Edge Functions:** 43 listed ACTIVE. ACTIVE is deployment state, not proof that every invocation or business flow succeeds.
-- **Cron:** 10 active schedules.
+- **Edge Functions:** 44 listed ACTIVE. ACTIVE is deployment state, not proof that every invocation or business flow succeeds.
+- **Cron:** 12 active schedules.
 - **Activity events:** 8,833.
 - **Commercial pipeline:** 0 deals, 0 prospects, 0 revenue-ledger entries.
 - **Store:** 7 pending orders, ₦175,000 pending value, 0 paid orders.
@@ -61,7 +61,7 @@ Internal discovery, deduplication, enrichment, triage, scoring and drafting may 
 ## 5. Next execution order
 
 1. Resolve GitHub's remaining runner-allocation problem and independently confirm the Pages URL from a browser.
-2. Build a sector-inventory source verifier that checks approved source domains, captures evidence and never infers that a listing is open or eligible from HTTP 200 alone.
+2. Observe the first scheduled sector-verifier run, continue its 10-record/15-minute batches, and expand the approved source-domain allowlist after review.
 3. Diagnose the 42 failed and 2 partial source runs; then expand permitted public feeds and connect credentialed platforms when access is available.
 4. Convert verified leads into a populated sales/prospect pipeline and run a real, approved enquiry-to-deal workflow.
 5. Complete a genuine Paystack payment-to-fulfilment test; connect commerce, logistics and carrier partners.
