@@ -1,6 +1,6 @@
 # Velora Verification Register
 
-**Snapshot:** 17 December 2026, 21:12 WAT (20:12 UTC)  
+**Snapshot:** 17 December 2026, 21:30 WAT (20:30 UTC)  
 **Repository:** `odorhenry002/velora-intelligence-site`  
 **Supabase project:** `gecptrxvdjwdtlktmmry` — ACTIVE_HEALTHY, PostgreSQL 17
 
@@ -11,14 +11,14 @@ This register separates what is built, what has run, what has been checked again
 | Capability | Built | Working evidence | Verified result | Still needed |
 |---|---|---|---|---|
 | Public website and 17-sector workspaces | Yes | GitHub Pages generated deployment succeeded in run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057). | Independent Supabase HTTP checks returned **200 for all 42 checked pages**, including homepage, mobile app, global dashboard, store, procurement, sales, logistics and all 17 sector workspaces. No static HTML/assets changed after the successful Pages build. | The GitHub source-validation workflow still fails before any steps start because no runner is assigned. The published website is reachable; the CI runner issue remains separate. |
-| Global opportunity inventory | Yes | Supabase database and scheduled ingestion are active. | **8,479 records across 17 sectors**, with sector counts reconciling to the total. | Expand source coverage and keep checking freshness, duplicates and deadlines. |
-| Source registry and ingestion | Yes | **63 registered sources**: 16 enabled/healthy, 9 auth-required, 36 not tested, 2 degraded. | **395 source runs**: 349 succeeded, 2 partial, 44 failed. Eleven recurring cron jobs have recent successful executions; weekly cleanup is not due daily. | Diagnose 44 failed and 2 partial runs; test the 36 untested sources and connect credentialed sources when access is available. |
-| Source verification | Yes — sector verifier v4 and World Bank API verification | Sector verifier v4 checks approved domains, active records and page/meta titles; it paginates through the inventory. World Bank importer v8 verifies official dataset notice IDs/titles through a restricted RPC. | **3,138 of 8,479 source-verified**: 3,128 World Bank official dataset records plus 10 USTDA publisher-page/title matches. | **5,341 remain unverified.** Continue 10-record/15-minute batches and add source-specific methods only after review. Provenance does not prove a notice is open or an applicant eligible. |
+| Global opportunity inventory | Yes | Supabase database and scheduled ingestion are active. | **8,481 records across 17 sectors**, with sector counts reconciling to the total. | Expand source coverage and keep checking freshness, duplicates and deadlines. |
+| Source registry and ingestion | Yes | **63 registered sources**: 16 enabled/healthy, 9 auth-required, 36 not tested, 2 degraded. | **411 source runs**: 364 succeeded, 2 partial, 45 failed. Eleven recurring cron jobs have recent successful executions; weekly cleanup is not due daily. | Diagnose 44 failed and 2 partial runs; test the 36 untested sources and connect credentialed sources when access is available. |
+| Source verification | Yes — sector verifier v4 and World Bank API verification | Sector verifier v4 checks approved domains, active records and page/meta titles; it paginates through the inventory. World Bank importer v8 verifies official dataset notice IDs/titles through a restricted RPC. | **3,138 of 8,481 source-verified**: 3,128 World Bank official dataset records plus 10 USTDA publisher-page/title matches. | **5,343 remain unverified.** Continue 10-record/15-minute batches and add source-specific methods only after review. Provenance does not prove a notice is open or an applicant eligible. |
 | Grants.gov detail enrichment | Yes | Edge Function v9 deployed and running on schedule. | **150 records enriched since repair; 982 remain.** Three successive 50-record runs completed without errors. | Continue enrichment, then confirm original notice status, amendments and eligibility. |
-| AI task worker | Yes | Edge Function v23 active; scheduled worker is running. | **152 automation tasks**: 110 completed, 41 queued, 1 running. All 152 have `requires_human_approval=false` for internal automation. | Review task quality and backlog. This does not authorize external bids, applications, contracts, purchases or payments. |
+| AI task worker | Yes | Edge Function v24 active; scheduled worker is running. | **167 automation tasks**: 121 completed, 23 queued, 23 cancelled; no task currently running. All 152 have `requires_human_approval=false` for internal automation. | Review task quality and backlog. This does not authorize external bids, applications, contracts, purchases or payments. |
 | Automation scheduler | Yes | **12 active cron jobs** in PostgreSQL. | World Bank discovery runs hourly; source verification runs every 15 minutes; Grants.gov detail enrichment and other discovery/worker jobs are scheduled. The source-verifier schedule has completed an initial successful run. | Monitor the content/results of each job, not just its cron or HTTP success. |
 | Procurement and supplier workspaces | Yes | Procurement, RFQ, supplier and project-delivery pages/functions exist. | Supplier directory and promoted supplier leads are still empty. | Populate evidence-backed suppliers and complete real RFQ-to-order workflows. |
-| Commercial sales and deal pipeline | Yes | Deal, prospect and revenue-ledger schemas/workspaces exist. | **0 deals, 0 prospects, 0 revenue-ledger entries.** | Create qualified prospects from verified opportunities, track introductions and proposals, and close real deals. |
+| Commercial sales and deal pipeline | Yes | Deal, prospect and revenue-ledger schemas/workspaces exist. | **1 public-source buyer prospect, 0 deals and 0 revenue-ledger entries.** One internal bid/no-bid follow-up is scheduled; no external contact was made. | Create qualified prospects from verified opportunities, track introductions and proposals, and close real deals. |
 | Paystack and digital delivery | Yes | Payment initialization, verification and webhook functions are deployed. Owner reports Paystack Live Mode is active. | **7 pending orders worth ₦175,000; 0 paid orders.** Pending order value is not revenue. | Complete a genuine authorized payment, webhook reconciliation, fulfilment and customer acceptance test. |
 | External platform connections | Partial | 16 public/API source entries are enabled and healthy, including World Bank, TED, Grants.gov, USTDA, FreeTender, Taraba/Kaduna open-contracting and remote-work feeds. | AfDB project-procurement and corporate-solicitation RSS endpoints both returned HTTP 403 from Supabase Edge; both remain disabled/degraded and unscheduled. SAM.gov requires an API key. | Test the 36 untested sources; configure SAM.gov key when available; resolve AfDB access or use another permitted feed. Marketplace OAuth, carrier and merchant connections remain incomplete. |
 | Global scale | Roadmap/specification exists | Current stack uses GitHub Pages, Supabase Postgres/Edge Functions and scheduled imports. | No one-million-searches/second benchmark or complete all-source global coverage has been demonstrated. | Load-test, measure latency/error rates and unit economics, then scale infrastructure against actual usage and revenue. |
@@ -26,15 +26,15 @@ This register separates what is built, what has run, what has been checked again
 ## 2. Current live data snapshot
 
 - **Sector opportunities:** 8,479 across 17 sectors.
-- **Source provenance verified:** 3,138; **not yet verified:** 5,341.
+- **Source provenance verified:** 3,138; **not yet verified:** 5,343.
 - **Deadline fields:** 974 future timestamps, 3,425 past timestamps, 4,080 missing. A future date is not proof that a notice remains open.
 - **Source registry:** 63 total — 16 enabled/healthy, 9 auth-required, 36 not tested, 2 degraded.
-- **Source runs:** 395 total — 349 succeeded, 2 partial, 44 failed.
-- **Automation tasks:** 152 total — 110 completed, 41 queued, 1 running. All currently have internal auto-approval enabled.
+- **Source runs:** 411 total — 364 succeeded, 2 partial, 45 failed.
+- **Automation tasks:** 167 total — 121 completed, 23 queued, 23 cancelled. All have internal auto-approval enabled; expired queued tasks were cancelled with audit events.
 - **Edge Functions:** 45 listed ACTIVE. ACTIVE is deployment metadata, not proof every invocation succeeds.
 - **Cron:** 12 active schedules.
-- **Activity events:** 12,216.
-- **Commercial pipeline:** 0 deals, 0 prospects, 0 revenue-ledger entries.
+- **Activity events:** 12,449.
+- **Commercial pipeline:** 1 verified public-source buyer prospect, 0 deals, 0 revenue-ledger entries; 1 internal follow-up task.
 - **Store:** 7 pending orders, NGN 175,000 pending value, 0 paid orders.
 - **Supplier directory and promoted supplier leads:** 0.
 
@@ -110,3 +110,56 @@ These records are in Velora's sector inventory, have publisher-dataset provenanc
 ## 7. Reporting rule
 
 Every future status update must state **Built**, **Working**, **Verified** and **Needs building** separately. Do not report raw inventory as verified opportunities, pending orders as revenue, a connected API as a completed transaction, or a successful cron invocation as proof that every source record is valid.
+
+
+## 7. Commercial lead conversion and queue quality repair — 17 December 2026, 21:30 WAT
+
+### Opportunity-to-prospect conversion
+
+- Enriched source-verified World Bank notice **OP00480650** in Nigeria with the buyer identity **Federal Ministry of Education (FME) – IDEAS Project**.
+- Official IDEAS Project pages confirm the Federal Ministry of Education's implementation role and publish the institutional contact email **info@ideasproject.gov.ng**:
+  - [Implementing agencies](https://ideasproject.gov.ng/implementing-agencies/)
+  - [Official contact page](https://ideasproject.gov.ng/contact-us-simple/)
+- Created one internal buyer prospect in `global_sales_prospects`: verification status `verified` for the public organization/contact evidence; lead status `new`; no estimated value or commission invented.
+- Created one internal bid/no-bid follow-up due shortly. The task is to confirm the exact deadline/current status, tender documents, bidder eligibility, bid security and supplier capability.
+- The source dataset carries a deadline date of 18 December 2026; the exact closing time has **not** been verified from the original World Bank notice. The procurement notice itself is [OP00480650](https://projects.worldbank.org/en/projects-operations/procurement-detail/OP00480650).
+- No email, call, WhatsApp, RFQ, bid, application or external commitment was made. The prospect is not a customer, signed contract or revenue.
+
+### Opportunity-screening queue correction
+
+- Audit found that the old `velora_enqueue_opportunity_review_jobs()` selected the oldest records with status `new` or `expired`, including already-expired deadlines.
+- Before the fix, **23 of 43 queued tasks** linked to expired opportunities; 19 had future deadlines and one had no deadline.
+- Replaced the queue function so it now:
+  - selects only `new` opportunities;
+  - excludes past deadlines;
+  - allows missing deadlines only when the notice has a recent publication date (within 45 days);
+  - prioritizes source-verified opportunities, then nearer deadlines, then newer publication dates;
+  - retains idempotency and a five-task batch.
+- Cancelled the 23 already-queued expired tasks and wrote 23 audit events. Original opportunity records were retained.
+- The corrected generator added five current tasks. After two were processed, the live queue showed **121 completed, 23 queued, 23 cancelled**. The remaining queue comprises 22 future-deadline records and one recently published record without a deadline.
+
+### Worker verification-status correction
+
+- Deployed `velora-task-worker` v24.
+- The prior worker prompt and quality gate forced every opportunity-screen output to say `source_verified: false`, even when the structured source record was already verified.
+- v24 now preserves the source record's actual status (`true`, `false`, or `unknown`) and still requires `eligibility_verified: false` because the worker has no external browsing or eligibility-verification tool.
+- Two post-deployment screening results were checked: both correctly report `source_verified: true` and `eligibility_verified: false`. This confirms the status-field correction, not bidder eligibility or current open status.
+
+### Current snapshot
+
+- Opportunities: **8,481**; source-verified **3,138**; unverified **5,343**.
+- Source registry: **63** — 16 enabled/healthy, 9 auth-required, 36 not tested, 2 degraded.
+- Source runs: **411** — 364 succeeded, 2 partial, 45 failed.
+- Automation: **167** tasks — 121 completed, 23 queued, 23 cancelled.
+- Active schedules: **12**; Edge Functions: **45 ACTIVE**.
+- Activity events: **12,449**.
+- Commercial pipeline: **1 buyer prospect**, **0 deals**, **1 follow-up**, **0 revenue entries**.
+- Supplier directory and promoted supplier leads: **0**.
+- Store: **7 pending orders worth NGN 175,000**, **0 paid orders**.
+
+### Next
+
+1. Verify the original OP00480650 notice's current status, exact closing time, full bid documents and bid-security requirements; make a no-bid decision if the window or eligibility is not realistic.
+2. Identify evidence-backed, capable suppliers only if the bid is viable; do not create supplier identities or quotes from assumptions.
+3. Expand buyer/supplier lead conversion to other live, source-verified opportunities, and only create deals after a real counterparty engagement or documented commercial agreement.
+4. Continue processing current/fresh opportunity tasks; keep expired opportunities out of the active queue.
