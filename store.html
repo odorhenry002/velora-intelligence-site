@@ -29,7 +29,7 @@ async function load(){
   let result;
   try{
    result=await Promise.race([
-    supabase.from('store_products').select('slug,name,description,amount_kobo,currency_code').eq('is_published',true).order('amount_kobo'),
+    supabase.from('store_products').select('slug,name,description,product_type,amount_kobo,currency_code').eq('is_published',true).order('amount_kobo'),
     timeout
    ]);
   }finally{clearTimeout(timeoutId)}
@@ -43,7 +43,16 @@ async function load(){
    const price=document.createElement('p');price.className='price';price.textContent=money(p.amount_kobo);
    const btn=document.createElement('button');btn.textContent='Pay securely with Paystack';btn.dataset.productSlug=p.slug;
    btn.addEventListener('click',()=>startCheckout(p,btn,supabase));
-   card.append(name,desc,price,btn);grid.append(card);
+   card.append(name,desc);
+   if(p.product_type==='digital'){
+    const files=document.createElement('a');
+    files.href='https://github.com/odorhenry002/velora-intelligence-site/tree/main/digital-products';
+    files.target='_blank';files.rel='noopener noreferrer';
+    files.textContent='View included toolkit files';
+    files.style.display='inline-block';files.style.margin='4px 0 12px';
+    card.append(files);
+   }
+   card.append(price,btn);grid.append(card);
   }
   msg('Catalogue loaded. Sign in before checkout.');
   if(requestedCheckout){
