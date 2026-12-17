@@ -87,7 +87,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: order, error: orderError } = await admin
       .from("store_orders")
-      .select("id,user_id,amount_kobo,currency_code,paystack_reference,status")
+      .select("id,user_id,amount_kobo,currency_code,paystack_reference,status,store_products(product_type)")
       .eq("paystack_reference", reference)
       .maybeSingle();
 
@@ -138,6 +138,19 @@ Deno.serve(async (req: Request) => {
           .select("status").eq("id", order.id).maybeSingle();
         if (latest?.status !== "paid") return json({ error: "Order status was not updated." }, 500);
       }
+    }
+
+    const { error: fulfilmentError } = await admin.from("store_order_fulfilments").upsert({
+      order_id: order.id,
+      user_id: order.user_id,
+      fulfilment_type: order.store_products?.product_type === "digital" ? "digital" : "service",
+      delivery_status: "not_started",
+      delivery_summary: "Payment verified by Paystack. Awaiting manual fulfilment.",
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "order_id", ignoreDuplicates: true });
+    if (fulfilmentError) {
+      console.error("Verified payment fulfilment queue write failed:", fulfilmentError.message);
+      return json({ error: "Payment is verified, but delivery queue creation is pending webhook retry." }, 500);
     }
 
     const paidAt = tx.paid_at || new Date().toISOString();
