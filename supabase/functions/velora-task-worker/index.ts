@@ -206,20 +206,34 @@ Deno.serve(async (req) => {
       }
       const output = (candidate?.content?.parts || [])
         .map((p: any) => p.text || "").join("").trim();
-      const requiredSections = ["Result", "Evidence/Assumptions", "Risks & Checks", "Human Action Required"];
-      // Accept normal Markdown headings, bold labels and "Label:" lines.
-      // The old gate only accepted "Label:" and rejected valid heading-based drafts.
+      // Normalize Markdown headings and bold/colon labels before checking sections.
+      // Accept common equivalent headings, while still requiring evidence, risks and a human next action.
       const outputLines = output.split("\n").map((line: string) =>
         line.trim()
           .replace(/^#{1,6}\s*/, "")
-          .replace(/^\*\*(.*?)\*\*$/, "$1")
+          .replace(/^[-*]\s+/, "")
+          .replace(/^\*\*(.*?)\*\*\s*:?\s*$/, "$1")
+          .replace(/^\*(.*?)\*\s*:?\s*$/, "$1")
           .replace(/\s*[:：]\s*$/, "")
           .trim()
           .toLowerCase()
       );
-      const missingSections = requiredSections.filter(section =>
-        !outputLines.some(line => line === section.toLowerCase())
-      );
+      const hasHeading = (aliases: string[]) => outputLines.some(line => aliases.includes(line));
+      const hasEvidence = hasHeading([
+        "evidence/assumptions", "evidence and assumptions", "evidence & assumptions",
+        "source evidence and assumptions", "facts and assumptions"
+      ]) || (hasHeading(["evidence", "source evidence"]) && hasHeading(["assumptions", "assumptions and unknowns"]));
+      const hasRisks = hasHeading([
+        "risks & checks", "risks and checks", "risks and verification", "risks / checks",
+        "risks and limitations"
+      ]) || (hasHeading(["risks", "risks/limitations"]) && hasHeading(["checks", "verification checks"]));
+      const missingSections: string[] = [];
+      if (!hasHeading(["result", "summary", "finding"])) missingSections.push("Result");
+      if (!hasEvidence) missingSections.push("Evidence/Assumptions");
+      if (!hasRisks) missingSections.push("Risks & Checks");
+      if (!hasHeading(["human action required", "human review required", "next human action", "required human action", "human action"])) {
+        missingSections.push("Human Action Required");
+      }
       const wordCount = output.split(/\s+/).filter(Boolean).length;
       if (!output || output.length < 300 || wordCount < 45) {
         throw new Error("AI output failed quality gate: result was empty or too short to be a useful deliverable.");
