@@ -1,0 +1,168 @@
+# Velora 2027 Global Commerce Operating System Roadmap
+
+**Product ambition:** Build Velora into an AI-powered operating system for global commerce: discover demand and supply, verify counterparties and opportunities, coordinate transactions, and earn recurring revenue from software and completed commercial activity.
+
+**Planning horizon:** 2027  
+**Owner:** Velora Intelligence  
+**Status:** Execution roadmap — baseline must be re-measured as systems are verified.
+
+> The $1 billion ambition and one-million-searches-per-second ambition are stretch goals, not forecasts or guaranteed outcomes. They are not current platform capabilities. Valuation, annual revenue, gross merchandise value (GMV), and search throughput are different measures and must never be reported as interchangeable.
+
+## 1. North-star outcomes
+
+### Commercial outcomes
+1. Become useful to real buyers, sellers, suppliers, service providers, funders, logistics operators and institutions.
+2. Convert verified demand into qualified introductions, RFQs, quotes, proposals, contracts and fulfilled transactions.
+3. Build diversified revenue: SaaS subscriptions, enterprise licences, transaction/marketplace fees, research and data products, API access, logistics coordination, and partner/referral revenue where legally permitted.
+4. Track collected revenue, refunds, chargebacks, fulfilment cost, gross margin, customer retention and repeat transaction rate. Do not count pending orders, unaccepted proposals, GMV or funding applications as revenue.
+
+### Product outcomes
+- Search across countries, sectors, languages and opportunity classes without using the founder's CV or profile to limit global discovery.
+- Preserve original-language source titles and links; provide translated summaries and normalized fields where practical.
+- Maintain evidence, source provenance, timestamps, deadline, geography, currency, eligibility, counterparty and confidence data.
+- Deduplicate records and distinguish new, updated, expired, withdrawn, unverified and confirmed records.
+- Require human approval for external applications, bids, outreach, purchases, contracts, payments and other commitments.
+
+### Scale outcomes
+- Scale measured search throughput in stages: 10, 100, 1,000, 10,000, 100,000 and only then 1,000,000 queries/second.
+- Publish throughput only with benchmark conditions: query mix, index size, hardware, cache state, p50/p95/p99 latency, error rate, availability and cost per thousand queries.
+- Distinguish internal index queries from source polling, user searches, qualified matches and delivered results. Velora cannot force third-party websites or APIs to publish new data every second.
+
+## 2. Revenue architecture
+
+| Revenue engine | What customers pay for | Primary proof required |
+|---|---|---|
+| Procurement and supplier marketplace | Qualified RFQs, supplier discovery, sourcing workflows and transaction services | Buyer demand, supplier verification, completed orders |
+| Enterprise SaaS | Multi-user procurement, vendor, opportunity, workflow and compliance workspaces | Active paid tenants, retention, usage |
+| Logistics and trade coordination | Freight discovery, shipment visibility, documentation and partner coordination | Reliable partners, completed shipments, service margin |
+| Commercial intelligence | Verified market, tender, pricing and counterparty research | Source quality, accuracy, renewal |
+| API and data products | Programmatic access to permitted, licensed and normalized data | Stable API, clear rights, usage-based billing |
+| Professional services | Research, sourcing, proposals and implementation | Delivered scope, customer acceptance, positive margin |
+| Financial and risk partnerships | Introductions or embedded services through licensed providers | Regulatory review, partner agreements, suitability and controls |
+
+Do not launch lending, insurance, custody, escrow, payments or regulated financial products as if Velora were licensed to provide them. Use appropriately licensed partners and obtain legal/regulatory review before offering regulated services.
+
+## 3. Platform architecture
+
+1. **Source registry and connector layer:** official APIs, open-data portals, partner feeds, webhooks and permitted crawling. Store source owner, licence/terms, geography, languages, refresh policy, rate limits and health.
+2. **Ingestion and event pipeline:** scheduled and event-driven jobs, durable queue, retries, dead-letter handling, idempotency and per-source rate limits.
+3. **Normalization and language layer:** language detection, original text preservation, translation, entity extraction, currency/date/units normalization and schema validation.
+4. **Trust and verification layer:** provenance, duplicate detection, stale/expired status, domain and counterparty checks, risk flags and human review.
+5. **Search and matching layer:** relational source of truth plus search index, faceted filters, multilingual retrieval, semantic/vector retrieval where justified, ranking and buyer/supplier matching.
+6. **Workflow and transaction layer:** RFQ, quote, proposal, deal room, approval, order, payment status, delivery evidence, dispute and audit trail.
+7. **Revenue and analytics layer:** subscription entitlements, invoices, transaction fees, refunds, reconciliation, cohort retention and unit economics.
+8. **Security and operations:** tenant isolation, least privilege, RLS, audit logs, secret management, backups, observability, incident response and disaster recovery.
+
+Use the current Supabase/Postgres foundation while validating actual bottlenecks. Introduce distributed queues, dedicated search clusters, regional infrastructure and additional databases only when load tests and product needs justify the cost. Do not pre-buy infrastructure for an unproven traffic target.
+
+## 4. 2027 execution phases
+
+### Phase 0 — Baseline and reliability (first 30 days)
+- Reconcile README, UI claims, database state, scheduled jobs, Edge Function logs and actual imported records.
+- Verify each connector end-to-end: scheduled trigger → source response → parsing → deduplication → database insert/update → user-visible result.
+- Build source registry entries with language, country coverage, rights, rate limits, last success and next run.
+- Add a durable ingestion-run record for every connector attempt, including zero-result and failed runs.
+- Fix stale status labels and distinguish scheduler HTTP dispatch success from successful source ingestion.
+- Complete Paystack payment verification and webhook reconciliation tests without charging a real customer; implement secure paid digital delivery before advertising automatic fulfilment.
+- Add automated smoke tests, health checks, error alerts and an operational dashboard.
+
+**Exit criteria:** repeatable, observable source ingestion; no false live/verified claims; payment and fulfilment test evidence; security review of exposed tables and functions.
+
+### Phase 1 — Revenue proof (days 31–90)
+- Choose one narrow initial commercial workflow while keeping global discovery broad: buyer need → qualified supplier shortlist → RFQ → quote → approved introduction/order.
+- Recruit a small number of design partners and obtain explicit permission to use their requirements and data.
+- Verify supplier identity, capability, geography, certifications and references before presenting a supplier as verified.
+- Launch paid research/sourcing and SaaS tiers with clear scope, turnaround, refunds and service terms.
+- Add customer onboarding, CRM follow-up, support and measurable delivery acceptance.
+- Track first paying customers, repeat usage, conversion, margin and collection time.
+
+**Exit criteria:** real paid customer value, repeatable fulfilment, positive contribution margin on at least one offer, and no reliance on fabricated listings or unapproved outreach.
+
+### Phase 2 — Multi-country and multilingual expansion (Q2 2027)
+- Expand official and licensed source connectors by country and sector.
+- Store original-language content and translated normalized summaries; validate translations for legal, financial and procurement terms.
+- Add country-specific eligibility, tax, currency, date, sanctions and trade-compliance metadata.
+- Add supplier onboarding, buyer RFQs, quote comparison, deal rooms and auditable approvals.
+- Add enterprise roles, tenant administration, SSO/MFA roadmap, API keys and usage metering.
+- Establish commercial/logistics partnerships only after due diligence and signed agreements.
+
+**Exit criteria:** demonstrated source coverage in multiple regions and languages; measurable connector reliability; paying customers outside the first market.
+
+### Phase 3 — Transaction and enterprise scale (Q3 2027)
+- Expand search infrastructure based on measured query volume and latency.
+- Add queue partitioning, back-pressure, retry budgets, caching, index lifecycle management and regional failover where required.
+- Add enterprise procurement integrations and governed API access.
+- Add logistics milestones, proof of delivery, reconciliation and dispute workflows.
+- Integrate licensed financial, insurance and trade-finance partners only after regulatory and legal review.
+- Commission penetration testing, privacy review, disaster-recovery exercise and independent controls assessment.
+
+**Exit criteria:** documented service levels, tested recovery, predictable unit economics and repeatable enterprise deployment.
+
+### Phase 4 — Global expansion and capital readiness (Q4 2027)
+- Expand regions and sectors based on demand, source rights and unit economics.
+- Benchmark at progressively higher traffic tiers; publish independently reproducible performance results.
+- Strengthen governance, financial reporting, security controls, data licensing and customer references.
+- Prepare an investor data room with audited metrics, customer contracts, retention, gross margin, pipeline quality and risk disclosures.
+- Consider strategic capital only when the business has evidence of product-market fit and a credible use of funds.
+
+**Exit criteria:** defensible customer value, scalable economics, trusted data operations and evidence-backed expansion plan.
+
+## 5. Search and delivery performance ladder
+
+| Stage | Target | Gate before moving up |
+|---|---:|---|
+| 1 | 10 queries/second | Correct results, basic monitoring |
+| 2 | 100 queries/second | Stable p95 latency and error budget |
+| 3 | 1,000 queries/second | Load test, cost baseline, cache strategy |
+| 4 | 10,000 queries/second | Distributed index, queue isolation, capacity plan |
+| 5 | 100,000 queries/second | Multi-region design, resilience and cost controls |
+| 6 | 1,000,000 queries/second | Independent benchmark, sustained test, documented economics |
+
+One million queries per second is not the same as one million fresh external-source scans per second. External refresh frequency is governed by each provider's publication cadence, API limits, licensing and access rules. Search result delivery also requires a clear definition: raw matches, deduplicated records, qualified matches or actionable opportunities.
+
+## 6. Operating metrics
+
+**Discovery:** source coverage by country/language/sector; connector success rate; records ingested; duplicate rate; stale/expired rate; source-to-index delay; evidence completeness.
+
+**Search:** queries/second; p50/p95/p99 latency; error rate; zero-result rate; relevance/precision; cost per 1,000 queries.
+
+**Commercial:** qualified leads; RFQs; quotes; conversion; completed transactions; GMV; recognized revenue; gross margin; CAC; payback; retention; repeat purchases; refunds and disputes.
+
+**Trust:** verified-counterparty rate; provenance completeness; false-positive rate; abuse reports; privacy incidents; policy exceptions.
+
+## 7. Current baseline — verified 17 December 2026
+
+The following are direct database/repository observations from this audit, not product marketing claims:
+
+- The repository already contains a broad set of global sector workspaces, a global discovery orchestrator, opportunity tools, procurement/funding pages, commerce workspaces and Supabase Edge Functions. The roadmap therefore calls for integration and verification before duplicating modules.
+- Supabase reports six active scheduled jobs prefixed velora: TED, World Bank, USTDA and remote-work discovery every 15 minutes; task worker every five minutes; weekly cron-history cleanup. The velora_scheduler Vault secret exists.
+- Recent cron rows show the jobs being dispatched and marked succeeded by pg_cron. This confirms dispatch SQL ran; it does **not** prove that the Edge Function completed ingestion successfully.
+- Database counts at audit time: 14 rows in public.opportunities; zero rows in global_discovery_sources, global_procurement_notices, global_discovery_run_history, global_sales_prospects and global_funding_opportunities.
+- The 14 opportunity rows include mixed saved prospects, job records and a connection-test record; they must not be described as 14 verified live tenders or deals.
+- store_orders contains seven pending orders totalling ₦175,000; paid total is ₦0 at audit time. Pending orders are not revenue.
+- The listed Edge Functions are deployed and active, but deployment status alone is not proof of end-to-end operation.
+
+## 8. Immediate implementation backlog
+
+1. **P0 — Connector observability:** inspect Edge Function logs and code for scheduled TED, World Bank, USTDA and remote-work connectors; capture function-level outcomes and write run-history rows.
+2. **P0 — Source registry:** seed only verified, permitted official sources with coverage, terms, refresh cadence and ownership.
+3. **P0 — Data quality:** inspect the 14 opportunity rows; label test/sample/stale records and separate raw leads from verified opportunities without deleting user data.
+4. **P0 — Payment and delivery:** verify live payment lifecycle with a safe test path and implement paid-order digital delivery; keep real-money tests disabled.
+5. **P1 — Multilingual coverage:** remove default single-country assumptions where global search is intended; preserve source language and add translation/locale metadata.
+6. **P1 — Unified search:** define canonical opportunity schema and deduplicate across sector tables and the global opportunity pipeline.
+7. **P1 — Commercial conversion:** connect buyer demand, supplier verification, RFQ, quotes, CRM and revenue ledger with auditability.
+8. **P2 — Scale engineering:** load-test, measure and scale infrastructure in stages; no million-QPS claim until independently measured.
+
+## 9. Safety, legal and execution rules
+
+- Search all countries, sectors, languages and opportunity classes; do not narrow global discovery to the founder's CV, education, language, location or experience.
+- Preserve source links and distinguish source statements from Velora analysis or estimates.
+- Respect website terms, API licences, robots/access restrictions, rate limits, privacy law, sanctions and local procurement rules.
+- Never invent opportunities, suppliers, buyers, qualifications, prices, deadlines, source evidence or performance figures.
+- Do not submit applications, tenders, bids, messages, purchase orders, contracts, signatures or payments without explicit human approval.
+- Never expose secret keys, service-role credentials, customer records or private application documents.
+- Keep regulated financial services with properly licensed providers pending legal approval.
+- Do not treat valuation, funding sought, GMV, pipeline value, pending orders or search throughput as recognized revenue.
+
+---
+*This roadmap is a living plan. Update its baseline only after tests or direct system observations, and record material changes in Git history.*
