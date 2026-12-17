@@ -51,7 +51,7 @@ Latest direct verification: 17 December 2026, approximately 21:30 WAT. See the [
 - There are **12 active scheduled jobs** and **45 active Edge Functions**.
 - The automation queue contains **167 tasks**: **121 completed, 23 queued, 23 cancelled**. The 23 cancelled tasks had already-expired deadlines and were logged. The active queue now excludes expired notices. Internal automation is auto-approved; external bids, contracts, purchases and payments remain approval-gated.
 - Grants.gov detail enrichment has repaired its boot error and enriched **150 records**, with **982 remaining**. Detail enrichment is not eligibility verification.
-- The public website, mobile page, global dashboard and all other URLs in the health-check list returned **HTTP 200 across 42/42 checks** from an independent Supabase server check.
+- All **44 configured website URLs** return HTTP 200 from an independent Supabase server check. However, cache-busted responses show that the last published HTML is behind the current `main` branch; the latest prospect-CRM navigation changes are committed but not yet deployed.
 - The commercial pipeline now has **1 verified public-source buyer prospect and 1 internal follow-up**, with **0 deals and 0 revenue-ledger entries**. The prospect is the Federal Ministry of Education (FME) – IDEAS Project; no external contact has been made. Store records show **7 pending orders worth ₦175,000 and 0 paid orders**; pending value is not revenue.
 - Paystack Live Mode is reported active by the owner, but a genuine customer payment-to-fulfilment cycle has not yet been verified.
 - The $1B ambition and 1M searches/second are stretch goals, not present capabilities. External sources publish on their own schedules and enforce their own access limits.
@@ -72,9 +72,9 @@ Follow [SECRETS_AND_LAUNCH.md](SECRETS_AND_LAUNCH.md) before enabling scheduled 
 
 GitHub Actions is configured for static HTML, inline JavaScript, secret-literal and published-page checks. The separate source-validation workflow currently fails before executing any steps because GitHub does not assign a runner; this is not a completed validation result.
 
-The public Pages deployment itself is working: GitHub's generated branch-based deployment succeeded in run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057). A server-side HTTP check from Supabase returned **200 for all 42 URLs** in the site-health list plus the mobile page. No static HTML/assets changed after the successful Pages build.
+The last successful Pages deployment is run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057), publishing commit `e598b4c3`. All 44 configured URLs currently return HTTP 200, but cache-busted response bodies show the deployed HTML is behind `main`; the latest CRM navigation changes are not yet published. No newer Pages dynamic deployment run is recorded.
 
-The redundant custom `.github/workflows/static.yml` deploy workflow was removed. Pages continues to use its generated branch-based deployment. See the [Verification Register](docs/VELORA_VERIFICATION_REGISTER.md) for the detailed evidence and remaining runner issue.
+The redundant custom `.github/workflows/static.yml` deploy workflow was removed. The Pages dynamic workflow has not run since commit `e598b4c3`. A fresh Pages build is required; see the [Verification Register](docs/VELORA_VERIFICATION_REGISTER.md) for the evidence and owner action.
 
 Run the local validator with Node 20 or later:
 
@@ -84,7 +84,7 @@ node tools/validate-site.mjs
 
 ## Deployment
 
-The public frontend is published through GitHub Pages' generated branch-based deployment from `main`. The last successful build is run `50126681057`; all 42 checked public pages currently return HTTP 200. Later commits changed documentation, workflows and Supabase functions only; no static HTML/assets changed. Supabase Edge Functions are deployed separately to project `gecptrxvdjwdtlktmmry`.
+The public frontend is served through GitHub Pages. The last successful build is run `50126681057` for commit `e598b4c3`. All 44 configured URLs return HTTP 200, but the currently served HTML is behind `main`; latest static navigation changes remain pending a fresh Pages build. Supabase Edge Functions are deployed separately to project `gecptrxvdjwdtlktmmry`.
 
 Never commit service-role/secret API keys, SAM.gov credentials, Gemini credentials, Paystack secrets, webhook secrets, passwords or customer data.
 
