@@ -1,7 +1,7 @@
 import { withSupabase } from "npm:@supabase/server@1";
 
 const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
-const MAX_BYTES = 65536;
+const MAX_BYTES = 262144;
 const TIMEOUT_MS = 12000;
 const VERIFICATION_DEFINITION =
   "source_verified means an approved publisher/source URL returned HTTP 200/206 and the page content matched the stored title. It does not prove the listing is currently open, the deadline is valid, applicant eligibility, counterparty identity, or commercial legitimacy.";
@@ -69,14 +69,19 @@ async function readBounded(response: Response): Promise<string> {
 
 function pageText(raw: string, contentType: string): string {
   if (contentType.includes("text/html") || contentType.includes("application/xhtml+xml")) {
-    return raw.replace(/<script[\s\S]*?<\/script>/gi, " ")
-      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    const title = raw.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] || "";
+    const metaTitles = [...raw.matchAll(/<meta\\b[^>]*>/gi)].map((m) => m[0])
+      .filter((tag) => /(?:property|name)=["'](?:og:title|twitter:title|title)["']/i.test(tag))
+      .map((tag) => tag.match(/\\bcontent=["']([^"']+)["']/i)?.[1] || "");
+    const body = raw.replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
+      .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
       .replace(/<[^>]+>/g, " ")
       .replace(/&nbsp;|&#160;/gi, " ")
       .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
-      .replace(/&#39;|&apos;/gi, "'").replace(/\s+/g, " ").trim();
+      .replace(/&#39;|&apos;/gi, "'").replace(/\\s+/g, " ").trim();
+    return [title, ...metaTitles, body].join(" ");
   }
-  return raw.replace(/\s+/g, " ").trim();
+  return raw.replace(/\\s+/g, " ").trim();
 }
 
 async function inspect(row: any): Promise<Record<string, unknown>> {
@@ -110,7 +115,6 @@ async function inspect(row: any): Promise<Record<string, unknown>> {
         headers: {
           "User-Agent": "VeloraSourceEvidenceBot/1.0 (+https://odorhenry002.github.io/velora-intelligence-site/)",
           "Accept": "text/html,application/xhtml+xml,application/json,text/plain;q=0.9,*/*;q=0.1",
-          "Range": "bytes=0-65535"
         },
         signal: AbortSignal.timeout(TIMEOUT_MS)
       });
