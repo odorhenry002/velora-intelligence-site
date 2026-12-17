@@ -310,3 +310,13 @@ Do not rewrite prior entries to make progress appear better. Append corrections 
 - Commercial snapshot: **0** paid orders, **7** pending orders (NGN 175,000 pending value, not revenue), **0** commercial deals, **0** sales prospects, **0** submitted applications evidenced. The four existing application rows have been marked as test placeholders in their notes.
 - Worker v23 is ACTIVE. The 18:15 UTC worker cron invocation succeeded; queue processing continues on the five-minute schedule. A successful cron invocation alone is not a task completion; only task status and stored artifact count as completed work.
 - The latest public execution-log / README refresh was deployed successfully through GitHub Pages run [50123516439](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50123516439), commit `e2bfaef7a1ccdf5fa17929aa52f9b1ed9c3b1547`. The later live-metrics update is the next publication commit.
+
+
+## 18. Velora mobile command app — 17 December 2026
+
+- Added an installable, mobile-first Progressive Web App at `velora-mobile.html`, with web manifest, app icon and service worker shell caching.
+- Added existing Supabase Auth sign-in and organisation membership selection. The app reads organisation-scoped data under the existing RLS policies; it does not expose a service-role key or add public database access.
+- Mobile dashboard includes live opportunity/application counts, human-approval queue, commercial deals, prospects, verified revenue ledger entries, automation counts and recent activity. It refreshes while the app is visible.
+- Added approve/reject controls for automation tasks already in `waiting_human`, calling the existing authenticated `velora-automation-approval` Edge Function. Approval means internal task processing only; it does not send applications, contact third parties, sign contracts or move money.
+- Added links from the homepage and Global Command Dashboard. Digital product publication settings were not changed.
+- App installation and live data still require the GitHub Pages deployment to complete and the owner to sign in with the existing Velora account. The service worker caches only the app shell; private workspace data is not cached offline.
