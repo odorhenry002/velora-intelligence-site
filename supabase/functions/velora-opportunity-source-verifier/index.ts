@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
     const limit = Math.max(1, Math.min(10, Number.isFinite(Number(body?.limit)) ? Math.floor(Number(body.limit)) : 5));
 
     const { data: rows, error: queryError } = await admin.from("opportunities")
-      .select("id,title,source_url,source_verification_status,source_checked_at,evidence_metadata")
+      .select("id,title,source_url,source_verification_status,source_checked_at,evidence_metadata,eligibility_status,deadline_status")
       .eq("organization_id", organizationId)
       .not("source_url", "is", null)
       .in("source_verification_status", ["discovered_unverified","source_check_required","source_unavailable"])
@@ -159,7 +159,7 @@ Deno.serve(async (req) => {
       const history = Array.isArray(prior.verification_checks) ? prior.verification_checks : [];
       const check = { checked_at: checkedAt, method: "official_page_http_and_html_signal_probe", http_status: httpStatus, outcome, detail, content_type: contentType || null, title_match: titleMatch, closure_signals: statusSignals, deadline_evidence: deadlineEvidence, eligibility_evidence: eligibilityEvidence, inspected_text_chars: pageText.length };
       const nextStatus = outcome === "source_unavailable" ? "source_unavailable" : "source_check_required";
-      const { error: updateError } = await admin.from("opportunities").update({
+      const patch: Record<string, unknown> = {
         source_verification_status: nextStatus,
         source_checked_at: checkedAt,
         source_check_method: "official_page_http_and_html_signal_probe",
@@ -167,7 +167,20 @@ Deno.serve(async (req) => {
         source_verification_notes: detail + " Title text match: " + titleMatch + ". Possible closure language: " + statusSignals.join("; ") + ".",
         evidence_metadata: { ...prior, verification_checks: [...history, check].slice(-20) },
         updated_at: checkedAt
-      }).eq("id", row.id).eq("organization_id", organizationId);
+      };
+      // Populate only the first-pass evidence states; never overwrite a prior human/verified decision.
+      if (deadlineEvidence.length && (row.deadline_status === "unknown" || row.deadline_status == null)) {
+        patch.deadline_status = "evidence_found_unconfirmed";
+        patch.deadline_checked_at = checkedAt;
+        patch.deadline_evidence = deadlineEvidence.join("\\n").slice(0, 4000);
+      }
+      if (eligibilityEvidence.length && (row.eligibility_status === "unknown" || row.eligibility_status == null)) {
+        patch.eligibility_status = "evidence_found_unconfirmed";
+        patch.eligibility_checked_at = checkedAt;
+        patch.eligibility_evidence = eligibilityEvidence.join("\\n").slice(0, 4000);
+      }
+      const { error: updateError } = await admin.from("opportunities").update(patch)
+        .eq("id", row.id).eq("organization_id", organizationId);
       results.push({ id: row.id, title: row.title, outcome: updateError ? "database_update_failed" : outcome, http_status: httpStatus, title_match: titleMatch, possible_closure_signals: statusSignals, deadline_evidence: deadlineEvidence, eligibility_evidence: eligibilityEvidence, inspected_text_chars: pageText.length, detail: updateError?.message ?? detail });
     }
     return json({
