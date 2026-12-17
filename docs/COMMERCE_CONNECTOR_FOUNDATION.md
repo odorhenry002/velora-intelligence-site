@@ -93,6 +93,42 @@ Before enabling the gate, the callback must:
 4. Do not authorize a real merchant until the callback and Vault lifecycle pass the tests above.
 5. Start with read-only product and inventory access. Add further scopes only for a documented business need and explicit merchant approval.
 
+
+## Canonical commerce data mapping (schema inspection, 2026-12-17)
+
+An information-schema inspection found existing commerce-related tables: `public.store_products`, `public.store_orders`, `public.store_order_fulfilments`, and `public.global_retail_consumer_commerce_records`. Their current shapes do not yet constitute a complete multi-tenant marketplace catalogue/inventory model. Do not repurpose them blindly or create duplicate tables before a migration design and tenant-access review.
+
+### Existing records and intended boundaries
+
+- `store_products` is the Velora-owned storefront catalogue: product name, description, type, slug, NGN-oriented amount/currency and publication flag. Keep merchant-owned third-party listings separate from Velora's own service/product catalogue.
+- `store_orders` is the Velora storefront payment-order ledger, with a customer user, product, customer email, amount in kobo, currency, Paystack reference and payment status. Do not merge external marketplace orders into this payment ledger; provider order IDs and payment settlement are not equivalent to Paystack transactions.
+- `store_order_fulfilments` tracks fulfilment for existing Velora orders. External channel fulfilment events need provider identity and external order references before they can safely share a model.
+- `global_retail_consumer_commerce_records` is a broader sourcing/retail opportunity record, with organisation ownership, product/supplier details, source URL and verification status. It is not a transactional SKU or stock-location ledger.
+
+### Canonical mapping for future adapters
+
+| Canonical concept | Required identity / data | Mapping rule |
+| --- | --- | --- |
+| Channel account | organization, provider, external account ID, region | Use `commerce_provider_connections`; never infer tenant from provider payload. |
+| External product | connection ID, provider product ID, source updated-at | Preserve provider ID and raw source timestamp; upsert idempotently per connection/provider ID. |
+| Variant / SKU | external variant ID, SKU, barcode when supplied | Do not treat SKU alone as globally unique; scope identity to provider account. |
+| Inventory level | variant, location ID, quantity, provider timestamp | Keep quantities by location and distinguish available, committed, on-hand and incoming when provider supplies them. Never invent missing quantities. |
+| External order | connection, provider order ID, currency, totals, status, source timestamps | Keep separate from Velora's Paystack checkout order. Preserve original currency and provider status. |
+| Fulfilment | external order/fulfilment IDs, carrier, tracking, status events | Append/retain source events; do not overwrite history with a single inferred status. |
+| Source evidence | provider URL/ID, fetched-at, source updated-at, payload hash | Store minimal evidence and redact personal data; apply provider retention and privacy rules. |
+
+### Import invariants
+
+1. Every imported row is tenant-scoped through a verified `commerce_provider_connections.id` and its `organization_id`.
+2. Unique keys are provider/account scoped; repeated webhook delivery must not duplicate rows or side effects.
+3. Preserve source timestamps, source IDs, raw currency codes and provider status values alongside normalized fields.
+4. Record data provenance and sync job IDs so a row can be traced to its import and reconciled.
+5. Minimize customer personal data. Do not import restricted buyer data until the provider has granted the required role and the merchant has explicitly authorized the scope.
+6. Begin with read-only catalogue and inventory imports. Order data is enabled only after its data-access permissions and retention obligations are reviewed.
+7. Never translate an import into a listing publication, price change, stock update, order cancellation, refund or shipment confirmation without a separately approved outbound workflow.
+
+This mapping is a design contract, not a claim that the canonical tables or adapters have been deployed. A migration must first define tenant-safe RLS, unique constraints, retention, deletion handling and reconciliation semantics.
+
 ## Current status
 
 - Database metadata/job/audit foundation: deployed and SQL-verified.
