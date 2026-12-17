@@ -23,6 +23,8 @@
 <label>Initial stage<select id="stage"><option value="discovered">Discovered</option><option value="qualifying">Qualifying</option><option value="contacted">Contacted</option><option value="negotiating">Negotiating</option><option value="proposal_sent">Proposal sent</option><option value="on_hold">On hold</option></select></label>
 <label>Follow-up date<input id="followup" type="date"></label>
 <label>Source / evidence URL (HTTPS)<input id="source" type="url" placeholder="https://"></label>
+<label>Link procurement opportunity (optional)<select id="linkedOpportunity"><option value="">No linked opportunity</option></select></label>
+<label>Link supplier sourcing request (optional)<select id="linkedSourcing"><option value="">No linked sourcing request</option></select></label>
 </div>
 <label>Description / scope<textarea id="description" rows="3" maxlength="4000"></textarea></label>
 <label>Next action<textarea id="nextAction" rows="2" maxlength="1000" placeholder="e.g. Verify buyer specification and request supplier quotation"></textarea></label>
@@ -37,14 +39,14 @@
 </section></div>
 <section class="panel"><h2>Deal pipeline</h2>
 <div class="grid"><label>Search<input id="search" placeholder="Title, counterparty, country…"></label><label>Stage filter<select id="filter"><option value="">All stages</option><option value="discovered">Discovered</option><option value="qualifying">Qualifying</option><option value="contacted">Contacted</option><option value="negotiating">Negotiating</option><option value="proposal_sent">Proposal sent</option><option value="won">Won</option><option value="lost">Lost</option><option value="on_hold">On hold</option></select></label></div>
-<div class="tablewrap"><table><thead><tr><th>Deal</th><th>Counterparty</th><th>Value</th><th>Commission estimate</th><th>Verification</th><th>Stage</th><th>Next action / follow-up</th><th>Update</th></tr></thead><tbody id="rows"><tr><td colspan="8">Loading…</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Deal</th><th>Counterparty</th><th>Linked opportunity / sourcing</th><th>Value</th><th>Commission estimate</th><th>Verification</th><th>Stage</th><th>Next action / follow-up</th><th>Update</th></tr></thead><tbody id="rows"><tr><td colspan="9">Loading…</td></tr></tbody></table></div>
 </section>
 <section class="panel"><h2>How to turn a lead into money</h2><ol><li>Qualify the buyer's actual requirement, budget, timeline and authority.</li><li>Verify the supplier, product specifications, availability, delivery terms and compliance evidence.</li><li>Agree the fee, who pays it, when it becomes payable, and what counts as a completed introduction or transaction.</li><li>Obtain the required written approval and signed agreement before acting as an intermediary.</li><li>Issue an invoice when due and record the payment only after reconciliation.</li></ol><p class="small">Velora does not guarantee deal flow or revenue. External outreach, bids, supplier commitments, signatures and payments remain subject to your approval.</p></section>
 </main>
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 const db=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
-const $=id=>document.getElementById(id);let session=null,orgId=null,deals=[];
+const $=id=>document.getElementById(id);let session=null,orgId=null,deals=[],opportunityOptions=[],sourcingOptions=[];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2});
 const stages=['discovered','qualifying','contacted','negotiating','proposal_sent','won','lost','on_hold'];
@@ -58,12 +60,20 @@ function render(){
  $('metrics').innerHTML=cards.map(([k,v])=>'<div class="metric"><strong>'+esc(v)+'</strong><span class="small">'+esc(k)+'</span></div>').join('');
  const q=$('search').value.toLowerCase(),f=$('filter').value;
  const list=deals.filter(d=>(!f||d.stage===f)&&(!q||[d.title,d.counterparty_name,d.country,d.category].join(' ').toLowerCase().includes(q)));
- $('rows').innerHTML=list.map(d=>'<tr><td><b>'+esc(d.title)+'</b><div class="small">'+esc(d.category)+' · '+esc(d.deal_type)+'</div>'+(d.source_url?'<a class="small" href="'+esc(d.source_url)+'" target="_blank" rel="noopener">Source</a>':'')+'</td><td>'+esc(d.counterparty_name||'—')+'<div class="small">'+esc(d.country||'')+'</div></td><td>'+esc(d.currency_code)+' '+fmt(d.estimated_value)+'</td><td>'+esc(d.currency_code)+' '+fmt(d.expected_commission)+'<div class="small">'+fmt(d.commission_rate)+'%</div></td><td><span class="tag">'+esc(d.verification_status)+'</span></td><td><select data-stage="'+d.id+'">'+stages.map(s=>'<option value="'+s+'" '+(s===d.stage?'selected':'')+'>'+stageLabel(s)+'</option>').join('')+'</select></td><td>'+esc(d.next_action||'—')+'<div class="small">'+esc(d.follow_up_date||'No follow-up date')+'</div></td><td><button class="btn alt" data-update="'+d.id+'">Save stage</button></td></tr>').join('')||'<tr><td colspan="8">No deals match this filter. Register a genuine opportunity to begin.</td></tr>';
+ $('rows').innerHTML=list.map(d=>'<tr><td><b>'+esc(d.title)+'</b><div class="small">'+esc(d.category)+' · '+esc(d.deal_type)+'</div>'+(d.source_url?'<a class="small" href="'+esc(d.source_url)+'" target="_blank" rel="noopener">Source</a>':'')+'</td><td>'+esc(d.counterparty_name||'—')+'<div class="small">'+esc(d.country||'')+'</div></td><td>'+esc(opportunityOptions.find(o=>o.id===d.sector_opportunity_id)?.title||'No opportunity linked')+'<div class="small">'+esc(sourcingOptions.find(s=>s.id===d.sourcing_request_id)?.request_title||'No sourcing request linked')+'</div></td><td>'+esc(d.currency_code)+' '+fmt(d.estimated_value)+'</td><td>'+esc(d.currency_code)+' '+fmt(d.expected_commission)+'<div class="small">'+fmt(d.commission_rate)+'%</div></td><td><span class="tag">'+esc(d.verification_status)+'</span></td><td><select data-stage="'+d.id+'">'+stages.map(s=>'<option value="'+s+'" '+(s===d.stage?'selected':'')+'>'+stageLabel(s)+'</option>').join('')+'</select></td><td>'+esc(d.next_action||'—')+'<div class="small">'+esc(d.follow_up_date||'No follow-up date')+'</div></td><td><button class="btn alt" data-update="'+d.id+'">Save stage</button></td></tr>').join('')||'<tr><td colspan="9">No deals match this filter. Register a genuine opportunity to begin.</td></tr>';
  document.querySelectorAll('[data-update]').forEach(b=>b.onclick=()=>updateStage(b.dataset.update));
 }
 async function load(){
- const {data,error}=await db.from('commercial_deals').select('*').eq('organization_id',orgId).order('updated_at',{ascending:false}).limit(500);
- if(error)throw error;deals=data||[];render();$('updated').textContent='Updated '+new Date().toLocaleString();
+ const [dr,or,sr]=await Promise.all([
+  db.from('commercial_deals').select('*').eq('organization_id',orgId).order('updated_at',{ascending:false}).limit(500),
+  db.from('sector_opportunities').select('id,title,sector,status').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300),
+  db.from('supplier_sourcing_requests').select('id,request_title,status').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300)
+ ]);
+ if(dr.error)throw dr.error;if(or.error)throw or.error;if(sr.error)throw sr.error;
+ deals=dr.data||[];opportunityOptions=or.data||[];sourcingOptions=sr.data||[];
+ $('linkedOpportunity').innerHTML='<option value="">No linked opportunity</option>'+opportunityOptions.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.sector+' · '+o.title+' ('+o.status+')')+'</option>').join('');
+ $('linkedSourcing').innerHTML='<option value="">No linked sourcing request</option>'+sourcingOptions.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.request_title+' ('+s.status+')')+'</option>').join('');
+ render();$('updated').textContent='Updated '+new Date().toLocaleString();
 }
 async function updateStage(id){
  const select=document.querySelector('[data-stage="'+id+'"]');if(!select)return;
@@ -75,9 +85,9 @@ $('save').onclick=async()=>{
  const title=$('title').value.trim(),category=$('category').value.trim(),currency=$('currency').value.trim().toUpperCase(),value=Number($('value').value),rate=Number($('rate').value),url=$('source').value.trim();
  if(title.length<1||category.length<1||!Number.isFinite(value)||value<0||!Number.isFinite(rate)||rate<0||rate>100||!/^[A-Z]{3}$/.test(currency)){status('Enter a title, category, valid non-negative deal value, commission rate from 0–100, and 3-letter currency.');return}
  if(url){try{if(new URL(url).protocol!=='https:')throw Error()}catch{status('Source URL must be a valid HTTPS URL.');return}}
- const payload={organization_id:orgId,created_by:session.user.id,title,category,deal_type:$('dealType').value,description:$('description').value.trim()||null,counterparty_name:$('counterparty').value.trim()||null,counterparty_contact:$('contact').value.trim()||null,country:$('country').value.trim()||null,source_url:url||null,estimated_value:value,currency_code:currency,commission_rate:rate,expected_commission:Number((value*rate/100).toFixed(2)),stage:$('stage').value,verification_status:'unverified',next_action:$('nextAction').value.trim()||null,follow_up_date:$('followup').value||null};
+ const payload={organization_id:orgId,created_by:session.user.id,title,category,deal_type:$('dealType').value,description:$('description').value.trim()||null,counterparty_name:$('counterparty').value.trim()||null,counterparty_contact:$('contact').value.trim()||null,country:$('country').value.trim()||null,source_url:url||null,sector_opportunity_id:$('linkedOpportunity').value||null,sourcing_request_id:$('linkedSourcing').value||null,estimated_value:value,currency_code:currency,commission_rate:rate,expected_commission:Number((value*rate/100).toFixed(2)),stage:$('stage').value,verification_status:'unverified',next_action:$('nextAction').value.trim()||null,follow_up_date:$('followup').value||null};
  const b=$('save');b.disabled=true;
- try{const {error}=await db.from('commercial_deals').insert(payload);if(error)throw error;status('Deal saved in your organisation. It is unverified and is not recorded as income.');['title','category','counterparty','contact','country','value','source','description','nextAction','followup'].forEach(id=>$(id).value='');$('rate').value='0';await load()}catch(e){status('Save failed: '+e.message)}finally{b.disabled=false}
+ try{const {error}=await db.from('commercial_deals').insert(payload);if(error)throw error;status('Deal saved in your organisation. It is unverified and is not recorded as income.');['title','category','counterparty','contact','country','value','source','description','nextAction','followup'].forEach(id=>$(id).value='');$('rate').value='0';$('linkedOpportunity').value='';$('linkedSourcing').value='';await load()}catch(e){status('Save failed: '+e.message)}finally{b.disabled=false}
 };
 $('refresh').onclick=()=>load().then(()=>status('Pipeline refreshed.')).catch(e=>status(e.message));
 $('search').oninput=render;$('filter').onchange=render;
