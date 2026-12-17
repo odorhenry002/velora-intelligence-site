@@ -83,6 +83,17 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
   if (clientError || !client) return reply(404, { error: "The linked customer profile could not be verified." });
 
+  const { data: claimed, error: claimError } = await admin
+    .from("client_onboarding_invites")
+    .update({ status: "sending", updated_at: new Date().toISOString() })
+    .eq("id", inviteId)
+    .eq("status", "prepared")
+    .select("id")
+    .maybeSingle();
+  if (claimError || !claimed) {
+    return reply(409, { error: "This invitation is already being processed or is no longer prepared. Refresh the invitation list before retrying." });
+  }
+
   const redirectTo = "https://odorhenry002.github.io/velora-intelligence-site/customer-portal.html";
   const { data: invited, error: sendError } = await admin.auth.admin.inviteUserByEmail(
     invitation.contact_email,
@@ -92,6 +103,10 @@ Deno.serve(async (req: Request) => {
     },
   );
   if (sendError || !invited.user) {
+    await admin.from("client_onboarding_invites")
+      .update({ status: "prepared", updated_at: new Date().toISOString() })
+      .eq("id", inviteId)
+      .eq("status", "sending");
     return reply(502, {
       error: sendError?.message || "Supabase Auth did not return the invited account.",
       hint: "If this email already has a Velora login, use the existing-account access-link workflow instead of sending a new invitation.",
@@ -116,8 +131,8 @@ Deno.serve(async (req: Request) => {
       sent_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
       notes: accessError
-        ? "Invitation email sent, but portal access linking failed: " + accessError.message
-        : null,
+        ? [invitation.notes, "Invitation email sent, but portal access linking failed: " + accessError.message].filter(Boolean).join("\n")
+        : invitation.notes,
     })
     .eq("id", inviteId)
     .eq("status", "prepared");
