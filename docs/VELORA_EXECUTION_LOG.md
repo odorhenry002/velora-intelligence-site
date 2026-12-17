@@ -302,3 +302,11 @@ Do not rewrite prior entries to make progress appear better. Append corrections 
 - Audited all four rows in `job_applications`. They were placeholder/test rows (three duplicate "Remote Yoruba AI Language Evaluator" rows with organisation "To be confirmed" and one "Velora Connection Test"), all with no source URL, CV document, submission timestamp or evidence.
 - Added explicit audit notes to all four rows identifying them as test placeholders and forbidding them from being counted as submitted applications or job outcomes. The records were preserved rather than deleted.
 - Actual submitted applications evidenced in the table: **zero**. The global application engine must create source-linked, CV-attached drafts and record human approval/submission evidence before a row is counted as submitted.
+
+
+## 17. Live operating refresh — 17 December 2026, 19:15 WAT
+
+- Current database snapshot: **8,453** opportunity records; **0** marked source-verified; **62** registered sources, **16** enabled/healthy; **348** source runs (**304 succeeded, 2 partial, 42 failed**); **117** automation jobs (**66 completed, 50 queued, 1 running**); **8,810** activity events.
+- Commercial snapshot: **0** paid orders, **7** pending orders (NGN 175,000 pending value, not revenue), **0** commercial deals, **0** sales prospects, **0** submitted applications evidenced. The four existing application rows have been marked as test placeholders in their notes.
+- Worker v23 is ACTIVE. The 18:15 UTC worker cron invocation succeeded; queue processing continues on the five-minute schedule. A successful cron invocation alone is not a task completion; only task status and stored artifact count as completed work.
+- The latest public execution-log / README refresh was deployed successfully through GitHub Pages run [50123516439](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50123516439), commit `e2bfaef7a1ccdf5fa17929aa52f9b1ed9c3b1547`. The later live-metrics update is the next publication commit.
