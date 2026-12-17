@@ -31,8 +31,7 @@ function str(v: unknown): string {
  if(Array.isArray(v))return v.map(str).filter(Boolean).join("; ");
  if(typeof v==="object") {
   const o=v as Record<string,unknown>;
-  for(const k of ["eng","en","und"]) if(o[k]) return str(o[k]);
-  return Object.values(o).map(str).filter(Boolean).join("; ");
+  return Object.entries(o).map(([language, localized]) => { const text = str(localized); return text ? language + ": " + text : ""; }).filter(Boolean).join("; ");
  }
  return "";
 }
