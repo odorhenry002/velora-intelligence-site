@@ -271,3 +271,10 @@ Do not rewrite prior entries to make progress appear better. Append corrections 
 - Requeued the failed historical notice triage task with an audit event and five-attempt ceiling. At the last query it was queued again after one attempt; completion remains unverified. The queue snapshot then showed 63 completed, 48 queued, 1 running, zero failed.
 - Latest source-run totals were 299 succeeded, 2 partial and 42 failed. Most historical remote-work failures had later successful runs; the most recent remote-work run succeeded. Nigeria open-contracting schema errors were historical and later runs succeeded. Continue inspecting source-level failures instead of blindly retrying all failures.
 - GitHub Pages deployment succeeded for commit `b774a7c82fed7a5371d686ca17d28884d8c90356`, publishing the public execution-log page and links from the homepage and Global Command Dashboard. Custom source-validation/health workflows still fail before runner assignment.
+
+
+## 13. Publication and runner follow-up — 17 December 2026, 19:09 WAT
+
+- Published the master execution log page and its homepage/Global Command Dashboard navigation links. The latest GitHub Pages deployment succeeded for commit `6a0eccc70345f9bcb97ad6aefac9f74d905188a2` (workflow run [50122326326](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50122326326)).
+- Updated `GITHUB_ACTIONS_RUNNER_DIAGNOSTIC.md` with the latest source-validation run [50121927728](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50121927728) and health-check run [50121927706](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50121927706). Both still fail with runner_id=0 and zero steps. The owner-side GitHub Actions settings/support action remains outstanding.
+- Worker v22 is active. Its first scheduled five-minute run after deployment has not yet been confirmed at this timestamp; the historical World Bank triage task remains queued for retry. Do not count it as completed until the task status and output artifact confirm success.
