@@ -166,6 +166,26 @@ Three indexes support ready-job ordering, expired-lease recovery and tenant/stat
 
 Important implementation boundary: this is the queue data-model foundation, not a running commerce worker. No commerce sync jobs exist, no provider accounts are connected and no audit events have been recorded. Atomic claim/heartbeat/finish operations, provider adapters, callback credential persistence and sandbox tests are still required before any marketplace sync can run. The existing Velora AI task worker processes the separate internal automation queue and must not be represented as a commerce sync worker.
 
+
+## Atomic commerce sync worker lifecycle deployed (2026-12-17)
+
+Two production migrations now provide the server-side queue lifecycle:
+- `commerce_sync_worker_lifecycle`
+- `commerce_sync_finish_requires_live_lease`
+
+Service-role-only database operations:
+- `public.velora_commerce_claim_sync_jobs(worker_id, limit, lease_seconds)`: atomically recovers expired leases, moves eligible queued work to `processing`, increments attempts, and assigns a bounded lease. It claims only `authorized` connections and only inbound `catalog_import` / `inventory_sync` jobs. It does not claim outbound changes, order/customer imports or unapproved job types.
+- `public.velora_commerce_heartbeat_sync_job(job_id, worker_id, lease_seconds)`: extends only a live lease owned by the calling worker and refuses cancellation-requested jobs.
+- `public.velora_commerce_finish_sync_job(...)`: requires the same worker to hold an unexpired lease; completes, cancels, schedules exponential-backoff retry, or dead-letters a terminal failure. A successful completion updates the connection's last-sync timestamp.
+
+Security verification:
+- All three functions use a fixed empty search path and explicit `service_role` JWT-role checks.
+- Execute privilege is false for `anon` and `authenticated`, and true for `service_role`.
+- The security advisor does not report these functions; its existing SECURITY DEFINER warning remains limited to the previously reviewed `public.create_organization(text)` function.
+- Existing private-table RLS and browser-role restrictions remain unchanged.
+
+This deploys atomic queue lifecycle primitives, not an active marketplace worker. No job rows or authorized merchant connections exist yet. The worker endpoint, provider-specific adapters, credential lifecycle, sandbox contract tests and end-to-end sync verification remain outstanding. The existing internal AI task worker is a separate queue and is not the commerce worker.
+
 ## Current status
 
 - Database metadata/job/audit foundation: deployed and SQL-verified.
