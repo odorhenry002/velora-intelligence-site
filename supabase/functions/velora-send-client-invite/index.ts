@@ -135,7 +135,7 @@ Deno.serve(async (req: Request) => {
         : invitation.notes,
     })
     .eq("id", inviteId)
-    .eq("status", "prepared");
+    .eq("status", "sending");
 
   if (accessError || stateError) {
     return reply(500, {
