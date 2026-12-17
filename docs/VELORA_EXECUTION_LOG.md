@@ -4,7 +4,7 @@
 **Repository:** https://github.com/odorhenry002/velora-intelligence-site  
 **Live site:** https://odorhenry002.github.io/velora-intelligence-site/  
 **Supabase project:** `gecptrxvdjwdtlktmmry` (eu-west-1)  
-**Last verified snapshot:** 17 December 2026, 18:58 WAT (UTC+1)  
+**Last verified snapshot:** 17 December 2026, 19:05 WAT (UTC+1)  
 **Purpose:** One durable, evidence-based record of product decisions, implementation, deployments, operations, blockers, approvals and commercial outcomes.
 
 > This log separates deployed code, running infrastructure, observed data, aspirations and uncompleted work. A commit is not proof of a working feature; a discovered record is not a verified opportunity; a pending payment is not revenue.
@@ -44,15 +44,15 @@ Do not silently exclude opportunities based on founder location, CV, education, 
 | Opportunity inventory | 8,453 records | Inventory, not 8,453 verified/open opportunities |
 | Sector coverage | 17 sectors | All 17 sector categories contain records |
 | Source registry | 62 sources | 16 enabled and marked healthy; 46 not enabled/healthy |
-| Source-run ledger | 338 total: 294 succeeded, 2 partial, 42 failed | Run history exists; failures need remediation |
-| Automation queue | 107 jobs: 61 completed, 45 queued, 1 failed | Work is queued; backlog is not completed output |
+| Source-run ledger | 343 total: 299 succeeded, 2 partial, 42 failed | Run history exists; failures need remediation |
+| Automation queue | 112 jobs: 63 completed, 48 queued, 1 running, 0 failed | Work is queued; backlog is not completed output |
 | Scheduled jobs | 10 active cron jobs | Feeds run on source-specific schedules, not every second |
 | Store orders | 7 pending, 0 paid | Pending value is not revenue |
 | Pending order value | NGN 175,000 | Not cash received; reconcile each order |
 | Commercial deals | 0 records at snapshot | No closed commercial deals evidenced |
 | Sales prospects | 0 records at snapshot | Prospect pipeline needs populated records |
 | Job applications | 4 records | Application records exist; do not assume submissions were accepted |
-| Activity events | 8,807 | Existing activity history is present |
+| Activity events | 8,810 | Existing activity history is present |
 | Source verification | 0 of 8,453 marked source-verified | None may be described as source-verified based on this flag |
 | Deadline fields | 886 future dates, 3,425 past dates, 4,142 no date | A future date is not proof that a notice is open; preserve unknowns |
 
@@ -71,15 +71,15 @@ Do not silently exclude opportunities based on founder location, CV, education, 
 | Manufacturing | 18 |
 | Maritime | 107 |
 | Mining | 96 |
-| Professional services | 463 |
-| Public sector | 3,003 |
+| Professional services | 464 |
+| Public sector | 3,005 |
 | Real estate | 185 |
 | Technology | 562 |
 | Telecoms | 20 |
 | Transport | 562 |
-| **Total** | **8,450 in sector summary; live count query returned 8,453** |
+| **Total** | **8,453** |
 
-The sector breakdown and overall count were queried close together and differ by three records. Reconcile before publishing a per-sector total as an exact sum.
+A first pair of separate queries differed by three records because ingestion continued between snapshots. A single-statement aggregate subsequently reconciled both totals at 8,453.
 
 ### Active scheduled discovery
 
@@ -261,3 +261,13 @@ Do not rewrite prior entries to make progress appear better. Append corrections 
 - Supabase security advisors currently report: (a) eight private commerce tables have RLS enabled and no policies, consistent with their service-role-only design; (b) one warning for authenticated execution of `public.create_organization(text)` as SECURITY DEFINER; and (c) leaked-password protection disabled. The create-organization function was previously reviewed as checking `auth.uid()`, validating workspace name and using an empty search path, but it must be reviewed before any privilege change. The project owner should enable leaked-password protection in Supabase Auth security settings.
 - Performance advisors report 342 unused-index notices. Do not bulk-drop indexes on a newly created platform; inspect query plans and actual workload before any removal.
 - Health advisors returned no lints at this snapshot. This does not certify full production readiness.
+
+
+## 12. Follow-up fixes — 17 December 2026, 19:05 WAT
+
+- Re-ran the sector total and grouped counts in one SQL statement. Both now equal **8,453**. Updated sector counts: Public sector 3,005; Professional services 464. The earlier three-record difference was concurrent ingestion between separate snapshots, not lost records.
+- Investigated the one failed automation task. Its failure was a false-negative structural quality gate: the worker required the exact heading `Evidence/Assumptions`, even when equivalent headings were present. The task concerns a World Bank notice published in 2005, so it must be labelled historical/expired, not deleted or promoted as current.
+- Updated `supabase/functions/velora-task-worker/index.ts` and deployed worker **v22**. The quality gate now accepts common equivalent headings and separate Evidence + Assumptions and Risks + Checks headings while still requiring a result, evidence, risks/checks and a human action section. The source code and deployed function are synchronized.
+- Requeued the failed historical notice triage task with an audit event and five-attempt ceiling. At the last query it was queued again after one attempt; completion remains unverified. The queue snapshot then showed 63 completed, 48 queued, 1 running, zero failed.
+- Latest source-run totals were 299 succeeded, 2 partial and 42 failed. Most historical remote-work failures had later successful runs; the most recent remote-work run succeeded. Nigeria open-contracting schema errors were historical and later runs succeeded. Continue inspecting source-level failures instead of blindly retrying all failures.
+- GitHub Pages deployment succeeded for commit `b774a7c82fed7a5371d686ca17d28884d8c90356`, publishing the public execution-log page and links from the homepage and Global Command Dashboard. Custom source-validation/health workflows still fail before runner assignment.
