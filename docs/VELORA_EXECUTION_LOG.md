@@ -320,3 +320,11 @@ Do not rewrite prior entries to make progress appear better. Append corrections 
 - Added approve/reject controls for automation tasks already in `waiting_human`, calling the existing authenticated `velora-automation-approval` Edge Function. Approval means internal task processing only; it does not send applications, contact third parties, sign contracts or move money.
 - Added links from the homepage and Global Command Dashboard. Digital product publication settings were not changed.
 - App installation and live data still require the GitHub Pages deployment to complete and the owner to sign in with the existing Velora account. The service worker caches only the app shell; private workspace data is not cached offline.
+
+
+## 19. Revenue mandate clarification — 17 December 2026
+
+- Founder clarified that USD 5,000/day is not a target, quota or revenue ceiling. Velora should pursue sustainable, repeatable income and worthwhile opportunities without an arbitrary daily limit.
+- Roadmap updated: no fixed daily revenue cap; do not filter out legitimate six-figure or larger deals solely because of their size. Require due diligence, authority, scope, counterparties, delivery capacity, legal compliance and payment security.
+- Distinguish pipeline value from signed contracts, delivered work, invoiced amounts and collected cash. Optimise for profitable conversion, recurring revenue, time-to-cash and repeat business.
+- The installable mobile command app is committed in the separate Velora repository. The latest GitHub Pages publication for the new app has not yet been verified; until deployment succeeds, the app URL may not load publicly.
