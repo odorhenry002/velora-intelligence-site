@@ -41,17 +41,51 @@
 <div class="grid"><label>Search<input id="search" placeholder="Title, counterparty, country…"></label><label>Stage filter<select id="filter"><option value="">All stages</option><option value="discovered">Discovered</option><option value="qualifying">Qualifying</option><option value="contacted">Contacted</option><option value="negotiating">Negotiating</option><option value="proposal_sent">Proposal sent</option><option value="won">Won</option><option value="lost">Lost</option><option value="on_hold">On hold</option></select></label></div>
 <div class="tablewrap"><table><thead><tr><th>Deal</th><th>Counterparty</th><th>Linked opportunity / sourcing</th><th>Value</th><th>Commission estimate</th><th>Verification</th><th>Stage</th><th>Next action / follow-up</th><th>Update</th></tr></thead><tbody id="rows"><tr><td colspan="9">Loading…</td></tr></tbody></table></div>
 </section>
+<section class="panel"><h2>Revenue, invoices & payment receipts</h2>
+<p class="small">Forecasts, agreements, invoices and receipts are tracked separately. Receipts remain reported until independently reconciled.</p>
+<div class="grid">
+<label>Entry type<select id="ledgerType"><option value="expected_commission">Expected commission</option><option value="commission_agreement">Commission agreement</option><option value="invoice">Invoice issued</option><option value="receipt">Payment receipt</option><option value="adjustment">Adjustment</option></select></label>
+<label>Related deal<select id="ledgerDeal"><option value="">No linked deal</option></select></label>
+<label>Title<input id="ledgerTitle" maxlength="200"></label><label>Counterparty<input id="ledgerParty" maxlength="200"></label>
+<label>Amount<input id="ledgerAmount" type="number" min="0.01" step="0.01"></label><label>Currency<input id="ledgerCurrency" maxlength="3" value="NGN"></label>
+<label>Event date<input id="ledgerDate" type="date"></label><label>Due date<input id="ledgerDue" type="date"></label>
+<label>Commission rate (%)<input id="ledgerRate" type="number" min="0" max="100" step="0.01"></label>
+<label>Invoice reference<input id="invoiceRef" maxlength="120"></label><label>Payment reference<input id="paymentRef" maxlength="120"></label>
+<label>Evidence URL (HTTPS)<input id="ledgerEvidence" type="url"></label>
+</div>
+<label>Notes<textarea id="ledgerNotes" rows="2" maxlength="2000"></textarea></label>
+<button class="btn" id="ledgerSave">Add ledger entry</button>
+<div class="grid" id="ledgerMetrics"></div>
+<div class="tablewrap"><table><thead><tr><th>Date / entry</th><th>Deal / counterparty</th><th>Type / status</th><th>Amount</th><th>References / evidence</th><th>Action</th></tr></thead><tbody id="ledgerRows"><tr><td colspan="6">Loading ledger…</td></tr></tbody></table></div>
+</section>
 <section class="panel"><h2>How to turn a lead into money</h2><ol><li>Qualify the buyer's actual requirement, budget, timeline and authority.</li><li>Verify the supplier, product specifications, availability, delivery terms and compliance evidence.</li><li>Agree the fee, who pays it, when it becomes payable, and what counts as a completed introduction or transaction.</li><li>Obtain the required written approval and signed agreement before acting as an intermediary.</li><li>Issue an invoice when due and record the payment only after reconciliation.</li></ol><p class="small">Velora does not guarantee deal flow or revenue. External outreach, bids, supplier commitments, signatures and payments remain subject to your approval.</p></section>
 </main>
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 const db=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
-const $=id=>document.getElementById(id);let session=null,orgId=null,deals=[],opportunityOptions=[],sourcingOptions=[];
+const $=id=>document.getElementById(id);let session=null,orgId=null,deals=[],opportunityOptions=[],sourcingOptions=[],ledgerRows=[];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2});
 const stages=['discovered','qualifying','contacted','negotiating','proposal_sent','won','lost','on_hold'];
 const stageLabel=s=>s.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
 function status(s){$('status').textContent=s}
+
+function renderLedger(){
+ const sums={forecast:{},agreed:{},invoiced:{},received:{}};
+ ledgerRows.forEach(r=>{const k=r.currency_code;const b=r.entry_type==='expected_commission'?'forecast':r.entry_type==='commission_agreement'?'agreed':r.entry_type==='invoice'?'invoiced':r.entry_type==='receipt'&&r.status==='verified'?'received':null;if(b)sums[b][k]=(sums[b][k]||0)+Number(r.amount)});
+ const show=o=>Object.entries(o).map(([k,v])=>k+' '+fmt(v)).join(' · ')||'0';
+ $('ledgerMetrics').innerHTML=[['Forecast',show(sums.forecast)],['Agreed',show(sums.agreed)],['Invoiced',show(sums.invoiced)],['Verified receipts',show(sums.received)]].map(([k,v])=>'<div class="metric"><strong>'+esc(v)+'</strong><span class="small">'+esc(k)+'</span></div>').join('');
+ $('ledgerDeal').innerHTML='<option value="">No linked deal</option>'+deals.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.title)+'</option>').join('');
+ $('ledgerRows').innerHTML=ledgerRows.map(r=>'<tr><td>'+esc(r.event_date)+'<div><b>'+esc(r.title)+'</b></div><div class="small">Due: '+esc(r.due_date||'—')+'</div></td><td>'+esc(deals.find(d=>d.id===r.deal_id)?.title||'Unlinked')+'<div class="small">'+esc(r.counterparty_name||'')+'</div></td><td>'+esc(r.entry_type.replaceAll('_',' '))+'<div class="small"><span class="tag">'+esc(r.status)+'</span></div></td><td>'+esc(r.currency_code)+' '+fmt(r.amount)+'</td><td>'+esc(r.invoice_reference||'')+' '+esc(r.payment_reference||'')+(r.evidence_url?'<div><a href="'+esc(r.evidence_url)+'" target="_blank" rel="noopener">Evidence</a></div>':'')+'</td><td>'+(r.entry_type==='receipt'&&r.status!=='verified'?'<button class="btn alt" data-verify-receipt="'+esc(r.id)+'">Verify receipt</button>':r.status==='verified'?'Reconciled':'—')+'</td></tr>').join('')||'<tr><td colspan="6">No revenue entries recorded yet.</td></tr>';
+ document.querySelectorAll('[data-verify-receipt]').forEach(b=>b.onclick=()=>verifyReceipt(b.dataset.verifyReceipt));
+}
+async function verifyReceipt(id){
+ const r=ledgerRows.find(x=>x.id===id);if(!r)return;
+ if(!confirm('Confirm this payment has actually arrived and is reconciled against bank/provider records?'))return;
+ const {error}=await db.from('global_revenue_ledger').update({status:'verified',verified_at:new Date().toISOString(),verified_by:session.user.id,updated_at:new Date().toISOString()}).eq('id',id).eq('organization_id',orgId).eq('entry_type','receipt');
+ if(error){status('Receipt verification failed: '+error.message);return}
+ status('Receipt marked verified.');await load();
+}
 function render(){
  const active=deals.filter(d=>!['won','lost'].includes(d.stage));
  const byCurrency={};active.forEach(d=>{const c=d.currency_code;byCurrency[c]=(byCurrency[c]||0)+Number(d.expected_commission)});
@@ -64,16 +98,17 @@ function render(){
  document.querySelectorAll('[data-update]').forEach(b=>b.onclick=()=>updateStage(b.dataset.update));
 }
 async function load(){
- const [dr,or,sr]=await Promise.all([
+ const [dr,or,sr,lr]=await Promise.all([
   db.from('commercial_deals').select('*').eq('organization_id',orgId).order('updated_at',{ascending:false}).limit(500),
   db.from('sector_opportunities').select('id,title,sector,status').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300),
-  db.from('supplier_sourcing_requests').select('id,request_title,status').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300)
+  db.from('supplier_sourcing_requests').select('id,request_title,status').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300),
+  db.from('global_revenue_ledger').select('*').eq('organization_id',orgId).order('event_date',{ascending:false}).limit(500)
  ]);
- if(dr.error)throw dr.error;if(or.error)throw or.error;if(sr.error)throw sr.error;
- deals=dr.data||[];opportunityOptions=or.data||[];sourcingOptions=sr.data||[];
+ if(dr.error)throw dr.error;if(or.error)throw or.error;if(sr.error)throw sr.error;if(lr.error)throw lr.error;
+ deals=dr.data||[];opportunityOptions=or.data||[];sourcingOptions=sr.data||[];ledgerRows=lr.data||[];
  $('linkedOpportunity').innerHTML='<option value="">No linked opportunity</option>'+opportunityOptions.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.sector+' · '+o.title+' ('+o.status+')')+'</option>').join('');
  $('linkedSourcing').innerHTML='<option value="">No linked sourcing request</option>'+sourcingOptions.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.request_title+' ('+s.status+')')+'</option>').join('');
- render();$('updated').textContent='Updated '+new Date().toLocaleString();
+ render();renderLedger();$('updated').textContent='Updated '+new Date().toLocaleString();
 }
 async function updateStage(id){
  const select=document.querySelector('[data-stage="'+id+'"]');if(!select)return;
@@ -88,6 +123,17 @@ $('save').onclick=async()=>{
  const payload={organization_id:orgId,created_by:session.user.id,title,category,deal_type:$('dealType').value,description:$('description').value.trim()||null,counterparty_name:$('counterparty').value.trim()||null,counterparty_contact:$('contact').value.trim()||null,country:$('country').value.trim()||null,source_url:url||null,sector_opportunity_id:$('linkedOpportunity').value||null,sourcing_request_id:$('linkedSourcing').value||null,estimated_value:value,currency_code:currency,commission_rate:rate,expected_commission:Number((value*rate/100).toFixed(2)),stage:$('stage').value,verification_status:'unverified',next_action:$('nextAction').value.trim()||null,follow_up_date:$('followup').value||null};
  const b=$('save');b.disabled=true;
  try{const {error}=await db.from('commercial_deals').insert(payload);if(error)throw error;status('Deal saved in your organisation. It is unverified and is not recorded as income.');['title','category','counterparty','contact','country','value','source','description','nextAction','followup'].forEach(id=>$(id).value='');$('rate').value='0';$('linkedOpportunity').value='';$('linkedSourcing').value='';await load()}catch(e){status('Save failed: '+e.message)}finally{b.disabled=false}
+};
+
+$('ledgerSave').onclick=async()=>{
+ const type=$('ledgerType').value,title=$('ledgerTitle').value.trim(),amount=Number($('ledgerAmount').value),currency=$('ledgerCurrency').value.trim().toUpperCase(),date=$('ledgerDate').value,rate=$('ledgerRate').value===''?null:Number($('ledgerRate').value),evidence=$('ledgerEvidence').value.trim();
+ if(title.length<2||!Number.isFinite(amount)||amount<=0||!/^[A-Z]{3}$/.test(currency)||!date){status('Enter a title, positive amount, 3-letter currency and event date.');return}
+ if(rate!==null&&(!Number.isFinite(rate)||rate<0||rate>100)){status('Commission rate must be between 0 and 100.');return}
+ if(evidence){try{if(new URL(evidence).protocol!=='https:')throw Error()}catch{status('Evidence URL must be a valid HTTPS URL.');return}}
+ const statuses={expected_commission:'forecast',commission_agreement:'agreed',invoice:'issued',receipt:'reported',adjustment:'forecast'};
+ const payload={organization_id:orgId,created_by:session.user.id,deal_id:$('ledgerDeal').value||null,entry_type:type,title,counterparty_name:$('ledgerParty').value.trim()||null,amount,currency_code:currency,commission_rate:rate,status:statuses[type],event_date:date,due_date:$('ledgerDue').value||null,invoice_reference:$('invoiceRef').value.trim()||null,payment_reference:$('paymentRef').value.trim()||null,evidence_url:evidence||null,notes:$('ledgerNotes').value.trim()||null,evidence_notes:type==='receipt'?'Reported by user; reconciliation required before verification.':null};
+ const b=$('ledgerSave');b.disabled=true;
+ try{const {error}=await db.from('global_revenue_ledger').insert(payload);if(error)throw error;status(type==='receipt'?'Receipt saved as reported, not verified.':'Ledger entry saved.');['ledgerTitle','ledgerParty','ledgerAmount','ledgerDue','ledgerRate','invoiceRef','paymentRef','ledgerEvidence','ledgerNotes'].forEach(id=>$(id).value='');await load()}catch(e){status('Ledger save failed: '+e.message)}finally{b.disabled=false}
 };
 $('refresh').onclick=()=>load().then(()=>status('Pipeline refreshed.')).catch(e=>status(e.message));
 $('search').oninput=render;$('filter').onchange=render;
