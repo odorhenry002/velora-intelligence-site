@@ -74,6 +74,12 @@ Deno.serve(async (req) => {
       let httpStatus: number | null = null;
       let outcome = "check_inconclusive";
       let detail = "";
+      let contentType = "";
+      let pageText = "";
+      let titleMatch: boolean | null = null;
+      let statusSignals: string[] = [];
+      let deadlineEvidence: string[] = [];
+      let eligibilityEvidence: string[] = [];
       try {
         const response = await fetch(url.toString(), {
           method: "GET",
@@ -82,10 +88,7 @@ Deno.serve(async (req) => {
           signal: AbortSignal.timeout(12000)
         });
         httpStatus = response.status;
-        const contentType = response.headers.get("content-type") ?? "";
-        let pageText = "";
-        let titleMatch: boolean | null = null;
-        let statusSignals: string[] = [];
+        contentType = response.headers.get("content-type") ?? "";
         if (httpStatus >= 200 && httpStatus < 300 && (contentType.includes("text/html") || contentType.includes("application/xhtml+xml"))) {
           const reader = response.body?.getReader();
           if (reader) {
@@ -134,6 +137,19 @@ Deno.serve(async (req) => {
           "applications are closed", "tender has been cancelled",
           "procurement has been cancelled", "vacancy is closed"
         ].filter(signal => normalizedText.includes(signal));
+        // Capture short, source-grounded snippets only; these are clues, never automatic decisions.
+        const deadlineTerms = /(?:application deadline|submission deadline|closing date|closing time|tender closes|applications close|deadline|due date)/ig;
+        const dateTerms = /(?:\b\d{1,2}\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{4}\b|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2},?\s+\d{4}\b|\b\d{4}-\d{2}-\d{2}\b)/ig;
+        let termMatch: RegExpExecArray | null;
+        while ((termMatch = deadlineTerms.exec(pageText)) !== null && deadlineEvidence.length < 8) {
+          const context = pageText.slice(Math.max(0, termMatch.index - 100), Math.min(pageText.length, termMatch.index + 180));
+          const dates = context.match(dateTerms) || [];
+          deadlineEvidence.push(context.replace(/\s+/g, " ").trim().slice(0, 280) + (dates.length ? " [date candidates: " + dates.join(", ") + "]" : " [no explicit date candidate nearby]"));
+        }
+        const eligibilityTerms = /(?:eligible countries|countries eligible|must be based in|residents of|work authorization|right to work|citizenship|nationality|location restrictions|hiring countries|open to applicants in|applicants must reside)/ig;
+        while ((termMatch = eligibilityTerms.exec(pageText)) !== null && eligibilityEvidence.length < 8) {
+          eligibilityEvidence.push(pageText.slice(Math.max(0, termMatch.index - 80), Math.min(pageText.length, termMatch.index + 200)).replace(/\s+/g, " ").trim().slice(0, 280));
+        }
       } catch (error) {
         detail = error instanceof Error ? error.message.slice(0, 500) : "Network check failed.";
       }
@@ -141,7 +157,7 @@ Deno.serve(async (req) => {
       const checkedAt = new Date().toISOString();
       const prior = row.evidence_metadata && typeof row.evidence_metadata === "object" ? row.evidence_metadata : {};
       const history = Array.isArray(prior.verification_checks) ? prior.verification_checks : [];
-      const check = { checked_at: checkedAt, method: "official_page_http_and_html_signal_probe", http_status: httpStatus, outcome, detail, content_type: contentType || null, title_match: titleMatch, closure_signals: statusSignals, inspected_text_chars: pageText.length };
+      const check = { checked_at: checkedAt, method: "official_page_http_and_html_signal_probe", http_status: httpStatus, outcome, detail, content_type: contentType || null, title_match: titleMatch, closure_signals: statusSignals, deadline_evidence: deadlineEvidence, eligibility_evidence: eligibilityEvidence, inspected_text_chars: pageText.length };
       const nextStatus = outcome === "source_unavailable" ? "source_unavailable" : "source_check_required";
       const { error: updateError } = await admin.from("opportunities").update({
         source_verification_status: nextStatus,
@@ -152,11 +168,11 @@ Deno.serve(async (req) => {
         evidence_metadata: { ...prior, verification_checks: [...history, check].slice(-20) },
         updated_at: checkedAt
       }).eq("id", row.id).eq("organization_id", organizationId);
-      results.push({ id: row.id, title: row.title, outcome: updateError ? "database_update_failed" : outcome, http_status: httpStatus, title_match: titleMatch, possible_closure_signals: statusSignals, inspected_text_chars: pageText.length, detail: updateError?.message ?? detail });
+      results.push({ id: row.id, title: row.title, outcome: updateError ? "database_update_failed" : outcome, http_status: httpStatus, title_match: titleMatch, possible_closure_signals: statusSignals, deadline_evidence: deadlineEvidence, eligibility_evidence: eligibilityEvidence, inspected_text_chars: pageText.length, detail: updateError?.message ?? detail });
     }
     return json({
       ok: true, checked: results.length, organization_id: organizationId, results,
-      limitation: "This worker checks original-URL reachability and extracts limited HTML text signals (up to 96 KiB). Title matches and closure phrases are evidence clues only: it does not declare a listing active or closed, follow redirects, verify employer identity, or infer eligibility/deadline."
+      limitation: "This worker checks original-URL reachability and extracts limited HTML text signals (up to 96 KiB). Title matches, closure phrases, deadline snippets and eligibility snippets are evidence clues only: dates are not normalized or validated, and it does not declare a listing active or closed, follow redirects, verify employer identity, or confirm eligibility/deadline."
     });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Verification run failed." }, 500);
