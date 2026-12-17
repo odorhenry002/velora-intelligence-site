@@ -172,7 +172,6 @@ Deno.serve(async (req) => {
       if (deadlineEvidence.length && (row.deadline_status === "unknown" || row.deadline_status == null)) {
         patch.deadline_status = "evidence_found_unconfirmed";
         patch.deadline_checked_at = checkedAt;
-        patch.deadline_evidence = deadlineEvidence.join("\\n").slice(0, 4000);
       }
       if (eligibilityEvidence.length && (row.eligibility_status === "unknown" || row.eligibility_status == null)) {
         patch.eligibility_status = "evidence_found_unconfirmed";
