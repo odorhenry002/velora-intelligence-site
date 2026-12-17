@@ -6,7 +6,7 @@
 <a href="global-command-dashboard.html">← Global command dashboard</a> · <a href="global-sector-revenue-engine.html">Sector & revenue engine</a> · <a href="opportunity-matching-engine.html">Opportunity matching engine</a>
 <p class="muted">VELORA INTELLIGENCE · SOURCE GOVERNANCE & LEAD QUALITY</p><h1>Discovery Quality Centre</h1>
 <p class="muted">Monitor public-source freshness, expiry, importer runs and eligibility. Human reviewers can verify source records and classify eligibility; the system never invents verification.</p>
-<section class="panel"><div id="status" class="notice">Connecting to your signed-in workspace…</div><button id="refresh" class="alt">Refresh audit</button> <span id="updated" class="small"></span></section>
+<section class="panel"><div id="status" class="notice">Connecting to your signed-in workspace…</div><button id="refresh" class="alt">Refresh audit</button> <button id="runNocopo">Import NOCOPO 2026 active tenders</button> <span id="updated" class="small"></span><p id="importStatus" class="small muted">Manual run only. Imports only records with OCDS active status and a valid future deadline; all records remain unverified pending human review.</p></section>
 <div class="grid" id="metrics"></div>
 <section class="panel"><h2>Source health registry</h2><div class="tablewrap"><table><thead><tr><th>Source</th><th>Enabled</th><th>Health</th><th>Last checked</th><th>Last success</th><th>Latest importer run</th><th>Recent result</th><th>Last error</th></tr></thead><tbody id="sourceRows"></tbody></table></div></section>
 <section class="panel"><h2>Opportunity quality filters</h2><div class="grid">
@@ -101,5 +101,18 @@ $('opportunityRows').addEventListener('click',async e=>{
 });
 $('apply').onclick=applyFilters;$('sourceFilter').onchange=applyFilters;$('sectorFilter').onchange=applyFilters;$('qualityFilter').onchange=applyFilters;$('geoFilter').onchange=applyFilters;$('statusFilter').onchange=applyFilters;$('pageSize').onchange=applyFilters;$('search').oninput=()=>{clearTimeout(window.__dq);window.__dq=setTimeout(applyFilters,250)};
 $('prev').onclick=()=>{page=Math.max(0,page-1);renderPage()};$('next').onclick=()=>{page++;renderPage()};$('refresh').onclick=()=>load().catch(e=>status('Refresh failed: '+e.message));
+$('runNocopo').onclick=async()=>{
+ if(!session){status('Sign in to Velora before running the NOCOPO importer.');return}
+ if(!confirm('Run the manual NOCOPO 2026 dataset import now? Only active tenders with valid future deadlines will be imported. Source and eligibility will remain unverified.'))return;
+ const btn=$('runNocopo');btn.disabled=true;$('importStatus').textContent='Downloading and checking the official NOCOPO OCDS annual dataset…';
+ try{
+  const {data,error}=await db.functions.invoke('velora-nocopo-ocds-import',{body:{}});
+  if(error)throw error;
+  $('importStatus').textContent=JSON.stringify(data);
+  status('NOCOPO import finished. Review the importer run and verify each original notice before pursuing.');
+  await load();
+ }catch(err){$('importStatus').textContent='Import failed: '+(err?.message||String(err));status('NOCOPO import failed; no records should be treated as verified.')}
+ finally{btn.disabled=false}
+};
 (async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;session=data.session;if(!session)throw Error('Sign in to Velora first.');const {data:m,error:e}=await db.from('organization_members').select('organization_id,organizations(name)').eq('user_id',session.user.id).limit(50);if(e)throw e;if(!m?.length)throw Error('No organisation membership found.');orgId=(m.find(x=>String(x.organizations?.name||'').trim().toLowerCase()==='velora intelligence')||m[0]).organization_id;await load()}catch(e){status('Workspace connection error: '+e.message)}})();
 </script></main></body></html>
