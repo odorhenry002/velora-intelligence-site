@@ -124,7 +124,9 @@ async function verifyOriginalSources(){
   const details=(data.results||[]).map(x=>{
    const signals=Array.isArray(x.possible_closure_signals)&&x.possible_closure_signals.length?x.possible_closure_signals.join(', '):'none detected';
    const titleSignal=x.title_match===true?'title text found':x.title_match===false?'title text not found':'title match unavailable';
-   return (x.title||x.id)+': '+x.outcome+'; HTTP '+(x.http_status??'not available')+'; '+titleSignal+'; possible closure phrases: '+signals+'; inspected '+(x.inspected_text_chars||0)+' text characters.';
+   const deadlines=Array.isArray(x.deadline_evidence)&&x.deadline_evidence.length?x.deadline_evidence.join(' || '):'no deadline clue extracted';
+   const eligibility=Array.isArray(x.eligibility_evidence)&&x.eligibility_evidence.length?x.eligibility_evidence.join(' || '):'no eligibility clue extracted';
+   return (x.title||x.id)+': '+x.outcome+'; HTTP '+(x.http_status??'not available')+'; '+titleSignal+'; possible closure phrases: '+signals+'; deadline evidence: '+deadlines+'; eligibility evidence: '+eligibility+'; inspected '+(x.inspected_text_chars||0)+' text characters.';
   }).join(' | ');
   status.textContent='Checked '+data.checked+' source URL(s). '+details+' '+(data.limitation||'');
  }catch(e){status.textContent='Source check failed: '+e.message;status.classList.add('error');}
