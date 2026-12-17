@@ -6,7 +6,7 @@
 <a href="global-command-dashboard.html">← Global command dashboard</a> · <a href="global-sector-revenue-engine.html">Sector & revenue engine</a> · <a href="opportunity-matching-engine.html">Opportunity matching engine</a>
 <p class="muted">VELORA INTELLIGENCE · SOURCE GOVERNANCE & LEAD QUALITY</p><h1>Discovery Quality Centre</h1>
 <p class="muted">Monitor public-source freshness, expiry, importer runs and eligibility. Human reviewers can verify source records and classify eligibility; the system never invents verification.</p>
-<section class="panel"><div id="status" class="notice">Connecting to your signed-in workspace…</div><button id="refresh" class="alt">Refresh audit</button> <button id="runNocopo">Import NOCOPO 2026 active tenders</button> <span id="updated" class="small"></span><p id="importStatus" class="small muted">Manual run only. Imports only records with OCDS active status and a valid future deadline; all records remain unverified pending human review.</p></section>
+<section class="panel"><div id="status" class="notice">Connecting to your signed-in workspace…</div><button id="refresh" class="alt">Refresh audit</button> <button id="runNocopo">Import NOCOPO 2026 active tenders</button> <button id="runAfdb" class="alt">Import AfDB procurement notices</button> <span id="updated" class="small"></span><p id="importStatus" class="small muted">NOCOPO: manual run only; active records with valid future deadlines.</p><p id="afdbImportStatus" class="small muted">AfDB: manual RSS import; solicitation and expression-of-interest candidates only. No automatic eligibility or current-status verification.</p></section>
 <div class="grid" id="metrics"></div>
 <section class="panel"><h2>Source health registry</h2><div class="tablewrap"><table><thead><tr><th>Source</th><th>Enabled</th><th>Health</th><th>Last checked</th><th>Last success</th><th>Latest importer run</th><th>Recent result</th><th>Last error</th></tr></thead><tbody id="sourceRows"></tbody></table></div></section>
 <section class="panel"><h2>Opportunity quality filters</h2><div class="grid">
@@ -114,5 +114,20 @@ $('runNocopo').onclick=async()=>{
  }catch(err){$('importStatus').textContent='Import failed: '+(err?.message||String(err));status('NOCOPO import failed; no records should be treated as verified.')}
  finally{btn.disabled=false}
 };
+
+$('runAfdb').onclick=async()=>{
+ if(!session){status('Sign in to Velora before running the AfDB importer.');return}
+ if(!confirm('Fetch the official AfDB project-procurement RSS feed now? Only solicitation and expression-of-interest candidates will be imported. Awards and planning notices will be excluded; eligibility and current availability remain unverified.'))return;
+ const btn=$('runAfdb');btn.disabled=true;$('afdbImportStatus').textContent='Fetching and classifying official AfDB RSS items…';
+ try{
+  const {data,error}=await db.functions.invoke('velora-afdb-procurement-import',{body:{}});
+  if(error)throw error;
+  $('afdbImportStatus').textContent=JSON.stringify(data);
+  status('AfDB import finished. Review each original notice before pursuing.');
+  await load();
+ }catch(err){$('afdbImportStatus').textContent='AfDB import failed: '+(err?.message||String(err));status('AfDB import failed; no records should be treated as verified.')}
+ finally{btn.disabled=false}
+};
+
 (async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;session=data.session;if(!session)throw Error('Sign in to Velora first.');const {data:m,error:e}=await db.from('organization_members').select('organization_id,organizations(name)').eq('user_id',session.user.id).limit(50);if(e)throw e;if(!m?.length)throw Error('No organisation membership found.');orgId=(m.find(x=>String(x.organizations?.name||'').trim().toLowerCase()==='velora intelligence')||m[0]).organization_id;await load()}catch(e){status('Workspace connection error: '+e.message)}})();
 </script></main></body></html>
