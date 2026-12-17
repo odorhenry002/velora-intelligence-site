@@ -120,7 +120,7 @@ export default {
       eligibility_verified:false,review_required:true
      },
      duplicate_key:"WB:"+id,source_verified:false,
-     next_action:"Open the original notice and verify it is still open, deadline, place of performance, Nigerian bidder eligibility, local registration, capacity and consortium requirements."
+     next_action:"Open the original notice and verify it is still open, deadline, place of performance, eligibility for the bidder's country of registration, local registration, capacity and consortium requirements."
     });
    }
    const {error:sourceError}=await db.from("sector_source_registry").upsert({
@@ -152,7 +152,7 @@ export default {
     ok:true,importer:"World Bank",run_id:runId,records_returned:records.length,
     valid_records:rows.length,inserted,duplicates_or_existing:Math.max(0,rows.length-inserted),
     total_dataset_records:payload.count??null,
-    note:"Dataset may contain historical notices. Verify original notice, open status, deadline and Nigerian bidder eligibility before pursuing."
+    note:"Dataset may contain historical notices. Verify original notice, open status, deadline and eligibility for the bidder's country of registration before pursuing."
    });
   } catch(e) {
    const message=e instanceof Error?e.message:"World Bank scheduled import failed.";
