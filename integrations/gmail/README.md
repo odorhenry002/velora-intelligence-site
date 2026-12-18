@@ -1,40 +1,19 @@
-# Gmail connection for Velora
+# Gmail integration
 
-## What is implemented
+See [CONNECT-GMAIL.md](./CONNECT-GMAIL.md) for the complete OAuth setup for the official Velora mailbox `odorhenry56@gmail.com`.
 
-The deployed `velora-action-dispatcher` supports:
-- Sending an exact email or negotiation message only after a workspace owner approves the action and `email_enabled=true`.
-- Recording the Gmail provider message ID.
-- Creating a tracked negotiation thread for approved negotiation sends.
-- Syncing only the Gmail threads already tracked by Velora, importing new inbound replies and flagging the thread for human review.
+The website uses its own Google OAuth Web application client. This is separate from the Gmail connector inside ChatGPT. The site OAuth flow is implemented by these deployed Supabase Edge Functions:
 
-It does not read the whole mailbox. It does not send automatic replies. It does not accept terms.
+- `velora-google-oauth-start` — authenticated workspace-owner flow that creates a short-lived, single-use OAuth state and returns Google's consent URL.
+- `velora-google-oauth-callback` — verifies state, exchanges the code, verifies the exact Gmail identity and stores an AES-GCM encrypted refresh token.
+- `velora-action-dispatcher` — refreshes access tokens from the encrypted per-workspace connection, sends only approved messages, and syncs only tracked negotiation threads.
 
-## Required Google setup
+Required Edge Function secrets are `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GMAIL_TOKEN_ENCRYPTION_KEY` (base64-encoded 32-byte random key). The callback URI is:
 
-1. In Google Cloud Console, create/select a project and enable the Gmail API.
-2. Create an OAuth client for a server-side web application.
-3. Authorize these scopes:
-   - `https://www.googleapis.com/auth/gmail.send`
-   - `https://www.googleapis.com/auth/gmail.readonly`
-4. Obtain an offline refresh token for the exact Gmail account Velora is permitted to use.
-5. Add the following values as **Supabase Edge Function secrets** (never to GitHub or browser JS):
-   - `GOOGLE_CLIENT_ID`
-   - `GOOGLE_CLIENT_SECRET`
-   - `GOOGLE_REFRESH_TOKEN`
-   - `GOOGLE_SENDER_EMAIL`
-6. Verify that the sender address returned by Gmail matches the account authorized by the owner.
-7. Enable Email workflow in Velora's Action & Approval Centre. Leave automatic sending and automatic negotiation disabled.
+```
+https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/velora-google-oauth-callback
+```
 
-Google's web-server OAuth flow returns a refresh token when offline access is requested and the user consents. The current dispatcher expects the refresh token to be provisioned as a server secret; the OAuth consent screen and token provisioning have not yet been completed for this deployment.
+The requested Gmail scopes are `gmail.send` and `gmail.readonly`, plus `openid` and `email` for account verification. The mailbox connection is not active until Google Cloud credentials and Edge Function secrets are configured and the owner completes consent.
 
-## Operational test
-
-1. Create a test action addressed to an email account you control.
-2. Approve the action as workspace owner.
-3. Click **Send approved message via Gmail**.
-4. Verify the message in Sent and confirm its provider message ID in Velora.
-5. Reply to that email from the test mailbox.
-6. Click **Sync tracked Gmail replies**. Confirm the inbound reply appears under Negotiation inbox and the thread becomes `needs_human`.
-
-Do not use a real counterparty for the first test. Do not enable unattended auto-send.
+Sending and negotiation automation remain disabled by default. Outbound messages require an approved action. Inbound messages are imported only for tracked threads and flagged for human review.
