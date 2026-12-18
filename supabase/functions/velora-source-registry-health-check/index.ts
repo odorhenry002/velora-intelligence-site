@@ -6,28 +6,64 @@ const MAX_PROBE_BYTES = 2048;
 const MAX_LIMIT = 40;
 const CHECKABLE_ACCESS_MODES = new Set(["public_no_key"]);
 
-async function probe(urlValue: string) {
+async function probe(urlValue: string, sourceName: string, accessMode: string) {
   let url: URL;
   try { url = new URL(urlValue); } catch { return { status: "degraded", error: "Invalid source URL." }; }
   if (url.protocol !== "https:" || url.username || url.password ||
-      /^(localhost|.*\\.localhost|.*\\.local)$/i.test(url.hostname) ||
-      /^\\d{1,3}(\\.\\d{1,3}){3}$/.test(url.hostname)) {
+      /^(localhost|.*\.localhost|.*\.local)$/i.test(url.hostname) ||
+      /^\d{1,3}(\.\d{1,3}){3}$/.test(url.hostname)) {
     return { status: "degraded", error: "Unsafe or unsupported source URL; no request made." };
   }
+  const headers = {
+    "User-Agent": "VeloraSourceRegistryHealthCheck/1.0 (+https://odorhenry002.github.io/velora-intelligence-site/)",
+    "Accept": "application/json,application/xml,text/xml,text/html,text/plain,text/csv,application/pdf,*/*;q=0.5"
+  };
   try {
-    const response = await fetch(url.toString(), {
-      method: "GET",
-      redirect: "manual",
-      headers: {
-        "User-Agent": "VeloraSourceRegistryHealthCheck/1.0 (+https://odorhenry002.github.io/velora-intelligence-site/)",
-        "Accept": "application/json,application/xml,text/xml,text/html,text/plain,text/csv,application/pdf,*/*;q=0.5"
-      },
-      signal: AbortSignal.timeout(TIMEOUT_MS)
-    });
+    let response: Response;
+    let method = "GET";
+    if (/TED Europe public procurement API/i.test(sourceName)) {
+      method = "POST";
+      response = await fetch(url.toString(), {
+        method,
+        redirect: "manual",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: "PD>=2026-12-01",
+          limit: 1,
+          fields: ["publication-number", "publication-date", "title"]
+        }),
+        signal: AbortSignal.timeout(TIMEOUT_MS)
+      });
+    } else if (accessMode === "manual") {
+      method = "HEAD";
+      response = await fetch(url.toString(), {
+        method,
+        redirect: "manual",
+        headers,
+        signal: AbortSignal.timeout(TIMEOUT_MS)
+      });
+      if (response.status === 405 || response.status === 501) {
+        await response.body?.cancel().catch(() => {});
+        method = "GET_RANGE_PROBE";
+        response = await fetch(url.toString(), {
+          method: "GET",
+          redirect: "manual",
+          headers: { ...headers, "Range": "bytes=0-0" },
+          signal: AbortSignal.timeout(TIMEOUT_MS)
+        });
+      }
+    } else {
+      response = await fetch(url.toString(), {
+        method: "GET",
+        redirect: "manual",
+        headers,
+        signal: AbortSignal.timeout(TIMEOUT_MS)
+      });
+    }
     const contentType = (response.headers.get("content-type") || "").toLowerCase();
     const statusCode = response.status;
     let bytesRead = 0;
-    if (response.body && statusCode >= 200 && statusCode < 300 && statusCode !== 204) {
+    if (method !== "HEAD" && response.body && statusCode >= 200 && statusCode < 300 && statusCode !== 204) {
       const reader = response.body.getReader();
       try {
         while (bytesRead < MAX_PROBE_BYTES) {
@@ -41,14 +77,15 @@ async function probe(urlValue: string) {
     } else {
       await response.body?.cancel().catch(() => {});
     }
-    if ((statusCode === 200 || statusCode === 206 || statusCode === 204) &&
-        (statusCode === 204 || bytesRead > 0)) {
-      return { status: "healthy", error: null, http_status: statusCode, content_type: contentType || null, bytes_probed: bytesRead };
+    if ((statusCode === 200 || statusCode === 202 || statusCode === 204 || statusCode === 206) &&
+        (method === "HEAD" || statusCode === 204 || bytesRead > 0)) {
+      return { status: "healthy", error: null, http_status: statusCode, method, content_type: contentType || null, bytes_probed: bytesRead };
     }
-    if (statusCode === 401) return { status: "auth_required", error: "HTTP 401; authentication is required.", http_status: statusCode };
-    if (statusCode >= 300 && statusCode < 400) return { status: "degraded", error: "HTTP " + statusCode + "; redirect requires a human review.", http_status: statusCode };
-    if (statusCode === 403) return { status: "degraded", error: "HTTP 403; access denied. No access control was bypassed.", http_status: statusCode };
-    return { status: "degraded", error: "HTTP " + statusCode + "; source did not return a usable successful response.", http_status: statusCode, content_type: contentType || null };
+    if (statusCode === 401) return { status: "auth_required", error: "HTTP 401; authentication is required.", http_status: statusCode, method };
+    if (statusCode === 429) return { status: "rate_limited", error: "HTTP 429; source rate limit reached. Respect the publisher retry guidance.", http_status: statusCode, method };
+    if (statusCode >= 300 && statusCode < 400) return { status: "degraded", error: "HTTP " + statusCode + "; redirect requires a human review.", http_status: statusCode, method };
+    if (statusCode === 403) return { status: "degraded", error: "HTTP 403; access denied. No access control was bypassed.", http_status: statusCode, method };
+    return { status: "degraded", error: "HTTP " + statusCode + "; source did not return a usable successful response.", http_status: statusCode, method, content_type: contentType || null };
   } catch (error) {
     return { status: "degraded", error: error instanceof Error ? error.message.slice(0, 350) : "Network check failed." };
   }
@@ -70,7 +107,7 @@ export default {
       .limit(200);
     if (error) return Response.json({ error: error.message }, { status: 500 });
     const all = rows || [];
-    const checkable = all.filter((row: any) => CHECKABLE_ACCESS_MODES.has(String(row.access_mode)));
+    const checkable = all.filter((row: any) => CHECKABLE_ACCESS_MODES.has(String(row.access_mode)) || row.access_mode === "manual");
     const selected = checkable.slice(0, limit);
     const skippedManual = all.filter((row: any) => row.access_mode === "manual").length;
     const skippedAuth = all.filter((row: any) => ["api_key_required", "oauth_required", "licensed"].includes(String(row.access_mode))).length;
@@ -79,7 +116,7 @@ export default {
     const workers = Array.from({ length: 4 }, async () => {
       while (cursor < selected.length) {
         const row = selected[cursor++];
-        const checked = await probe(row.source_url);
+        const checked = await probe(row.source_url, row.source_name, row.access_mode);
         const checkedAt = new Date().toISOString();
         const { error: updateError } = await db.from("sector_source_registry").update({
           health_status: checked.status,
@@ -105,12 +142,12 @@ export default {
       healthy: results.filter((x) => x.outcome === "healthy").length,
       degraded: results.filter((x) => x.outcome === "degraded").length,
       auth_required: results.filter((x) => x.outcome === "auth_required").length,
-      skipped_manual: skippedManual,
+      manual_sources_probed: results.filter((x) => x.access_mode === "manual").length,
       skipped_authorized_or_licensed: skippedAuth,
       remaining_public_no_key_not_tested: Math.max(0, checkable.length - selected.length),
       enabled_sources_changed: 0,
       results,
-      note: "This is an HTTP reachability probe only. It does not parse or ingest content, confirm publisher reuse rights, verify an opportunity's status/deadline, or enable any source. Manual and credential/licensed sources were not fetched."
+      note: "HTTP reachability probe only. Manual-only pages receive HEAD or one-byte Range checks; no page content is ingested. TED is tested with POST. Credentialed/licensed sources are not fetched. This does not confirm reuse rights, notice status, deadline or eligibility, and never enables a source."
     });
   })
 };
