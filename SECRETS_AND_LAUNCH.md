@@ -98,5 +98,5 @@ where jobname like 'velora-%'
 order by jobname;
 ```
 
-Cron job invocation success only confirms that the scheduled SQL/HTTP request ran. Review `cron.job_run_details`, HTTP response records, Edge Function logs and `sector_source_runs` to confirm the importer itself succeeded and records were saved. The central `global_discovery_run_history` table was empty at the latest audit; do not use it as a reliable run dashboard until the writers are connected.
+Cron job invocation success only confirms that the scheduled SQL/HTTP request ran. Review `cron.job_run_details`, HTTP response records, Edge Function logs and `sector_source_runs` to confirm the importer itself succeeded and records were saved. The central `global_discovery_run_history` table is now backfilled and synchronized from `sector_source_runs` by a database trigger. Confirm the trigger remains active and monitor both tables.
 
