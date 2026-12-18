@@ -69,3 +69,10 @@ A platform connector is not “live” until:
 6. A controlled test submission is completed only with explicit user authorization.
 7. The actual platform response and confirmation evidence are persisted.
 8. Duplicate protection, rate limits, retries and response tracking are tested.
+
+
+## Additional feed-use safeguards
+
+- Jobicy public API synchronization is rate-limited to one poll per 60 minutes. A more frequent importer schedule skips Jobicy until its hourly window is due.
+- We Work Remotely RSS ingestion is paused pending written permission because its published API terms restrict use in job-search services and require applications to route through its own site. Existing WWR rows are held and excluded from the active job view; they are not deleted.
+- The feed register may therefore show eight configured sources, but only seven are active for ingestion until WWR grants permission. The other active sources remain subject to their individual rate limits, attribution rules and original apply links.
