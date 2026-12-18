@@ -664,3 +664,12 @@ The Grants/Training Coordinator opportunity-screen task was reprocessed under wo
 - Updated `velora-agent` to expert operating instructions and HIGH reasoning effort (function v11); updated `velora-task-worker` to expert internal task instructions and HIGH reasoning effort (v27). The configured Gemini model remains environment-selected with the existing Flash-Lite default; no paid model upgrade or billing change was made. This is not model fine-tuning or a guarantee of expert factual accuracy.
 - Application records remain 4 placeholders, 0 submitted. Worker schedule: every 5 minutes, maximum 2 tasks per invocation; theoretical ceiling 8 task executions per 20 minutes if all slots are available, not 8 applications. Existing queue currently contains 17 opportunity-screen tasks.
 - GitHub Pages remains blocked by the account-level Actions issue; these UI changes are committed but not yet live on the public site.
+
+
+### 18 December 2026 — final no-match UI audit
+
+- Audited the separate Opportunity Desk job-discovery page after removing the Application Engine's `matchAssessment` function.
+- Removed keyword presets/search controls and country/eligibility filter controls from the global individual-job feed page. All feed results are now rendered without candidate-profile, keyword, or location-based filtering/ranking. Employer-stated location restrictions remain visible as information only and do not hide listings.
+- Removed the AI job-screening prompt's Strong/Possible/Poor candidate-fit verdict. It now reviews the opportunity and source evidence only, explicitly forbids candidate comparison and keeps every listing available for application preparation.
+- Fixed a pre-existing malformed URL validation regular expression in the Opportunity Desk script. JavaScript syntax check now passes for both Opportunity Desk and Application Engine.
+- Verified the pages contain no job-search, job-location, eligibility-filter or candidate-fit controls/functions. Business buyer-to-supplier matching remains separate and is not affected.
