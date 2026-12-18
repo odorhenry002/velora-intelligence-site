@@ -7,9 +7,10 @@ permissions:
   contents: read
   pages: write
   id-token: write
+# One automatic production deploy workflow is enabled. Never cancel a running deploy.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   deploy:
     environment:
