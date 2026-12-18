@@ -121,4 +121,4 @@ These figures show that discovery and internal drafting are active, but Velora h
 
 ### Latest checks after the fixes
 - The source-contract assertions were checked directly against the committed source and passed. The CI workflow is still not executing: latest validation run `50355509954` failed with zero steps and no logs. Latest Pages run `50355510212` also failed before its first step. The issue remains outside the HTML/test steps; the public site is not confirmed deployed.
-- After deploying task-worker version 34, the internal worker returned HTTP 200 and completed two of the seven requeued opportunity-screen jobs. Two more were running and three remained queued at the latest snapshot. Their outputs are internal drafts only and still require human review.
+- After deploying task-worker version 34, the internal worker returned HTTP 200 and completed four of the seven requeued opportunity-screen jobs. Three remained queued at the latest verified snapshot. Their outputs are internal drafts only and still require human review.
