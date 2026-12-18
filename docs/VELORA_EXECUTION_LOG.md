@@ -760,3 +760,14 @@ The Grants/Training Coordinator opportunity-screen task was reprocessed under wo
 - Shopify connection check: connected store is `My Store` on a trial plan, currency NGN, contact email `odorhenry64@gmail.com`; Shopify catalogue returned zero products. Owner must confirm whether this store is intended to become Velora's official storefront before any public rebranding or product publishing. The store needs a paid plan before selling.
 - GitHub commits: launch centre `0e8b69312861f086748ffb2fd6653c7153e514d9`; README `1042a74f24077f3735f9f02ea5881554becdd520`; commerce navigation `e2326776c15e630462b584749439dc10650a510b`.
 - Deployment is not yet confirmed. At the time of this entry, Pages run `50336034645` was pending and source validation run `50336035195` was queued for the latest commit. Earlier source validation and Pages attempts failed; no successful publish is claimed.
+
+
+## 2026-12-18 — Public Global Marketplace discovery hub
+
+- Inspected the existing Supabase marketplace tables and public RLS policies before changing code. Reused existing store_products, marketplace_service_offerings and marketplace_project_briefs; no new database tables or duplicate inventory ledger were created.
+- Verified live public counts at build time: 3 published Velora store products (existing service packages), 0 published provider service listings, 0 open project briefs, and 0 published provider profiles.
+- Created global-marketplace.html, a public discovery hub that reads only published products, published provider services and open buyer briefs through the existing public RLS policies. It includes search/filter, live counts, and routes users to existing checkout, provider and buyer/supplier workspaces.
+- Added links from the public homepage and Global Command Dashboard; documented the page in README.
+- The hub does not claim external seller account creation, marketplace API connections, verified third-party inventory, provider verification, or order fulfilment. No external account registration or third-party transaction was performed.
+- Commits: marketplace page c812e8b4184b1d242b548de1445fdb22ec738679; homepage link c1585560c44dcbfd4661621395b2058f3f8f1edb; README 495e73cce0ee2c8b5a6b1da60945b2571fd8c2ef; command dashboard fd2f263628b2edab53ddb9c6be8423d5745154d7.
+- Deployment remains subject to GitHub Pages workflow confirmation. Do not report the page as live until the latest Pages run succeeds.
