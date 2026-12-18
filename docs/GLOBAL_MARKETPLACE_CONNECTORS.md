@@ -1,0 +1,67 @@
+# Global marketplace connectors and batch applications
+
+**Last updated:** 18 December 2026
+
+## Non-negotiable application policy
+
+- Retain individual jobs, freelance projects, gigs and online work globally.
+- Never match, score, rank, filter or exclude a listing using the founder's CV, education, experience, skills, language, nationality or location.
+- Display employer-published requirements and geography as facts to verify, not reasons to hide a listing.
+- Prepare truthful applications for every imported listing; do not invent qualifications, work history, samples, pay expectations or eligibility.
+- Never bypass CAPTCHA, MFA, rate limits, access controls or platform terms. Pause for founder approval where the portal asks for a binding declaration, fee/Connects spend, identity attestation, compensation commitment or signature.
+- Record Submitted only after a genuine portal response and store its confirmation reference/evidence.
+
+## Current discovery baseline
+
+Eight public feeds are active in the scheduled importer: Remote OK, Jobicy, Arbeitnow, Himalayas, We Work Remotely, WordPress Jobs, Hacker News Who is Hiring, and Hacker News freelance requests. The existing imported inventory is retained without CV matching. The number of stored rows is not the number of verified open vacancies.
+
+## Platform connection assessment
+
+| Platform | Current status | What is required | What the public docs actually support |
+|---|---|---|---|
+| Upwork | Not connected | Approved API key and owner-authorized OAuth credentials | API access is reviewed. Upwork's current eligibility guidance includes $25,000 lifetime earnings/spend, identity verification and an active verified payment method. It says the API is for personal/internal use and commercial use is not supported. Proposal submission requires Connects and proposal-specific terms/questions. |
+| Fiverr | Not connected | Fiverr app review, client ID/secret, approved scopes, OAuth user consent | Public API covers approved buyer/seller resources, gigs and orders. Do not assume it exposes a general marketplace job-application/proposal submission endpoint. |
+| LinkedIn | Not connected | Approved partner relationship / Apply Connect where applicable | Job Posting API is for approved posting partners, not a general candidate-side apply API. The current docs direct new posting partners to Apply Connect. |
+| Indeed | Not connected | Indeed partner onboarding, app provisioning, applicable developer agreement and OAuth credentials | Indeed Apply / Job Sync are employer and ATS/agency workflows to publish jobs and receive applications; they do not create unrestricted candidate-side submission rights for all listings. |
+| Direct employer ATS portals | Partial link-out/preparation only | Per-ATS official API/partner access or permitted user-authorized browser workflow | No universal candidate application API. Use official integrations when available; otherwise prepare the application and hand off to the employer portal. |
+| Freelancer.com, PeoplePerHour, Guru, Contra and specialist marketplaces | Not connected | Verify current official API, terms and application permissions individually | Keep in the discovery/integration backlog; do not claim support until a permitted connector is authenticated and tested. |
+
+Official references:
+- Upwork API access requirements: https://support.upwork.com/hc/en-us/articles/115015857647-How-to-request-an-API-key-from-Upwork
+- Upwork API authentication: https://support.upwork.com/hc/en-us/articles/115015933448-API-authentication-and-security
+- Upwork proposal process: https://support.upwork.com/hc/en-us/articles/211062998-How-to-submit-a-proposal-on-Upwork
+- Fiverr API access: https://www.fiverr.com/docs/get-access
+- Fiverr API reference: https://www.fiverr.com/docs
+- LinkedIn Job Posting API overview: https://learn.microsoft.com/en-us/linkedin/talent/job-postings/api/overview
+- Indeed partner onboarding: https://docs.indeed.com/getstarted/integrate-and-call-apis
+- Indeed Apply: https://docs.indeed.com/indeed-apply
+
+## Implemented in this repository
+
+1. Added `platform-connections.html`, an honest platform-by-platform connector readiness center with official access links and required approval/authentication steps.
+2. Added a batch application-preparation control to `application-engine.html`. Each click creates up to 25 application-preparation records from the existing global individual-work inventory and links the private CV record. It does not submit externally.
+3. Added navigation from Application Engine to Platform Connections.
+4. Kept the no-match policy: no CV-fit score, candidate ranking, applicant-based filtering or exclusion is introduced by batch preparation.
+5. Preserved the distinction between an application-preparation record and an actual employer submission.
+
+## Not yet complete / owner action required
+
+- No Upwork, Fiverr, LinkedIn or Indeed account is authenticated in Velora.
+- No platform API/partner approval or OAuth credentials were available to this implementation session. No credentials have been fabricated or placed in source control.
+- Upwork's API eligibility and personal/internal-use restriction may prevent the desired commercial Velora integration under its current published policy.
+- Fiverr's documented public API does not establish a general job proposal submission capability.
+- LinkedIn and Indeed access is partner-gated and the available public documentation does not authorize unrestricted applications on behalf of a candidate.
+- A permitted browser workflow for each target employer portal still needs to be designed and tested separately. CAPTCHA/MFA, legal attestations, spending, identity checks and binding commitments must remain human-controlled.
+- The batch runner prepares queue records only. AI draft generation and portal submission remain separate actions; a queued record is not a completed application.
+
+## Release acceptance criteria
+
+A platform connector is not “live” until:
+1. Its official API/partner approval and permitted scopes are documented.
+2. OAuth/account consent is completed by the account owner.
+3. Tokens are stored server-side in a secret manager and never committed to Git.
+4. Listing ingestion preserves every individual listing without CV matching.
+5. Application drafts are honest and grounded in supplied evidence.
+6. A controlled test submission is completed only with explicit user authorization.
+7. The actual platform response and confirmation evidence are persisted.
+8. Duplicate protection, rate limits, retries and response tracking are tested.
