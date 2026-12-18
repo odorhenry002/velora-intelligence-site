@@ -36,8 +36,8 @@ This is a foundation and high-risk-path audit, not a claim that every line in al
 - Published products are service packages; digital products remain unpublished until private file delivery and entitlement controls are ready.
 
 ### Database permissions and RLS
-- Restricted `public.create_organization(text)` execution: anonymous/public execution is revoked; authenticated execution remains allowed. The function checks `auth.uid()`, validates the name and assigns the authenticated user as owner.
-- Removed overlapping owner `ALL` policies on `velora_communication_policies` and `velora_portal_connectors`. Replaced them with separate insert/update/delete owner policies and one select policy that preserves member and owner read access.
+- Restricted `public.create_organization(text)` execution: anonymous/public execution is revoked; authenticated execution remains allowed. Changed the function from `SECURITY DEFINER` to `SECURITY INVOKER`; authenticated users have the required table privileges and the owner-only INSERT RLS policy applies. The function checks `auth.uid()`, validates the name and assigns the authenticated user as owner. The security-definer advisor finding is now cleared.
+- Removed overlapping owner `ALL` policies on `velora_communication_policies` and `velora_portal_connectors`. Replaced them with separate insert/update/delete owner policies and one select policy that preserves member and owner read access. Also optimized the `sector_country_coverage` insert policy to evaluate `auth.uid()` once per statement; the corresponding RLS performance warning is now cleared.
 - Verified the final policy inventory has one policy per action on each table. Verified anonymous RPC execution is false and authenticated execution is true.
 - Supabase's nine RLS-enabled/no-policy findings refer to service-only tables in the private schema plus the OAuth state table. They are intentionally fail-closed; do not add broad client policies merely to silence the advisor.
 - **Still requires owner action:** Supabase Auth leaked-password protection is not enabled. Enable it in the Supabase Auth security/password settings if the project plan supports it.
