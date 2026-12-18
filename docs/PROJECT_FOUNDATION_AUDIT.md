@@ -112,3 +112,8 @@ Private buckets are configured for supplier evidence, private applications, digi
 - Automation jobs at the snapshot: 522 completed, 7 failed and 40 queued, with 23 cancelled. The seven classification failures were requeued after the worker fix; their final completion still needs confirmation.
 
 These figures show that discovery and internal drafting are active, but Velora has not yet demonstrated paid customer conversion or a populated commercial-deal/funding pipeline.
+
+
+### Repository governance
+- The `main` branch is currently unprotected: GitHub reports branch protection disabled and no required status checks. Once hosted runners are working, enable pull-request review and require the source-validation workflow before merging. Keep direct emergency changes limited and reviewed.
+- Reviewed the Edge Functions configured with gateway JWT verification disabled. The scheduled discovery endpoints use the server-side `velora_scheduler` secret through the Supabase function wrapper; the Paystack webhook validates its HMAC signature; the Google OAuth callback validates and atomically consumes one-time OAuth state; and the commerce connection start endpoint authenticates the signed-in user. Do not remove these application-level checks or change their gateway settings casually.
