@@ -80,3 +80,13 @@ Private buckets are configured for supplier evidence, private applications, digi
 ## Launch status
 
 **Not production-launched.** The database and many Edge Functions are active, but the public deployment, Gmail connection, full payment lifecycle, task-worker acceptance, opportunity verification and legal/customer policies remain incomplete. Do not claim revenue, a successful live checkout, Gmail connection, or completed external submissions until their respective evidence exists.
+
+
+## Additional runtime checks — 18 December 2026
+
+- Inspected Supabase `net._http_response` rather than relying only on cron job status. The internal AI worker returned HTTP 200 and reported two completed evidence-triage tasks in both the 17:45 and 17:50 UTC cycles. This confirms the worker is doing real internal processing; its outputs remain drafts for human review.
+- The remote-work scheduled importer returned HTTP 200 and reported feed responses for Remote OK, Arbeitnow, Himalayas, WordPress Jobs and Hacker News. Jobicy and We Work Remotely were skipped in that cycle; the source registry explicitly has We Work Remotely disabled pending written permission for product use.
+- FreeTender, Grants.gov, TED, USTDA, World Bank and Nigeria OCDS importers have recent successful runs. Most recent runs returned zero new inserts because records were already present; that is expected idempotent behaviour, not a new-opportunity count.
+- One Grants.gov detail-enrichment run failed with a database statement timeout at 17:45 UTC and a later run succeeded at 17:50 UTC. A previous World Bank run failed on an invalid dataset count, while later World Bank runs succeeded. Retry/recovery exists, but timeouts and upstream data validation need monitoring.
+- The source registry has additional disabled sources that are not ready for ingestion, including a NOCPO endpoint with an expired TLS certificate, a source returning HTTP 403, and a state procurement endpoint with DNS failure. These should remain disabled until publisher-side access is restored; do not bypass TLS or access controls.
+- `global_discovery_run_history` is empty, but `sector_source_runs` contains 1,138 run records. The source-run table is currently the stronger audit trail for scheduled imports.
