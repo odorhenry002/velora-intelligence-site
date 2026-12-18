@@ -693,3 +693,10 @@ The Grants/Training Coordinator opportunity-screen task was reprocessed under wo
 - No authorized Upwork, Fiverr, LinkedIn or Indeed credentials, partner approvals or OAuth grants are connected to Velora. Therefore external submissions remain 0. No credentials were invented, no account was accessed, and no applications were submitted.
 - A 5,000–30,000/day submission target is not a current or safe capability. Future submissions must use documented platform permissions, owner consent, rate limits, truthful application content and verifiable platform confirmations; no CAPTCHA/MFA bypass or proposal spam.
 - Public discovery remains the existing eight-feed importer. No extra feed was activated in this cycle because additional sources have separate attribution, polling and licensing constraints; Remotive's public API, for example, recommends at most four requests daily and requires source attribution.
+
+
+### 18 December 2026 — remote feed reliability hotfix
+
+- The latest scheduled remote-work importer run showed two Hacker News RSS requests timing out at the previous 12-second HTTP timeout; the other six feeds returned healthy results.
+- Increased the importer HTTP timeout to 25 seconds and deployed `velora-scheduled-remote-work-discovery` Edge Function v5. This is a reliability adjustment, not evidence that the next scheduled run has already succeeded.
+- Application queue currently contains 4 records in Queued state; none are confirmed submissions. No external employer portal response or confirmation evidence exists.
