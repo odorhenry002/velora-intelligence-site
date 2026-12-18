@@ -44,3 +44,8 @@ Never bypass CAPTCHA, MFA, platform access controls, rate limits or terms of ser
 ## Expert operating mode
 
 The authenticated AI Agent and task worker now use expert-level professional instructions and HIGH reasoning effort on their configured Gemini model. This is a reasoning/prompt configuration; it does not represent a model fine-tune, professional credential, or guaranteed factual accuracy. Source verification and human review remain required.
+
+
+## No-match user-interface audit
+
+The Opportunity Desk no longer offers keyword or applicant-country/eligibility filters on its individual job feed view. All imported listings are displayed without profile matching or ranking. Employer-stated geographic information is displayed as a check-only note. Its AI evidence-review prompt no longer returns a candidate-fit verdict; it assesses the opportunity record only. The Application Engine likewise has no `matchAssessment` routine and displays global listings without CV matching. Business procurement matching remains a separate workflow.
