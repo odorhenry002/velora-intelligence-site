@@ -85,7 +85,7 @@ check("Action Centre starts the deployed Gmail OAuth function", () => {
 check("consultant firm procurement is not misclassified as freelance", () => {
   const worker = read("supabase/functions/velora-task-worker/index.ts");
   assert.match(worker, /function consultantProcurementClassification/);
-  assert.match(worker, /consultant qualification selection/i);
+  assert.ok(worker.includes("consultant\\s+qualification\\s+selection"));
   assert.match(worker, /quality and cost\[- \]based selection/i);
   assert.match(worker, /Consulting firm \/ company professional-services procurement opportunity/);
   assert.match(worker, /Do not infer individual status from the generic words consultant/);
