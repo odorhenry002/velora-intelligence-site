@@ -526,3 +526,39 @@ No paid infrastructure, subscriptions or API purchases were initiated. The exist
 - **Conclusion:** website availability is verified; latest static content freshness is not. The new prospect-CRM links are committed but not yet deployed.
 - **Owner action:** repository Settings → Pages → Build and deployment. Confirm the intended current source/branch (use `main` and `/(root)` if branch deployment is selected) and save to trigger a fresh build. If the source is GitHub Actions, use the Pages workflow's Run workflow control if available.
 - Do not mark the deployment step complete until the Pages build succeeds and cache-busted response bodies show the current main-branch HTML.
+
+
+## 26. 18 December 2026 — platform audit and worker v25
+
+### Repository and backend review
+- Rechecked repository `main`, Supabase project health, migration history, table RLS state, core tenant/customer policies, source registry, source-run ledger, automation queue, sales pipeline, revenue ledger, store orders, cron jobs and Edge Function deployment metadata.
+- Main Supabase project remains `ACTIVE_HEALTHY`, PostgreSQL 17.12, with 69 migrations recorded at the time of review.
+- Current metrics: **8,732 sector opportunities**, **3,138 source-provenance verified**, **5,594 not yet source-verified**; 63 sources (16 enabled/healthy, 9 auth-required, 36 not tested, 2 degraded); 631 source runs (584 succeeded, 2 partial, 45 failed).
+- Automation queue: **292** (251 completed, 16 queued, 23 cancelled, 2 failed). The two failures were caused by AI draft-quality issues, not an outage of the database.
+- Commercial and revenue metrics remain: **1 buyer prospect, 0 deals, 0 revenue-ledger entries**. Supplier directory and promoted supplier leads remain empty.
+- Store orders: **7 pending, 0 paid**, pending amount ₦175,000. Pending value is not revenue.
+- Confirmed 12 active cron schedules and 45 listed ACTIVE Edge Functions.
+- SQL review found no public tables with RLS disabled. Reviewed core tenant and customer policies. The workspace-creation SECURITY DEFINER function requires an authenticated UID, validates the workspace name, sets owner to the caller, and has no PUBLIC execute grant. The linter warning is retained for review rather than disabling a potentially required onboarding function.
+- Leaked Password Protection remains disabled; no auth setting or function privilege was changed.
+
+### Opportunity worker v25 reliability patch
+- Two recent opportunity-screen jobs had failed because the model omitted a source URL or the exact human-review wording, and one draft used an unsupported relative deadline label.
+- Updated the worker prompt and reviewer criteria to require source URLs, exact human-review wording, absolute deadline dates and explicit uncertainty about current status/time zone.
+- Added deterministic source/review controls to opportunity-screen output: source URL, supplied deadline caveat, `source_verified`, `eligibility_verified: false`, and `Draft requiring human review.`
+- Removed model-generated relative urgency labels from opportunity-screen draft lines rather than allowing them to appear as verified claims.
+- Committed source at `bf8de350a83db9d9455b1ac2960ef22e89b3ea54`; deployed successfully as Supabase Edge Function **velora-task-worker v25**, status ACTIVE, JWT verification retained.
+- Post-deployment scheduled execution has not yet been observed. The two earlier failed jobs remain failed pending review/retry; they were not represented as completed.
+
+### GitHub deployment blocker
+- Commit `bf8de350` triggered GitHub Actions. Source validation run [50213339893](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50213339893) failed before any steps ran; Pages deployment run [50213339809](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50213339809) remained queued at the check.
+- The account-level billing lock remains the blocker. No Pages deployment is claimed.
+- Added `docs/VELORA_AUDIT_2026-12-18.md`, refreshed the README and verification register with current counts and release gates.
+- The root homepage's 31 local href/src targets were checked against the tracked repository tree; no missing local targets were found. The full repository validator remains unexecuted because hosted runners are blocked.
+
+### Next execution
+1. Observe the next scheduled worker v25 run and verify output quality before retrying old failures.
+2. Resolve GitHub's account-level billing lock through Support or approved billing remediation, then run source validation and Pages deployment.
+3. Continue source-specific verification and connector testing; 5,594 opportunities remain without source-provenance verification.
+4. Populate supplier and buyer pipelines only with evidence-backed counterparties.
+5. Complete a controlled Paystack test-mode payment, webhook, ledger and fulfilment test; no paid customer transaction is currently verified.
+6. Review leaked-password protection and the SECURITY DEFINER linter warning without breaking workspace onboarding.
