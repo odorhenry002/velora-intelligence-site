@@ -1,6 +1,6 @@
 # Velora Verification Register
 
-**Snapshot:** 17 December 2026, 21:30 WAT (20:30 UTC)  
+**Snapshot:** 18 December 2026, after the 02:57 UTC worker v25 deployment  
 **Repository:** `odorhenry002/velora-intelligence-site`  
 **Supabase project:** `gecptrxvdjwdtlktmmry` — ACTIVE_HEALTHY, PostgreSQL 17
 
@@ -11,11 +11,11 @@ This register separates what is built, what has run, what has been checked again
 | Capability | Built | Working evidence | Verified result | Still needed |
 |---|---|---|---|---|
 | Public website and 17-sector workspaces | Yes | GitHub Pages generated deployment succeeded in run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057), publishing commit `e598b4c3`. | Independent Supabase HTTP checks returned **200 for all 44 checked URLs**. However, cache-busted checks for the recently changed prospect-CRM and commercial-pipeline pages still served the old navigation, proving the deployed content is behind `main`. | Trigger a fresh GitHub Pages build for the current `main` commit. The dynamic Pages workflow has not run since `e598b4c3`; source-validation jobs still fail before steps start. |
-| Global opportunity inventory | Yes | Supabase database and scheduled ingestion are active. | **8,481 records across 17 sectors**, with sector counts reconciling to the total. | Expand source coverage and keep checking freshness, duplicates and deadlines. |
-| Source registry and ingestion | Yes | **63 registered sources**: 16 enabled/healthy, 9 auth-required, 36 not tested, 2 degraded. | **411 source runs**: 364 succeeded, 2 partial, 45 failed. Eleven recurring cron jobs have recent successful executions; weekly cleanup is not due daily. | Diagnose 44 failed and 2 partial runs; test the 36 untested sources and connect credentialed sources when access is available. |
-| Source verification | Yes — sector verifier v4 and World Bank API verification | Sector verifier v4 checks approved domains, active records and page/meta titles; it paginates through the inventory. World Bank importer v8 verifies official dataset notice IDs/titles through a restricted RPC. | **3,138 of 8,481 source-verified**: 3,128 World Bank official dataset records plus 10 USTDA publisher-page/title matches. | **5,343 remain unverified.** Continue 10-record/15-minute batches and add source-specific methods only after review. Provenance does not prove a notice is open or an applicant eligible. |
+| Global opportunity inventory | Yes | Supabase database and scheduled ingestion are active. | **8,732 records across 17 sectors**, with sector counts reconciling to the total. | Expand source coverage and keep checking freshness, duplicates and deadlines. |
+| Source registry and ingestion | Yes | **63 registered sources**: 16 enabled/healthy, 9 auth-required, 36 not tested, 2 degraded. | **631 source runs**: 584 succeeded, 2 partial, 45 failed. Eleven recurring cron jobs have recent successful executions; weekly cleanup is not due daily. | Diagnose 44 failed and 2 partial runs; test the 36 untested sources and connect credentialed sources when access is available. |
+| Source verification | Yes — sector verifier v4 and World Bank API verification | Sector verifier v4 checks approved domains, active records and page/meta titles; it paginates through the inventory. World Bank importer v8 verifies official dataset notice IDs/titles through a restricted RPC. | **3,138 of 8,732 source-verified**: 3,128 World Bank official dataset records plus 10 USTDA publisher-page/title matches. | **5,594 remain unverified.** Continue 10-record/15-minute batches and add source-specific methods only after review. Provenance does not prove a notice is open or an applicant eligible. |
 | Grants.gov detail enrichment | Yes | Edge Function v9 deployed and running on schedule. | **150 records enriched since repair; 982 remain.** Three successive 50-record runs completed without errors. | Continue enrichment, then confirm original notice status, amendments and eligibility. |
-| AI task worker | Yes | Edge Function v24 active; scheduled worker is running. | **167 automation tasks**: 121 completed, 23 queued, 23 cancelled; no task currently running. All 167 have `requires_human_approval=false` for internal automation. | Review task quality and backlog. This does not authorize external bids, applications, contracts, purchases or payments. |
+| AI task worker | Yes | Edge Function v25 active; v25 was deployed after correcting opportunity-screen output completeness. The next scheduled post-deployment run is not yet verified. | **292 automation tasks**: 251 completed, 16 queued, 23 cancelled and 2 failed; no task currently running. All 167 have `requires_human_approval=false` for internal automation. | Review task quality and backlog. This does not authorize external bids, applications, contracts, purchases or payments. |
 | Automation scheduler | Yes | **12 active cron jobs** in PostgreSQL. | World Bank discovery runs hourly; source verification runs every 15 minutes; Grants.gov detail enrichment and other discovery/worker jobs are scheduled. The source-verifier schedule has completed an initial successful run. | Monitor the content/results of each job, not just its cron or HTTP success. |
 | Procurement and supplier workspaces | Yes | Procurement, RFQ, supplier and project-delivery pages/functions exist. | Supplier directory and promoted supplier leads are still empty. | Populate evidence-backed suppliers and complete real RFQ-to-order workflows. |
 | Commercial sales and deal pipeline | Yes | Deal, prospect and revenue-ledger schemas/workspaces exist. | **1 public-source buyer prospect, 0 deals and 0 revenue-ledger entries.** One internal bid/no-bid follow-up is scheduled; no external contact was made. | Create qualified prospects from verified opportunities, track introductions and proposals, and close real deals. |
@@ -25,13 +25,13 @@ This register separates what is built, what has run, what has been checked again
 
 ## 2. Current live data snapshot
 
-- **Sector opportunities:** 8,479 across 17 sectors.
-- **Source provenance verified:** 3,138; **not yet verified:** 5,343.
-- **Deadline fields:** 974 future timestamps, 3,425 past timestamps, 4,080 missing. A future date is not proof that a notice remains open.
+- **Sector opportunities:** 8,732 across 17 sectors.
+- **Source provenance verified:** 3,138; **not yet verified:** 5,594.
+- **Deadline fields:** 1,626 future timestamps, 3,480 past timestamps, 3,626 missing. A future date is not proof that a notice remains open.
 - **Source registry:** 63 total — 16 enabled/healthy, 9 auth-required, 36 not tested, 2 degraded.
-- **Source runs:** 411 total — 364 succeeded, 2 partial, 45 failed.
-- **Automation tasks:** 167 total — 121 completed, 23 queued, 23 cancelled. All have internal auto-approval enabled; expired queued tasks were cancelled with audit events.
-- **Edge Functions:** 45 listed ACTIVE. ACTIVE is deployment metadata, not proof every invocation succeeds.
+- **Source runs:** 631 total — 584 succeeded, 2 partial, 45 failed.
+- **Automation tasks:** 292 total — 251 completed, 16 queued, 23 cancelled, 2 failed. Expired queued tasks were cancelled with audit events; internal auto-approval does not authorize external actions.
+- **Edge Functions:** 45 listed ACTIVE, including task worker v25. ACTIVE is deployment metadata, not proof every invocation succeeds.
 - **Cron:** 12 active schedules.
 - **Activity events:** 12,449.
 - **Commercial pipeline:** 1 verified public-source buyer prospect, 0 deals, 0 revenue-ledger entries; 1 internal follow-up task.
@@ -178,3 +178,22 @@ A second deployment check found an important distinction:
 **Status:** Pages is reachable, but the latest main-branch static changes are not yet deployed. Do not claim the deployed site is current until the new build completes and the served HTML is checked for the new links.
 
 **Required owner action if no Pages build starts automatically:** Open repository **Settings → Pages → Build and deployment**. Confirm the configured source/branch points to the intended current deployment (`main` and `/(root)` if using branch deployment), then save to trigger a fresh build. If the source is **GitHub Actions**, use the Pages deployment workflow's **Run workflow** action if available. After the build succeeds, recheck the cache-busted HTML.
+
+
+## 26. 18 December 2026 — refreshed baseline and worker v25
+
+- Rechecked the main Supabase project: `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Current opportunity inventory: **8,732**; source-provenance verified: **3,138**; not yet source-verified: **5,594**.
+- Deadline fields: **1,626 future**, **3,480 past**, **3,626 missing**. Future dates do not establish open status.
+- Source registry: **63** — 16 enabled/healthy, 9 auth-required, 36 not tested, 2 degraded.
+- Source runs: **631** — 584 succeeded, 2 partial, 45 failed.
+- Automation tasks: **292** — 251 completed, 16 queued, 23 cancelled, 2 failed.
+- Store: **7 pending orders**, NGN 175,000 pending value, **0 paid**; revenue ledger remains **0**.
+- Commercial pipeline: **1 prospect**, **0 deals**, **0 revenue**; supplier directory and promoted supplier leads remain empty.
+- Confirmed **12 active cron jobs** and 45 listed ACTIVE Edge Functions.
+- SQL review found no public tables with RLS disabled. The `create_organization` SECURITY DEFINER warning was reviewed: the function requires `auth.uid()`, validates its input, uses an empty search path and is executable by `authenticated`/postgres only. It remains under review because it is intentionally callable during workspace creation.
+- Leaked Password Protection remains disabled and requires configuration review.
+- Updated and deployed `velora-task-worker` v25. The patch appends canonical source URL, deadline caveat, source status, eligibility status and exact human-review wording to opportunity-screen drafts; removes relative urgency wording from generated lines. Post-v25 scheduled execution remains unverified.
+- Repository commit: `bf8de350a83db9d9455b1ac2960ef22e89b3ea54` for worker source; subsequent audit and README commits document the refreshed baseline.
+- GitHub Actions remains blocked by the account-level billing restriction. Source validation run [50213339893](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50213339893) failed before steps; Pages deployment run [50213339809](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50213339809) was queued. Do not mark deployment complete until hosted checks pass and live content matches `main`.
+- Full details and release gates: [18 December Platform Audit](VELORA_AUDIT_2026-12-18.md).
