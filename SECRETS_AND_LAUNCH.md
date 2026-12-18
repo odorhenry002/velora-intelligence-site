@@ -70,3 +70,33 @@ Rotating Supabase secret API keys can restart Edge Function isolates. A temporar
 - [ ] Live payment mode and any external submissions receive explicit owner approval.
 
 A successful deployment is not proof of live execution or revenue. Do not mark the platform launched until the acceptance checks have passed.
+
+
+## Gmail OAuth — required server configuration
+
+The Gmail OAuth start and callback functions support the modern Supabase runtime secret-key maps. Configure the following values under Supabase Dashboard → Edge Functions → Secrets; never put them in browser code, GitHub, chat, or a public document.
+
+| Name | Required for | Configuration |
+|---|---|---|
+| `GOOGLE_CLIENT_ID` | OAuth start and callback | Google Cloud OAuth 2.0 Web client ID |
+| `GOOGLE_CLIENT_SECRET` | OAuth callback | Matching Google Cloud OAuth client secret |
+| `GOOGLE_OAUTH_REDIRECT_URI` | Both OAuth functions | Exactly `https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/velora-google-oauth-callback` |
+| `GMAIL_TOKEN_ENCRYPTION_KEY` | OAuth callback | Base64-encoded 32-byte random key; keep a secure backup for token decryption |
+
+In Google Cloud OAuth client settings, add the exact callback URL above as an authorised redirect URI. While the consent screen is in Testing, add `odorhenry56@gmail.com` as a test user. Complete Google's consent flow using that mailbox. The OAuth callback checks the returned account, required Gmail scopes, state expiry and one-time state consumption before storing an encrypted refresh token. A successful deployment is not proof of a connected mailbox; verify that the connection status is connected in Velora and that the connection row exists.
+
+The current database check found zero Gmail connection rows. Do not paste Google credentials or the encryption key into ChatGPT.
+
+## Current scheduler inventory
+
+The live database currently has **12 active cron jobs**, not six. They cover the AI task worker, weekly cleanup, FreeTender, Grants.gov discovery and detail enrichment, Nigeria open contracting, opportunity task generation, remote-work discovery, sector-source verification, TED, USTDA and World Bank discovery. Verify the live list with:
+
+```sql
+select jobname, schedule, active
+from cron.job
+where jobname like 'velora-%'
+order by jobname;
+```
+
+Cron job invocation success only confirms that the scheduled SQL/HTTP request ran. Review `cron.job_run_details`, HTTP response records, Edge Function logs and `sector_source_runs` to confirm the importer itself succeeded and records were saved. The central `global_discovery_run_history` table was empty at the latest audit; do not use it as a reliable run dashboard until the writers are connected.
+
