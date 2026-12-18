@@ -111,3 +111,11 @@ The exchange deliberately reuses the existing commerce and inventory workspaces 
 - `global-buyer-seller-matching.html` and `global-demand-hunter.html` for existing buyer/supplier workflows.
 
 **Coverage and rights are not assumed.** Source registry entries remain unreviewed until their access and reuse terms are checked. A successful HTTP health probe does not establish content reuse rights, completeness, freshness, eligibility or transaction availability. New leads are private and unverified by default. Public listing publication, external submissions, binding offers, orders and payments require their respective authorised workflows and human approval.
+
+
+## Founder operating directives and commerce channel readiness
+
+- [Founder Operating Directives](docs/VELORA_FOUNDER_OPERATING_DIRECTIVES.md) — standing instructions for global coverage, opportunity follow-up, commerce, revenue, platform limits, speed and delivery.
+- [Global Marketplace Connectors](docs/GLOBAL_MARKETPLACE_CONNECTORS.md) — Shopify, Amazon Seller Central/SP-API and other marketplace authorization requirements.
+- [Commerce Integrations & Readiness](commerce-integrations.html) — verified product catalogue, marketplace connection state and performance/delivery requirements.
+- [Universal Opportunity & Commerce Exchange](universal-opportunity-commerce-exchange.html) — unified discovery and buyer/seller workspace.
