@@ -33,6 +33,7 @@ All workspace links above use the repository's current GitHub Pages base path.
 
 - 17-sector opportunity and revenue data model.
 - Geographic source coverage registry: ISO 3166-1 alpha-2 country coverage, language tags, reuse-rights review, permitted data fields, refresh intervals and rate-limit policies. Existing sources default to `unspecified` / `unreviewed` until evidenced; this does not claim worldwide source coverage.
+- Global country and sector coverage workspace: 249 ISO 3166-1 country/territory reference entries linked to the 17 existing sector engines. Coverage is tracked per workspace × sector × country, with evidence, source counts, opportunity counts, restrictions and explicit `not_assessed` defaults. This is a coverage register, not a claim that every location has live source integrations.
 - Supplier evidence capture, review and sourcing-lead promotion.
 - Real-estate and aviation asset/transaction workspaces.
 - Public opportunity importers for TED, Grants.gov, World Bank Finances One, FreeTender global tender feed, Taraba State OCDS 2026 procurement releases, Kaduna State KADPPA OC4IDS infrastructure projects, USTDA, eight remote-work/freelance public feed endpoints (Remote OK, Jobicy, Arbeitnow, Himalayas, We Work Remotely, WordPress Jobs, and Hacker News hiring/freelance via HNRSS) and Taraba/Kaduna Nigerian open-contracting data.
