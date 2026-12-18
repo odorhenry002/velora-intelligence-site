@@ -19,6 +19,7 @@ const rlsMigration = read("supabase/migrations/20261218180000_restrict_workspace
 const metadataMigration = read("backend/supabase/global-opportunity-metadata.sql");
 const collectionPolicy = read("docs/GLOBAL_OPPORTUNITY_COLLECTION_POLICY.md");
 const actionCentre = read("action-control-centre.html");
+const commercialLifecycle = read("supabase/migrations/20261218210000_commercial_application_contract_lifecycle.sql");
 
 check("one automatic Pages deployment workflow", () => {
   assert.match(deploy, /push:\s*\n\s*branches:\s*\[main\]/);
@@ -90,6 +91,17 @@ check("consultant firm procurement is not misclassified as freelance", () => {
   assert.ok(worker.includes("quality\\s+and\\s+cost[- ]based\\s+selection"));
   assert.match(worker, /Consulting firm \/ company professional-services procurement opportunity/);
   assert.match(worker, /Do not infer individual status from the generic words consultant/);
+});
+
+check("company applications require approval and submission evidence; contracts require signed and payment evidence", () => {
+  assert.match(commercialLifecycle, /create table if not exists public\.commercial_applications/);
+  assert.match(commercialLifecycle, /create table if not exists public\.commercial_contracts/);
+  assert.match(commercialLifecycle, /status not in \('approved_to_submit'/);
+  assert.match(commercialLifecycle, /submission_receipt_url is not null or submission_reference is not null/);
+  assert.match(commercialLifecycle, /signed_document_url is not null and owner_approved_by is not null/);
+  assert.match(commercialLifecycle, /amount_received = 0 or \(payment_evidence_url is not null and received_at is not null\)/);
+  assert.match(commercialLifecycle, /enable row level security/);
+  assert.match(commercialLifecycle, /revoke all on public\.commercial_applications, public\.commercial_contracts from anon/);
 });
 
 console.log("Velora source contract checks passed: " + checks.length);
