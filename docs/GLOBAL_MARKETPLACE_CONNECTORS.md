@@ -19,8 +19,8 @@ Eight public feeds are active in the scheduled importer: Remote OK, Jobicy, Arbe
 
 | Platform | Current status | What is required | What the public docs actually support |
 |---|---|---|---|
-| Upwork | Not connected | Approved API key and owner-authorized OAuth credentials | API access is reviewed. Upwork's current eligibility guidance includes $25,000 lifetime earnings/spend, identity verification and an active verified payment method. It says the API is for personal/internal use and commercial use is not supported. Proposal submission requires Connects and proposal-specific terms/questions. |
-| Fiverr | Not connected | Fiverr app review, client ID/secret, approved scopes, OAuth user consent | Public API covers approved buyer/seller resources, gigs and orders. Do not assume it exposes a general marketplace job-application/proposal submission endpoint. |
+| Upwork | Not connected | Approved API key and owner-authorized OAuth credentials | API access is reviewed. Upwork's current eligibility guidance includes $25,000 lifetime earnings/spend, identity verification and an active verified payment method. Current guidance says API access is for personal/internal use, not commercial use. Upwork explicitly warns against spamming proposals or invites; API approval does not authorize bulk indiscriminate submissions. Proposal submission can consume Connects and require truthful screening answers. |
+| Fiverr | Not connected | Fiverr app review, client ID/secret, approved scopes, OAuth user consent | Fiverr's current public API requires app registration/approval and OAuth. The published reference documents seller/buyer profiles, gigs, inbox and orders; it does not establish a general job-board or proposal-submission endpoint for applying to all buyer requests. |
 | LinkedIn | Not connected | Approved partner relationship / Apply Connect where applicable | Job Posting API is for approved posting partners, not a general candidate-side apply API. The current docs direct new posting partners to Apply Connect. |
 | Indeed | Not connected | Indeed partner onboarding, app provisioning, applicable developer agreement and OAuth credentials | Indeed Apply / Job Sync are employer and ATS/agency workflows to publish jobs and receive applications; they do not create unrestricted candidate-side submission rights for all listings. |
 | Direct employer ATS portals | Partial link-out/preparation only | Per-ATS official API/partner access or permitted user-authorized browser workflow | No universal candidate application API. Use official integrations when available; otherwise prepare the application and hand off to the employer portal. |
@@ -29,6 +29,8 @@ Eight public feeds are active in the scheduled importer: Remote OK, Jobicy, Arbe
 Official references:
 - Upwork API access requirements: https://support.upwork.com/hc/en-us/articles/115015857647-How-to-request-an-API-key-from-Upwork
 - Upwork API authentication: https://support.upwork.com/hc/en-us/articles/115015933448-API-authentication-and-security
+- Upwork automation policy: https://support.upwork.com/hc/en-us/articles/43342677368467-Use-bots-and-other-automation-properly
+- Fiverr authentication and OAuth: https://www.fiverr.com/docs/authentication
 - Upwork proposal process: https://support.upwork.com/hc/en-us/articles/211062998-How-to-submit-a-proposal-on-Upwork
 - Fiverr API access: https://www.fiverr.com/docs/get-access
 - Fiverr API reference: https://www.fiverr.com/docs
@@ -52,7 +54,8 @@ Official references:
 - Fiverr's documented public API does not establish a general job proposal submission capability.
 - LinkedIn and Indeed access is partner-gated and the available public documentation does not authorize unrestricted applications on behalf of a candidate.
 - A permitted browser workflow for each target employer portal still needs to be designed and tested separately. CAPTCHA/MFA, legal attestations, spending, identity checks and binding commitments must remain human-controlled.
-- The batch runner prepares queue records only. AI draft generation and portal submission remain separate actions; a queued record is not a completed application.
+- The batch runner creates up to 25 preparation records per user-triggered batch only. It does not generate a completed application pack or submit to a portal. A queued record is not a completed application.
+- A target of 5,000–30,000 submissions per day is not a permitted or verified capability. It would require per-platform authorization, documented rate limits and safeguards; Upwork specifically prohibits proposal spam. Velora will not bypass CAPTCHA, MFA, platform limits or anti-abuse controls.
 
 ## Release acceptance criteria
 
