@@ -100,6 +100,10 @@ Use the [Velora Verification Register](docs/VELORA_VERIFICATION_REGISTER.md) for
 Velora's global remote-work importer now monitors eight public feeds every 15 minutes. The current store contains 824 remote-employment/freelance opportunity records. The Application Engine follows a strict no-CV-matching policy: it does not score, rank, filter or exclude individual jobs based on the founder profile. Current records are not necessarily live vacancies. There are zero submitted applications; the application tracker prepares and records drafts but does not yet submit forms through employer accounts. See [Global Tech Job Operations](docs/GLOBAL_TECH_JOB_OPERATIONS.md) and the [Global Marketplace Connector Register](docs/GLOBAL_MARKETPLACE_CONNECTORS.md). The [Platform Connections workspace](platform-connections.html) documents Upwork, Fiverr, LinkedIn, Indeed and other connector readiness without claiming unavailable integrations.
 
 
+## Public Global Marketplace
+
+- [Velora Global Marketplace](global-marketplace.html) — public discovery page for currently published Velora products, provider services and open buyer project briefs. Reads only listings allowed by existing public Row Level Security policies; no external marketplace account or order integration is implied.
+
 ## Universal Opportunity & Commerce Exchange
 
 The `universal-opportunity-commerce-exchange.html` workspace brings the existing opportunity, buyer/supplier, tender, funding, supplier and source-registry records into one searchable view. It adds private buyer-demand and supplier-offer capture to `global_market_signals`, plus heuristic buyer/seller matching and non-binding introduction drafts.
