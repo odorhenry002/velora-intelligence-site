@@ -729,3 +729,18 @@ The Grants/Training Coordinator opportunity-screen task was reprocessed under wo
 ### 18 December 2026 — RSS timeout resilience
 
 - Deployed remote-work importer v8. The RSS reader timeout was raised from 25 to 60 seconds to address the two Hacker News feeds that timed out in the last recorded run. This change has not yet been confirmed by a subsequent scheduled fetch.
+
+
+## 18 December 2026 — founder operating directives, commerce catalog and performance readiness
+
+- Added `docs/VELORA_FOUNDER_OPERATING_DIRECTIVES.md` as the persistent project-level record for standing instructions: global all-sector scope, no artificial daily search/deal-value ceiling, respectful follow-up until closed, multi-channel wholesale/retail/inventory, platform permissions, product truth, measured speed/delivery, revenue accounting, preservation of existing work and dated change records.
+- Updated `docs/GLOBAL_MARKETPLACE_CONNECTORS.md` with Shopify and Amazon Seller Central/SP-API requirements, the founder's operating directive, product-readiness facts and performance/delivery acceptance criteria.
+- Updated `commerce-integrations.html` with the verified Velora product catalogue and marketplace readiness panel. Supabase snapshot: 6 store catalogue records (3 published services; 3 unpublished digital toolkits), 0 authorized external commerce connections, 0 imported marketplace products and 0 inventory levels. No physical goods, stock, GTINs or external listings are invented.
+- Published service offers in the internal Velora Store: Business Research Report NGN 25,000; Supplier Research Package NGN 50,000; Procurement Support Package NGN 75,000. The three digital toolkit records remain unpublished pending completed files and secure delivery.
+- Added a performance and delivery acceptance framework: p50/p95/p99 latency, throughput, error rate, source freshness, queue age, delivery milestones and unit cost must be measured before speed or SLA claims.
+- Shopify and Amazon are not connected to Velora. Shopify app registration/OAuth and merchant scopes are outstanding; Amazon developer registration, roles and seller authorization are outstanding. ChatGPT's Shopify connection (if the user authorizes it) is separate from a Velora-to-Shopify API integration.
+- Suggested Shopify and Windsor.ai connections in ChatGPT. These suggestions do not install or authorize accounts automatically. The user must complete the connection flow; Windsor.ai is an analytics/marketing connector and is not a substitute for a direct Velora SP-API implementation.
+- Verified official platform guidance: Shopify's GraphQL Admin API uses merchant-approved access scopes and webhooks support near-real-time synchronization; Amazon SP-API requires developer registration and seller authorization, with public developer apps subject to public app/Appstore requirements and documented rate limits.
+- Latest GitHub Actions state before this change: Pages deployment run 50328708312 failed before runner allocation (runner_id=0, no steps); source validation run 50328708206 likewise failed before runner allocation. Public live deployment is not verified. These are not code-test failures because no workflow steps ran.
+- Code commits: founder directive file `614531c6bba742fbad21c5bdbc06ecb658b453c5`; commerce integration readiness page `c76e6d6f6e8a75d9ee492b2a501da20d0ccc568f`. Subsequent documentation commits follow.
+- Outstanding external blockers: owner-authorized Shopify connection; Amazon Seller Central / SP-API developer and seller authorization; complete product fulfilment data; permitted marketplace channel approvals; GitHub Actions runner allocation; live Pages verification; performance load test; end-to-end order-to-delivery proof.
