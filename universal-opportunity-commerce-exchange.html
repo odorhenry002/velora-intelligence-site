@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Velora universal opportunity discovery, marketplace, buyer-seller matching and commercial workflow hub.">
+<title>Universal Opportunity & Commerce Exchange | Velora</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52;--warn:#ffd27a;--red:#ff9d9d}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink);font:15px/1.55 system-ui,Arial,sans-serif}
+.wrap{width:min(1280px,95%);margin:auto;padding:22px 0 60px}a{color:var(--accent)}h1{font-size:clamp(2rem,5vw,3.1rem);line-height:1.08;margin:.35em 0}
+h2{margin:.2em 0 .55em}.muted{color:var(--muted)}.small{font-size:.88rem}.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.metric{background:#172b40;padding:14px;border-radius:10px}.metric strong{display:block;font-size:1.7rem;color:var(--accent)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.toolbar>*{flex:1;min-width:150px}
+button,.btn{display:inline-block;border:0;border-radius:8px;padding:10px 14px;background:var(--accent);color:#06251d;font:inherit;font-weight:800;cursor:pointer;text-decoration:none;margin:4px 5px 4px 0}
+.secondary{background:#243b52;color:var(--ink)}button:disabled{opacity:.5;cursor:wait}
+input,select,textarea{width:100%;font:inherit;border-radius:8px;padding:10px;border:1px solid var(--line);background:#081626;color:var(--ink)}
+label{display:block;margin:8px 0 4px;color:var(--muted);font-weight:650}textarea{min-height:90px}
+.status{padding:12px;border:1px solid var(--line);border-radius:9px;white-space:pre-wrap;margin:14px 0}.notice{padding:12px;border-left:3px solid var(--warn);background:#2a281e;border-radius:8px}
+.tag{display:inline-block;padding:2px 8px;border:1px solid var(--line);border-radius:18px;font-size:.78rem;margin:2px;color:var(--accent)}
+.record{border-top:1px solid var(--line);padding:14px 0}.record h3{margin:5px 0}.record p{margin:6px 0}.links{display:flex;flex-wrap:wrap;gap:8px}.tabs{display:flex;flex-wrap:wrap;gap:8px}.tabs a{border:1px solid var(--line);padding:8px 12px;border-radius:8px;text-decoration:none}
+.hidden{display:none}.score{font-weight:850;color:var(--accent);font-size:1.2rem}.bar{height:8px;background:#263b52;border-radius:8px;overflow:hidden}.bar span{display:block;height:100%;background:var(--accent)}
+@media(max-width:560px){.wrap{width:94%;padding-top:12px}.panel{padding:13px}}
+</style></head>
+<body><main class="wrap">
+<p><a href="global-command-dashboard.html">← Global Command Dashboard</a> · <a href="index.html">Velora home</a></p>
+<p class="muted">VELORA INTELLIGENCE · GLOBAL COMMERCE OPERATING SYSTEM</p>
+<h1>Universal Opportunity & Commerce Exchange</h1>
+<p class="muted">One workspace for discovering opportunities, publishing private buyer and supplier leads, matching counterparties, preparing offers, and routing products into the commerce and inventory systems.</p>
+<div id="status" class="status">Connecting to your secure Velora workspace…</div>
+<section id="app" class="hidden">
+<div class="notice small"><strong>Evidence-first operation.</strong> Imported opportunities and user-posted leads remain unverified until evidence is checked. A source being reachable does not grant reuse rights. This workspace does not publicly publish listings, submit tenders, commit funds, accept orders or send commercial messages without the required approval and connected workflow.</div>
+<div class="grid" id="metrics">
+<div class="metric">SECTOR OPPORTUNITIES<strong id="mOpp">—</strong></div>
+<div class="metric">BUYER / SUPPLIER SIGNALS<strong id="mSignals">—</strong></div>
+<div class="metric">SUPPLIER RECORDS<strong id="mSuppliers">—</strong></div>
+<div class="metric">TENDERS / CONTRACTS<strong id="mTenders">—</strong></div>
+<div class="metric">FUNDING RECORDS<strong id="mFunding">—</strong></div>
+<div class="metric">REGISTERED SOURCES<strong id="mSources">—</strong></div>
+</div>
+<div class="panel">
+<h2>Open the connected engines</h2>
+<div class="links">
+<a class="btn" href="global-discovery-orchestrator.html">Run public-source discovery</a>
+<a class="btn secondary" href="global-retail-wholesale-ecommerce-consumer-goods-network.html">Products · wholesale · retail</a>
+<a class="btn secondary" href="commerce-integrations.html">Inventory & marketplace connectors</a>
+<a class="btn secondary" href="global-buyer-seller-matching.html">Buyer–seller matching</a>
+<a class="btn secondary" href="global-demand-hunter.html">Demand Hunter</a>
+<a class="btn secondary" href="global-deal-maker.html">Deal-Maker</a>
+<a class="btn secondary" href="opportunity-matching-engine.html">Opportunity applications</a>
+<a class="btn secondary" href="global-country-sector-coverage.html">Country & sector coverage</a>
+<a class="btn secondary" href="discovery-quality-centre.html">Source quality centre</a>
+<a class="btn secondary" href="store.html">Velora services & checkout</a>
+</div>
+<p class="small muted">Product catalogue, SKU/variant, inventory, stock locations and provider synchronisation stay in the existing commerce modules. This hub links to them instead of creating a second inventory ledger.</p>
+</div>
+<div class="panel">
+<h2>Post a buyer requirement or supplier offer</h2>
+<p class="small muted">Creates a private workspace lead for matching. It is not a public marketplace listing. Use the Products / Wholesale / Retail workspace for product listings and stock details.</p>
+<form id="signalForm">
+<div class="grid">
+<div><label>Record type *</label><select name="signal_type" required><option value="buyer_demand">Buyer requirement / request to buy</option><option value="supplier_offer">Supplier / seller offer</option></select></div>
+<div><label>Opportunity category *</label><select name="category" required>
+<option>Products and merchandise</option><option>Inventory and stock</option><option>Wholesale supply</option><option>Retail products</option><option>Industrial procurement</option><option>Tender or contract requirement</option><option>Grant or funding</option><option>Professional or technical service</option><option>Local business opportunity</option><option>Property or real estate</option><option>Investment opportunity</option><option>Partnership or joint venture</option><option>Franchise opportunity</option><option>Business acquisition or sale</option><option>Distributor appointment</option><option>Logistics or fulfilment</option><option>Other</option></select></div>
+<div><label>Title *</label><input name="title" maxlength="200" required placeholder="What is needed or offered?"></div>
+<div><label>Country *</label><input name="country" maxlength="100" required placeholder="Country"></div>
+<div><label>Target market / destination</label><input name="target_market" maxlength="180" placeholder="Country, region or customer segment"></div>
+<div><label>Quantity / capacity</label><input name="quantity" maxlength="140" placeholder="Units, tonnes, monthly capacity, scope…"></div>
+<div><label>Minimum budget / price</label><input name="budget_min" type="number" min="0" step="0.01"></div>
+<div><label>Maximum budget / price</label><input name="budget_max" type="number" min="0" step="0.01"></div>
+<div><label>Currency</label><select name="currency_code"><option>USD</option><option>NGN</option><option>EUR</option><option>GBP</option><option>ZAR</option><option>KES</option><option>GHS</option><option>AED</option><option>INR</option><option>CNY</option></select></div>
+<div><label>Buyer / supplier / organisation</label><input name="buyer_supplier_name" maxlength="180"></div>
+<div><label>Source / evidence URL (HTTPS)</label><input name="source_url" type="url" maxlength="500" placeholder="https://…"></div>
+<div><label>Contact details (workspace only)</label><input name="contact_details" maxlength="240" placeholder="Business email or public contact channel"></div>
+</div>
+<label>Description and specifications</label><textarea name="description" maxlength="4000" placeholder="Include specifications, eligibility, quality, terms, location and other relevant details."></textarea>
+<button id="saveSignal" type="submit">Save private buyer / supplier lead</button>
+</form>
+</div>
+<div class="panel">
+<div class="toolbar"><div><h2>Unified workspace search</h2><p class="small muted">Search saved opportunities, buyer/supplier leads, tenders, grants and supplier records.</p></div><button id="refresh" class="secondary">Refresh records</button></div>
+<div class="toolbar"><input id="query" placeholder="Search products, services, tenders, companies, countries…"><select id="kind"><option value="all">All record types</option><option value="opportunity">Sector opportunities</option><option value="signal">Buyer / supplier leads</option><option value="tender">Tenders / contracts</option><option value="funding">Grants / funding</option><option value="supplier">Suppliers</option></select></div>
+<div id="results" class="small muted">Loading records…</div>
+</div>
+<div class="panel">
+<h2>Buyer ↔ supplier matching</h2>
+<p class="small muted">Heuristic screening based on category, geography and shared terms. It is not a credit check, proof of stock, due diligence or confirmation that a deal is available.</p>
+<div class="toolbar"><select id="minFit"><option value="0">Any fit</option><option value="40">40%+</option><option value="60" selected>60%+</option><option value="70">70%+</option><option value="80">80%+</option></select><button id="match" class="secondary">Find possible matches</button></div>
+<div id="matches" class="small muted">Add buyer requirements and supplier offers to begin matching.</div>
+</div>
+<div class="panel">
+<h2>Source coverage and verification</h2>
+<div class="grid">
+<div class="metric">RIGHTS UNREVIEWED<strong id="mRights">—</strong></div>
+<div class="metric">OPEN / PERMITTED<strong id="mPermitted">—</strong></div>
+<div class="metric">HEALTHY ENDPOINTS<strong id="mHealthy">—</strong></div>
+<div class="metric">VERIFIED SECTOR RECORDS<strong id="mVerified">—</strong></div>
+</div>
+<p id="sourceNote" class="small muted">Source status loads from the workspace registry. Endpoint health does not prove licensing, reuse permission, completeness, current availability or eligibility.</p>
+<a class="btn secondary" href="global-sector-revenue-engine.html">Review source registry & permissions</a>
+<a class="btn secondary" href="global-country-sector-coverage.html">Review country-sector coverage</a>
+</div>
+<div class="panel">
+<h2>Public-source entry points</h2>
+<p class="small muted">These are source websites and existing connectors—not a claim that every listing on each site has been indexed or that their content can be republished.</p>
+<div class="links">
+<a target="_blank" rel="noopener" href="https://ted.europa.eu/en/">TED — EU public procurement</a>
+<a target="_blank" rel="noopener" href="https://www.worldbank.org/en/projects-operations/products-and-services/procurement-projects-programs">World Bank procurement</a>
+<a target="_blank" rel="noopener" href="https://www.grants.gov/">Grants.gov</a>
+<a target="_blank" rel="noopener" href="https://www.afdb.org/en/projects-and-operations/procurement">African Development Bank procurement</a>
+<a target="_blank" rel="noopener" href="https://data.open-contracting.org/">Open Contracting Data</a>
+<a target="_blank" rel="noopener" href="https://sam.gov/">SAM.gov</a>
+<a target="_blank" rel="noopener" href="https://www.arbeitnow.com/">Arbeitnow jobs</a>
+<a target="_blank" rel="noopener" href="https://himalayas.app/jobs">Himalayas jobs</a>
+</div>
+</div>
+</section></main>
+<script type="module">
+import{createClient}from'https://esm.sh/@supabase/supabase-js@2';
+const sb=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);let orgId=null,userId=null,signals=[],records=[],sources=[];
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function msg(t,bad=false){$('status').textContent=t;$('status').style.borderColor=bad?'#ff9d9d':'#263b52';}
+function asRecord(kind,x){return{kind:kind,id:x.id,title:x.title||x.programme_title||x.supplier_name||x.source_name||'Untitled record',category:x.category||x.sector||x.opportunity_type||x.product_category||x.record_type||kind,country:x.country||x.buyer_country||'',description:x.description||x.eligibility_summary||x.evidence_excerpt||x.notes||'',url:x.source_url||x.official_source_url||x.application_url||x.website_url||'',status:x.verification_status||x.eligibility_status||x.review_status||x.status||'',date:x.deadline_at||x.submission_deadline||x.deadline||'',verified:x.source_verified===true||x.verification_status==='verified'};}
+async function load(){
+ const [op,sg,tn,fu,su,sc,rt]=await Promise.all([
+  sb.from('sector_opportunities').select('id,sector,opportunity_type,title,buyer_or_counterparty,country,region,city,description,eligibility_summary,deadline_at,source_name,source_url,evidence_excerpt,status,eligibility_status,source_verified,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(600),
+  sb.from('global_market_signals').select('id,signal_type,title,category,description,quantity,country,target_market,budget_min,budget_max,currency_code,buyer_supplier_name,source_url,verification_status,status,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(500),
+  sb.from('global_procurement_notices').select('id,title,buyer_name,buyer_country,notice_type,submission_deadline,description,category,source_url,review_status,verification_status,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300),
+  sb.from('global_funding_opportunities').select('id,funding_body,programme_title,opportunity_type,country,eligible_geographies,sectors,eligibility_requirements,official_source_url,application_url,source_checked_at,deadline_at').eq('organization_id',orgId).order('source_checked_at',{ascending:false}).limit(300),
+  sb.from('supplier_directory').select('id,supplier_name,country,website_url,product_categories,notes,source_url,verification_status,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300),
+  sb.from('sector_source_registry').select('id,source_name,source_url,access_mode,rights_status,health_status,enabled,source_type').eq('organization_id',orgId).limit(300),
+  sb.from('supplier_discovery_candidates').select('id,supplier_name,country,website_url,source_name,source_url,product_categories,evidence_excerpt,review_status,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300)
+ ]);
+ for(const r of [op,sg,tn,fu,su,sc,rt])if(r.error)throw r.error;
+ signals=sg.data||[];sources=sc.data||[];
+ records=[
+  ...(op.data||[]).map(x=>asRecord('opportunity',x)),
+  ...signals.map(x=>({...asRecord('signal',x),category:x.category,description:x.description||'',country:x.country||'',url:x.source_url||'',status:x.verification_status,signal_type:x.signal_type})),
+  ...(tn.data||[]).map(x=>asRecord('tender',x)),
+  ...(fu.data||[]).map(x=>asRecord('funding',x)),
+  ...(su.data||[]).map(x=>asRecord('supplier',x)),
+  ...(rt.data||[]).map(x=>asRecord('supplier candidate',x))
+ ];
+ $('mOpp').textContent=(op.data||[]).length;$('mSignals').textContent=signals.length;$('mSuppliers').textContent=(su.data||[]).length+(rt.data||[]).length;$('mTenders').textContent=(tn.data||[]).length;$('mFunding').textContent=(fu.data||[]).length;$('mSources').textContent=sources.length;
+ const unreviewed=sources.filter(x=>x.rights_status==='unreviewed'||!x.rights_status).length;
+ const permitted=sources.filter(x=>['open_data','permission_granted','licensed'].includes(x.rights_status)).length;
+ const healthy=sources.filter(x=>x.health_status==='healthy').length;
+ $('mRights').textContent=unreviewed;$('mPermitted').textContent=permitted;$('mHealthy').textContent=healthy;$('mVerified').textContent=(op.data||[]).filter(x=>x.source_verified===true).length;
+ $('sourceNote').textContent=sources.length+' source registry entries loaded. '+unreviewed+' remain rights-unreviewed; '+permitted+' have a recorded open/permission/licence status; '+healthy+' have a healthy endpoint status. These are separate checks.';
+ render();
+}
+function render(){
+ const q=($('query').value||'').toLowerCase().trim(),kind=$('kind').value;
+ const list=records.filter(x=>(kind==='all'||x.kind===kind)&&(!q||[x.title,x.category,x.country,x.description,x.status,x.url].join(' ').toLowerCase().includes(q))).slice(0,250);
+ $('results').innerHTML=list.length?list.map(x=>'<article class="record"><span class="tag">'+esc(x.kind.toUpperCase())+'</span> <span class="tag">'+esc(x.status||'status not stated')+'</span> '+(x.verified?'<span class="tag">SOURCE VERIFIED</span>':'')+'<h3>'+esc(x.title)+'</h3><p>'+esc(x.category)+' · '+esc(x.country||'Country not stated')+'</p><p>'+esc(String(x.description||'').slice(0,260))+'</p><p class="small muted">'+(x.date?'Deadline: '+esc(String(x.date).slice(0,10))+' · ':'')+(x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener">Open source ↗</a>':'No source URL recorded')+'</p></article>').join(''):'No records match. Run discovery or add a buyer/supplier lead.';
+}
+function norm(v){return String(v||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();}
+function words(v){return new Set(norm(v).split(' ').filter(w=>w.length>3&&!['with','from','that','this','buyer','supplier','need','seeks','offer','available','required'].includes(w)));}
+function fit(b,s){let n=0,why=[];const bc=norm(b.category),sc=norm(s.category);if(bc&&sc&&(bc===sc||bc.includes(sc)||sc.includes(bc))){n+=55;why.push('Category alignment');}else{const a=words(bc),z=words(sc),over=[...a].filter(w=>z.has(w));if(over.length){n+=Math.min(35,over.length*12);why.push('Shared category terms');}}
+const bg=norm([b.country,b.target_market].join(' ')),sg=norm([s.country,s.target_market].join(' '));if(bg&&sg&&(bg===sg||bg.includes(sg)||sg.includes(bg))){n+=20;why.push('Geography overlap');}else if(bg&&sg){const a=words(bg),z=words(sg);if([...a].some(w=>z.has(w))){n+=10;why.push('Partial geography overlap');}}else why.push('Geography needs review');
+const overlap=[...words([b.title,b.description,b.quantity].join(' '))].filter(w=>words([s.title,s.description,s.quantity].join(' ')).has(w));if(overlap.length){n+=Math.min(25,overlap.length*5);why.push('Shared terms: '+overlap.slice(0,4).join(', '));}
+return{score:Math.min(100,n),why};}
+function match(){
+ const buyers=signals.filter(x=>x.signal_type==='buyer_demand'),sellers=signals.filter(x=>x.signal_type==='supplier_offer'),min=Number($('minFit').value),pairs=[];
+ for(const b of buyers)for(const s of sellers){const m=fit(b,s);if(m.score>=min)pairs.push({b,s,...m});}
+ pairs.sort((a,b)=>b.score-a.score);
+ $('matches').innerHTML=pairs.length?pairs.slice(0,60).map((p,i)=>'<article class="record"><div class="toolbar"><div><span class="tag">POSSIBLE FIT #'+(i+1)+'</span><h3>'+esc(p.b.title)+' ↔ '+esc(p.s.title)+'</h3></div><div class="score">'+p.score+'% fit</div></div><div class="bar"><span style="width:'+p.score+'%"></span></div><p class="small">'+esc(p.why.join(' · '))+'</p><p class="small muted">Buyer: '+esc(p.b.country||'Not stated')+' · Supplier: '+esc(p.s.country||'Not stated')+' · Both records require independent verification.</p><button class="secondary" data-intro="'+i+'">Prepare non-binding introduction</button><pre id="intro'+i+'" class="small hidden"></pre></article>').join(''):'No possible pairs yet. Save at least one buyer demand and one supplier offer.';
+ const buttons=document.querySelectorAll('[data-intro]');buttons.forEach(btn=>btn.addEventListener('click',()=>{const p=pairs[Number(btn.dataset.intro)];const t='Subject: Exploratory '+p.b.category+' opportunity\n\nHello,\n\nVelora has identified a possible fit between a buyer requirement ('+p.b.title+') and a supplier offer ('+p.s.title+'). This is an exploratory, non-binding introduction only. Both parties must independently confirm identity, authority, specifications, stock/capacity, pricing, compliance, delivery and terms.\n\nWould you be open to an initial discussion?\n\nRegards,\nVelora Intelligence';const node=$('intro'+btn.dataset.intro);node.textContent=t;node.classList.remove('hidden');if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).catch(()=>{});}));
+}
+$('signalForm').addEventListener('submit',async e=>{
+ e.preventDefault();const b=$('saveSignal');b.disabled=true;
+ try{
+  const v=Object.fromEntries(new FormData(e.target).entries());
+  if(v.source_url){const u=new URL(v.source_url);if(u.protocol!=='https:')throw Error('Evidence links must use HTTPS.');}
+  if(v.budget_min&&v.budget_max&&Number(v.budget_min)>Number(v.budget_max))throw Error('Minimum budget cannot exceed maximum budget.');
+  const payload={organization_id:orgId,created_by:userId,signal_type:v.signal_type,title:v.title.trim(),category:v.category,description:v.description||null,quantity:v.quantity||null,country:v.country.trim(),target_market:v.target_market||null,budget_min:v.budget_min?Number(v.budget_min):null,budget_max:v.budget_max?Number(v.budget_max):null,currency_code:v.currency_code,buyer_supplier_name:v.buyer_supplier_name||null,contact_details:v.contact_details||null,source_url:v.source_url||null,verification_status:'unverified',status:'new',estimated_value:0,commission_rate:0,expected_commission:0,next_action:'Check source, authority, eligibility, specification, price and availability before any offer or introduction.'};
+  const{error}=await sb.from('global_market_signals').insert(payload);if(error)throw error;e.target.reset();await load();msg('Private lead saved. It is marked unverified; no public listing, contact or transaction was created.');
+ }catch(err){msg('Could not save lead: '+(err.message||'Unknown error'),true);}finally{b.disabled=false;}
+});
+$('refresh').addEventListener('click',()=>load().then(()=>msg('Workspace records refreshed.')).catch(e=>msg(e.message,true)));
+$('query').addEventListener('input',render);$('kind').addEventListener('change',render);$('match').addEventListener('click',match);
+async function start(){
+ try{
+  const{data:{session},error}=await sb.auth.getSession();if(error)throw error;if(!session)throw Error('Sign in to Velora first.');
+  userId=session.user.id;const{data:members,error:me}=await sb.from('organization_members').select('organization_id').eq('user_id',userId);if(me)throw me;
+  if(!members?.length)throw Error('No workspace membership found.');
+  const ids=members.map(x=>x.organization_id);const{data:orgs,error:oe}=await sb.from('organizations').select('id,name').in('id',ids);if(oe)throw oe;
+  const org=(orgs||[]).find(x=>x.name==='VELORA INTELLIGENCE')||(orgs||[])[0];if(!org)throw Error('No accessible workspace found.');
+  orgId=org.id;$('app').classList.remove('hidden');await load();msg('Connected to '+org.name+'. Existing modules retained; new leads can now be recorded and matched.');
+ }catch(e){msg(e.message||'Could not connect to the workspace.',true);}
+}
+start();
+</script></body></html>
