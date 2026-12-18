@@ -4,6 +4,10 @@
 
 Velora is a multi-sector commerce, procurement, sourcing, opportunity intelligence, logistics and service-delivery platform. This repository contains the public GitHub Pages website and its connected Supabase Edge Function source.
 
+## Global opportunity collection standard
+
+The [Global Opportunity Collection Policy](docs/GLOBAL_OPPORTUNITY_COLLECTION_POLICY.md) is the release standard for all countries and sectors. Freelance and independent-contractor opportunities are first-class records, alongside tenders, grants, consulting, remote contracts, supplier registrations, partnerships and commission-based deals. Every record must preserve source evidence, deadline/submission route, eligibility/qualification, published value, partnership route, verification status and next action; unknown fields must be explicitly marked unknown rather than invented.
+
 ## 2027 execution roadmap
 
 The [Velora 2027 Global Commerce Operating System Roadmap](docs/VELORA_2027_ROADMAP.md) defines the commercial strategy, global multilingual discovery architecture, revenue engines, phased execution, search-scale benchmarks, operating metrics and current verified baseline. The $1B ambition and 1M queries/second are stretch goals, not current performance claims or guaranteed outcomes.
@@ -52,80 +56,4 @@ Latest direct verification: 18 December 2026. See the [Velora Verification Regis
 - The source-run ledger contains **649 runs**: **602 succeeded, 2 partial, 45 failed**. Recent Grants.gov, World Bank, Remote Work, KADPPA, Taraba OCDS, TED and USTDA runs succeeded; historical failures remain in the audit ledger.
 - There are **12 active scheduled jobs** and **45 active Edge Functions**.
 - The automation queue contains **312 tasks**: **272 completed, 17 queued, 23 cancelled and 0 failed** at the latest query. Worker v26 adds deterministic classification for Individual Consultant Selection notices and a source-grounded Evidence/Assumptions fallback. The previously exhausted Grants/Training Coordinator task was reprocessed successfully in one attempt: the output now correctly classifies the Individual Consultant Selection as individual work, includes Evidence/Assumptions, and preserves source_verified: true and eligibility_verified: false. Its factual accuracy and eligibility still require human review. Internal automation does not authorize external bids, contracts, purchases or payments.
-- Grants.gov detail enrichment has repaired its boot error and enriched **150 records**, with **982 remaining**. Detail enrichment is not eligibility verification.
-- All **44 configured website URLs** return HTTP 200 from an independent Supabase server check. However, cache-busted responses show that the last published HTML is behind the current `main` branch; the latest prospect-CRM navigation changes are committed but not yet deployed.
-- The [Founder Approvals & Signatures queue](founder-approval-queue.html) now provides an owner/admin-only decision inbox for contract review, signature tracking, RFQ/proposal/outreach approval, bids, payments and fulfilment. It is initially empty because no genuine contract or action is awaiting signature. The commercial pipeline now has **3 buyer prospects**, **5 shortlisted supplier candidates**, **7 unreviewed candidates**, **5 supplier-directory records and 5 supplier leads at evidence_received status**, **0 fully verified suppliers**, **0 deals** and **0 revenue-ledger entries**. Two public-sector software prospects (Cross River DPPIB and Rivers BPP) have internal discovery follow-ups; no external outreach has been sent. Store records show **7 pending orders worth ₦175,000, 0 paid orders and 0 fulfilment records**; pending value is not revenue.
-- The Paystack merchant account is approved/live. Paystack initialize v9, verify v12 and webhook v13 are active. Webhook v13 verifies raw bytes and supports current and legacy Paystack signatures. A genuine signed payment-to-fulfilment cycle is still unverified; no live or test charge was made. The project currently has 46 ACTIVE Edge Functions. See the [Payment Verification Review](docs/PAYSTACK_PAYMENT_VERIFICATION_2026-12-18.md).
-- The $1B ambition and 1M searches/second are stretch goals, not present capabilities. External sources publish on their own schedules and enforce their own access limits.
 
-## Secure digital product delivery
-
-A private `velora-digital-products` Storage bucket is configured with owner-only upload/read/update/delete policies. The `store-digital-delivery` Edge Function provisions the bundled toolkit files and issues 10-minute signed download links only for the signed-in customer’s Paystack-verified paid digital orders. The owner-only Revenue & Delivery Control page has a provisioning action; products remain unpublished until their listings are approved. Customers use [My Downloads](my-downloads.html). See [storage policies](backend/supabase/create_private_digital_products_bucket.sql).
-
-## Weekend revenue operations
-
-Use the [Weekend Revenue Launch Runbook](WEEKEND_REVENUE_LAUNCH.md) for published service offers and enquiry qualification. See the [Payment Verification Review](docs/PAYSTACK_PAYMENT_VERIFICATION_2026-12-18.md) for the current test-mode and fulfilment release gates.
-
-## Secure setup and launch
-
-Follow [SECRETS_AND_LAUNCH.md](SECRETS_AND_LAUNCH.md) before enabling scheduled execution or payment processing. The Vault-backed schedule definitions are in [backend/supabase/activate-scheduler.sql](backend/supabase/activate-scheduler.sql).
-
-## Quality checks
-
-GitHub Actions is configured for static HTML, inline JavaScript, secret-literal and published-page checks. The separate source-validation workflow currently fails before executing any steps because GitHub does not assign a runner; this is not a completed validation result.
-
-The last successful Pages deployment is run [50126681057](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50126681057), publishing commit `e598b4c3`. All 44 configured URLs currently return HTTP 200, but cache-busted response bodies show the deployed HTML is behind `main`; the latest CRM navigation changes are not yet published. No newer Pages dynamic deployment run is recorded.
-
-The redundant custom `.github/workflows/static.yml` deploy workflow was removed. The Pages dynamic workflow has not run since commit `e598b4c3`. A fresh Pages build is required; see the [Verification Register](docs/VELORA_VERIFICATION_REGISTER.md) for the evidence and owner action.
-
-Run the local validator with Node 20 or later:
-
-```bash
-node tools/validate-site.mjs
-```
-
-## Deployment
-
-The public frontend is served through GitHub Pages. The last successful build is run `50126681057` for commit `e598b4c3`. All 44 configured URLs return HTTP 200, but the currently served HTML is behind `main`; latest static navigation changes remain pending a fresh Pages build. Supabase Edge Functions are deployed separately to project `gecptrxvdjwdtlktmmry`.
-
-Never commit service-role/secret API keys, SAM.gov credentials, Gemini credentials, Paystack secrets, webhook secrets, passwords or customer data.
-
-## Current verification and operating record
-
-Use the [Velora Verification Register](docs/VELORA_VERIFICATION_REGISTER.md) for the latest evidence-based status. Use the [Master Execution Log](docs/VELORA_EXECUTION_LOG.md) for dated implementation history, decisions, metrics, approvals and outstanding work.
-
-
-### Global tech-job operations
-
-Velora's global remote-work importer now monitors eight public feeds every 15 minutes. The current store contains 824 remote-employment/freelance opportunity records. The Application Engine follows a strict no-CV-matching policy: it does not score, rank, filter or exclude individual jobs based on the founder profile. Current records are not necessarily live vacancies. There are zero submitted applications; the application tracker prepares and records drafts but does not yet submit forms through employer accounts. See [Global Tech Job Operations](docs/GLOBAL_TECH_JOB_OPERATIONS.md) and the [Global Marketplace Connector Register](docs/GLOBAL_MARKETPLACE_CONNECTORS.md). The [Platform Connections workspace](platform-connections.html) documents Upwork, Fiverr, LinkedIn, Indeed and other connector readiness without claiming unavailable integrations.
-
-
-## Public Global Marketplace
-
-- [Velora Global Marketplace](global-marketplace.html) — public discovery page for currently published Velora products, provider services and open buyer project briefs. Reads only listings allowed by existing public Row Level Security policies; no external marketplace account or order integration is implied.
-
-## Universal Opportunity & Commerce Exchange
-
-The `universal-opportunity-commerce-exchange.html` workspace brings the existing opportunity, buyer/supplier, tender, funding, supplier and source-registry records into one searchable view. It adds private buyer-demand and supplier-offer capture to `global_market_signals`, plus heuristic buyer/seller matching and non-binding introduction drafts.
-
-The exchange deliberately reuses the existing commerce and inventory workspaces rather than creating a second product or stock ledger:
-- `global-retail-wholesale-ecommerce-consumer-goods-network.html` for product, wholesale, retail, distributor and consumer-goods opportunity records.
-- `commerce-integrations.html` for authorised commerce-provider connections and inbound catalogue/inventory sync controls.
-- `global-discovery-orchestrator.html` for the currently implemented public-source discovery adapters.
-- `global-buyer-seller-matching.html` and `global-demand-hunter.html` for existing buyer/supplier workflows.
-
-**Coverage and rights are not assumed.** Source registry entries remain unreviewed until their access and reuse terms are checked. A successful HTTP health probe does not establish content reuse rights, completeness, freshness, eligibility or transaction availability. New leads are private and unverified by default. Public listing publication, external submissions, binding offers, orders and payments require their respective authorised workflows and human approval.
-
-
-## Founder operating directives and commerce channel readiness
-
-- [Founder Operating Directives](docs/VELORA_FOUNDER_OPERATING_DIRECTIVES.md) — standing instructions for global coverage, opportunity follow-up, commerce, revenue, platform limits, speed and delivery.
-- [Global Marketplace Connectors](docs/GLOBAL_MARKETPLACE_CONNECTORS.md) — Shopify, Amazon Seller Central/SP-API and other marketplace authorization requirements.
-- [Commerce Integrations & Readiness](commerce-integrations.html) — verified product catalogue, marketplace connection state and performance/delivery requirements.
-- [Marketplace catalogue staging CSV](products/marketplace-catalog-staging.csv) — existing Velora offers mapped to channel fields; incomplete fields are intentionally blank and no external listing is published.
-- [Universal Opportunity & Commerce Exchange](universal-opportunity-commerce-exchange.html) — unified discovery and buyer/seller workspace.
-
-
-## Global marketplace launch centre
-
-- [Global Marketplace Launch Centre](global-marketplace-launch-centre.html) — professional Velora brand profile foundation, global marketplace registration directory, official registration links and owner verification checklist. Registration links are not proof of account creation or platform approval.
