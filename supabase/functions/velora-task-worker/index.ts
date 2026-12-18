@@ -144,7 +144,7 @@ function consultantProcurementClassification(job: any): "individual" | "firm" | 
   // QCBS/QBS/CQS/LCS/FBS and equivalent methods select consulting firms,
   // not individual freelancers. Generic "consultant" wording is not enough
   // to override the published selection method.
-  if (/\b(?:quality and cost[- ]based selection|quality[- ]based selection|consultant qualification selection|least cost selection|fixed budget selection|qcbs|qbs|cqs|lcs|fbs)\b/i.test(method)) {
+  if (/\b(?:quality\s+and\s+cost[- ]based\s+selection|quality[- ]based\s+selection|consultant\s+qualification\s+selection|least\s+cost\s+selection|fixed\s+budget\s+selection|qcbs|qbs|cqs|lcs|fbs)\b/i.test(method)) {
     return "firm";
   }
   return "unknown";
