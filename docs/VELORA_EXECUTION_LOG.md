@@ -609,7 +609,7 @@ No paid infrastructure, subscriptions or API purchases were initiated. The exist
 ### Worker reliability
 - Deployed velora-task-worker v26 to production. The worker now detects explicit Individual Consultant Selection / individual-consultant recruitment notices and instructs both generation and quality review to classify them as individual work/freelance opportunities, not company procurement opportunities.
 - Added a deterministic Evidence/Assumptions fallback when generated drafts omit that section. The fallback cites only supplied task references and explicitly states that external verification was not performed.
-- Requeued the previously exhausted Grants/Training Coordinator classification-failure job after the fix. It is queued for reprocessing; successful completion has not yet been observed.
+- Requeued the previously exhausted Grants/Training Coordinator classification-failure job after the fix. The task then completed successfully in one attempt. Its output now explicitly identifies the Individual Consultant Selection as individual work, includes Evidence/Assumptions, and preserves source_verified: true and eligibility_verified: false. The task's substantive accuracy, deadline status and eligibility remain unverified and require human review.
 - Current automation queue snapshot: 312 tasks — 271 completed, 18 queued, 23 cancelled, 0 failed. The queued retry is included. The remaining queued jobs are still pending; no claim that the backlog is finished.
 
 ### Supplier evidence review
@@ -647,3 +647,8 @@ No paid infrastructure, subscriptions or API purchases were initiated. The exist
 - Tested the owner role through authenticated RLS in a transaction: insert, approve-for-signature, record a signed document URL and complete all succeeded; the test transaction was rolled back, leaving no test record.
 - Verified RLS enabled, 3 owner/admin policies, authenticated SELECT/INSERT access, and anon SELECT denied.
 - No real contracts currently exist in the CRM; the queue is correctly empty. It is ready to receive genuine drafts when buyers/sellers are qualified.
+
+
+### 18 December 2026 — worker v26 retry verification
+
+The Grants/Training Coordinator opportunity-screen task was reprocessed under worker v26 and completed in one attempt. The output classified it as an individual work opportunity rather than company procurement, included an Evidence/Assumptions section, preserved source_verified: true and eligibility_verified: false, and was stored as a draft for human review. The quality check passed structure and consistency only; it explicitly did not independently verify factual accuracy, deadline status or eligibility. Queue snapshot after completion: 272 completed, 17 queued, 23 cancelled, 0 failed.
