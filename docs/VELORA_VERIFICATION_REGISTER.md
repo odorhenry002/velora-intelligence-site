@@ -246,3 +246,12 @@ A second deployment check found an important distinction:
 - [Commercial Pipeline](VELORA_COMMERCIAL_PIPELINE_2026-12-18.md)
 - [Paystack Payment Verification](PAYSTACK_PAYMENT_VERIFICATION_2026-12-18.md)
 - [Security Review](SECURITY_REVIEW_2026-12-18.md)
+
+
+## 18 December 2026 — founder approval queue
+
+- Migration: 20261218035445_founder_action_approval_queue.
+- Table: public.founder_approval_queue, RLS enabled, owner/admin-only select/insert/update, no anon privileges and no delete policy.
+- Test: authenticated owner completed a rollback-only insert → approve → signed-copy record → complete lifecycle successfully.
+- UI: founder-approval-queue.html, linked from Global Command Dashboard. Queue currently empty; no contract or action is fabricated.
+- Limitation: manual executed-document recording only; no e-signature provider is integrated.
