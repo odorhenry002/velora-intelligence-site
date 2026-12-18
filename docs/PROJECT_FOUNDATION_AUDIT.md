@@ -1,0 +1,82 @@
+# Velora Intelligence — Foundation Audit
+
+**Audit date:** 18 December 2026  
+**Repository:** `odorhenry002/velora-intelligence-site`  
+**Supabase project:** `gecptrxvdjwdtlktmmry`
+
+## Scope and confidence
+
+The repository inventory contains 292 tracked paths. This first foundation audit reviewed the deployment workflows, root navigation, authentication, workspace dashboard, Action & Approval Centre, Opportunity Desk, store and payment return flow, payment Edge Functions, Gmail OAuth functions, discovery/task-worker functions, database security advisors, scheduler configuration, storage buckets, opportunity metadata and core launch documentation.
+
+This is a foundation and high-risk-path audit, not a claim that every line in all 292 files has passed a manual code review or end-to-end test. The repository contains many sector-specific pages and modules; those still need feature-by-feature runtime testing after the site can be deployed.
+
+## Changes made during this audit
+
+### Deployment workflow
+- Found two Pages workflows both automatically deploying on pushes to `main`.
+- Kept `.github/workflows/deploy-pages.yml` as the single automatic production deployment.
+- Changed `.github/workflows/static.yml` to a manual fallback only.
+- Changed the canonical deployment concurrency setting to `cancel-in-progress: false` so a running production deployment is not cancelled by a newer push.
+- **Not yet verified live:** GitHub Actions jobs are failing before any workflow steps execute. The latest deployment run is queued; earlier deployment and source-validation jobs failed with zero steps and no downloadable runner logs. This points to a GitHub-hosted runner allocation/account-side issue rather than an observed HTML or test-step error. The Pages URL must not be described as live until a deployment succeeds and the pages return HTTP 200.
+
+### Gmail OAuth
+- Added the missing repository source file for `velora-google-oauth-start`.
+- Updated start and callback functions to resolve Supabase modern `SUPABASE_PUBLISHABLE_KEYS` / `SUPABASE_SECRET_KEYS` maps, while retaining legacy fallbacks.
+- Restricted OAuth start CORS to the known Velora web origins.
+- Made OAuth state consumption an atomic one-time claim before exchanging the Google authorization code.
+- Kept account matching to `odorhenry56@gmail.com`, required Gmail send/read-only scopes and AES-GCM refresh-token encryption.
+- Deployed start version 5 and callback version 6; callback remains unauthenticated at the gateway because Google redirects to it, while its one-time state and code checks remain enforced in the function.
+- **Not connected yet:** database check found zero rows in `velora_gmail_connections`. The Google client ID, Google client secret, exact redirect URI, and base64-encoded 32-byte `GMAIL_TOKEN_ENCRYPTION_KEY` must be configured as Supabase Edge Function secrets. Add `odorhenry56@gmail.com` as a Google OAuth test user while the consent screen is in Testing. Do not paste credentials into chat or GitHub.
+
+### Paystack
+- Found a deployment/source mismatch: the deployed `paystack-initialize` function still used a Netlify callback URL while the repository source targeted GitHub Pages.
+- Redeployed `paystack-initialize` version 16 from the current repository source. It now sends Paystack back to `https://odorhenry002.github.io/velora-intelligence-site/payment-return.html`.
+- Existing server-side order price lookup, ownership checks, reference matching, amount/currency verification and payment fulfilment queue were retained.
+- **Not production-accepted yet:** no end-to-end successful payment, webhook delivery, receipt, refund/reversal or customer fulfilment test has been demonstrated. The verifier deliberately accepts only Paystack `live` domain transactions; a sandbox test transaction will not pass that production gate. A separate safe test-mode verification path is still needed before a full sandbox acceptance test.
+- Published products are service packages; digital products remain unpublished until private file delivery and entitlement controls are ready.
+
+### Database permissions and RLS
+- Restricted `public.create_organization(text)` execution: anonymous/public execution is revoked; authenticated execution remains allowed. The function checks `auth.uid()`, validates the name and assigns the authenticated user as owner.
+- Removed overlapping owner `ALL` policies on `velora_communication_policies` and `velora_portal_connectors`. Replaced them with separate insert/update/delete owner policies and one select policy that preserves member and owner read access.
+- Verified the final policy inventory has one policy per action on each table. Verified anonymous RPC execution is false and authenticated execution is true.
+- Supabase's nine RLS-enabled/no-policy findings refer to service-only tables in the private schema plus the OAuth state table. They are intentionally fail-closed; do not add broad client policies merely to silence the advisor.
+- **Still requires owner action:** Supabase Auth leaked-password protection is not enabled. Enable it in the Supabase Auth security/password settings if the project plan supports it.
+- Performance advisor also reports 23 foreign keys without covering indexes and 351 unused indexes. These are informational findings; do not drop unused indexes or add all foreign-key indexes blindly without query-plan and workload review.
+
+## Live platform observations
+
+### Discovery and opportunity data
+- `sector_opportunities`: 10,795 records.
+- `source_verified = true`: 3,211 records.
+- `expired`: 4,396 records.
+- The current-status field remains `unverified` across the inspected sector records. A source being authentic does not prove the notice is still open or that Velora is eligible.
+- Recent ingestion includes 1,593 FreeTender records, 257 Himalayas, 189 Jobicy, 47 Arbeitnow, 21 Remote OK, and other smaller batches. These feed records are not yet verified open/eligible opportunities and must not be presented as confirmed actionable leads.
+- `sector_source_runs` contains 1,138 run records, with a latest timestamp during this audit. `global_discovery_run_history` contains zero rows; central run-history reporting is therefore incomplete.
+- Twelve `velora-*` cron jobs are active. Their latest scheduled SQL/HTTP invocations report success. This confirms the scheduler is firing, not necessarily that every external source returned fresh records or passed validation.
+- The scheduled AI task worker requires its Gemini provider key and has not yet been accepted through a completed, human-reviewed task result in this audit.
+
+### Storage
+Private buckets are configured for supplier evidence, private applications, digital products and task artifacts. Keep them private. Verify object-level storage policies and two-user isolation with separate test accounts before production use.
+
+### Public site and product foundation
+- The public homepage describes Velora as an early-stage initiative and acknowledges that some capabilities are still launching.
+- The repository has a broad set of sector and operational modules, but a live browser walkthrough of every page is still outstanding because deployment is not confirmed.
+- The current static validator checks local links, duplicate IDs, inline JavaScript syntax and obvious secret literals. It does not prove accessibility, mobile usability, external API behaviour, authorization boundaries, payment correctness, or complete business workflows.
+- Dedicated public privacy, terms, cookie and refund policy pages were not found in the root site inventory. These should be drafted and reviewed before broad commercial launch, especially because the platform processes account, contact, procurement and Gmail connection data.
+- The homepage and store still direct customers to email for service scope confirmation. This is a manual sales workflow, not a complete customer onboarding/fulfilment system.
+
+## Remaining work — ordered by launch risk
+
+1. **GitHub Pages / runner allocation:** obtain a successful runner assignment; inspect GitHub Actions annotations/account runner restrictions; then verify homepage, auth, dashboard, store, payment return, Action Centre and core modules over HTTP.
+2. **Google OAuth configuration:** set the four Google/Gmail secrets in Supabase Edge Function Secrets, confirm the exact Google redirect URI and test-user setup, connect the mailbox and verify a connection row. Then test Gmail refresh-token use and message read/draft/send approval flows.
+3. **Paystack acceptance:** add an isolated test-mode verification path that cannot book test payments as real revenue; test initialize → Paystack → return → server verification → webhook → order → fulfilment. Add refunds/reversals, receipts, failed-payment reconciliation and customer support controls.
+4. **AI task worker:** verify Gemini secret configuration, queue a harmless internal task, inspect the generated private artifact, validate the quality gate and human-review state. Confirm retries, timeout handling and idempotency.
+5. **Opportunity quality:** distinguish source authenticity, current open status, eligibility, duplicate status and company/individual engagement type. Prioritise source rechecks for active deadlines; keep expired and unverified records out of actionable totals.
+6. **Discovery observability:** connect or retire the empty central run-history table; surface per-source last-success, record counts, error counts, HTTP status, latency and last evidence capture. Verify each scheduled importer beyond cron invocation success.
+7. **Legal and customer readiness:** prepare reviewed privacy, terms, cookie and refund policies; publish clear service scope, delivery, cancellation, complaint and support terms. Do not claim regulatory compliance without a proper review.
+8. **Quality and security:** run two-account tenant-isolation tests; verify storage object policies; enable leaked-password protection; test owner/member permissions; add targeted indexes based on actual query plans; perform accessibility and mobile checks.
+9. **Business readiness:** verify service descriptions, prices, capacity, delivery times and support process; create a reliable lead-to-quote-to-order-to-delivery workflow. No external messages, bids, applications or contractual commitments should be sent without approval.
+
+## Launch status
+
+**Not production-launched.** The database and many Edge Functions are active, but the public deployment, Gmail connection, full payment lifecycle, task-worker acceptance, opportunity verification and legal/customer policies remain incomplete. Do not claim revenue, a successful live checkout, Gmail connection, or completed external submissions until their respective evidence exists.
