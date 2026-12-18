@@ -81,3 +81,37 @@ using (
       and o.owner_id = (select auth.uid())
   )
 );
+
+drop policy if exists "workspace members read communication policy" on public.velora_communication_policies;
+drop policy if exists "workspace members and owner read communication policy" on public.velora_communication_policies;
+create policy "workspace members and owner read communication policy"
+on public.velora_communication_policies for select to authenticated
+using (
+  exists (
+    select 1 from public.organization_members m
+    where m.organization_id = velora_communication_policies.organization_id
+      and m.user_id = (select auth.uid())
+  )
+  or exists (
+    select 1 from public.organizations o
+    where o.id = velora_communication_policies.organization_id
+      and o.owner_id = (select auth.uid())
+  )
+);
+
+drop policy if exists "workspace members read portal connectors" on public.velora_portal_connectors;
+drop policy if exists "workspace members and owner read portal connectors" on public.velora_portal_connectors;
+create policy "workspace members and owner read portal connectors"
+on public.velora_portal_connectors for select to authenticated
+using (
+  exists (
+    select 1 from public.organization_members m
+    where m.organization_id = velora_portal_connectors.organization_id
+      and m.user_id = (select auth.uid())
+  )
+  or exists (
+    select 1 from public.organizations o
+    where o.id = velora_portal_connectors.organization_id
+      and o.owner_id = (select auth.uid())
+  )
+);
