@@ -91,3 +91,8 @@ Never commit service-role/secret API keys, SAM.gov credentials, Gemini credentia
 ## Current verification and operating record
 
 Use the [Velora Verification Register](docs/VELORA_VERIFICATION_REGISTER.md) for the latest evidence-based status. Use the [Master Execution Log](docs/VELORA_EXECUTION_LOG.md) for dated implementation history, decisions, metrics, approvals and outstanding work.
+
+
+### Global tech-job operations
+
+Velora's global remote-work importer now monitors eight public feeds every 15 minutes. The current store contains 824 remote-employment/freelance opportunity records. The Application Engine follows a strict no-CV-matching policy: it does not score, rank, filter or exclude individual jobs based on the founder profile. Current records are not necessarily live vacancies. There are zero submitted applications; the application tracker prepares and records drafts but does not yet submit forms through employer accounts. See [Global Tech Job Operations](docs/GLOBAL_TECH_JOB_OPERATIONS.md).
