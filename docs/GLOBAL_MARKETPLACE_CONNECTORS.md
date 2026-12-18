@@ -41,10 +41,11 @@ Official references:
 ## Implemented in this repository
 
 1. Added `platform-connections.html`, an honest platform-by-platform connector readiness center with official access links and required approval/authentication steps.
-2. Added a batch application-preparation control to `application-engine.html`. Each click creates up to 25 application-preparation records from the existing global individual-work inventory and links the private CV record. It does not submit externally.
-3. Added navigation from Application Engine to Platform Connections.
-4. Kept the no-match policy: no CV-fit score, candidate ranking, applicant-based filtering or exclusion is introduced by batch preparation.
-5. Preserved the distinction between an application-preparation record and an actual employer submission.
+2. Added a batch queue control to `application-engine.html`. Each click creates up to 25 application-preparation records from the existing global individual-work inventory and links the private CV record.
+3. Deployed `velora-application-preparer` Edge Function v1. It validates the signed-in user's workspace, reads only that user's private PDF CV, and uses the configured Gemini model to draft a cover letter, short application message, employer requirements to verify, CV facts used, missing candidate answers, and submission checklist. The UI automatically prepares the first two newly queued records and can prepare the next two queued records on demand. The function is capped at two records per request.
+4. Added navigation from Application Engine to Platform Connections.
+5. Kept the no-match policy: no CV-fit score, candidate ranking, applicant-based filtering or exclusion is introduced by batch preparation.
+6. Preserved the distinction between an application-preparation record and an actual employer submission.
 
 ## Not yet complete / owner action required
 
@@ -54,7 +55,7 @@ Official references:
 - Fiverr's documented public API does not establish a general job proposal submission capability.
 - LinkedIn and Indeed access is partner-gated and the available public documentation does not authorize unrestricted applications on behalf of a candidate.
 - A permitted browser workflow for each target employer portal still needs to be designed and tested separately. CAPTCHA/MFA, legal attestations, spending, identity checks and binding commitments must remain human-controlled.
-- The batch runner creates up to 25 preparation records per user-triggered batch only. It does not generate a completed application pack or submit to a portal. A queued record is not a completed application.
+- The listing batch creates up to 25 queue records. The separate AI preparer generates no more than two CV-grounded draft packs per request. Drafts are saved as Ready for review; a queued record is not a completed application and no employer is contacted.
 - A target of 5,000–30,000 submissions per day is not a permitted or verified capability. It would require per-platform authorization, documented rate limits and safeguards; Upwork specifically prohibits proposal spam. Velora will not bypass CAPTCHA, MFA, platform limits or anti-abuse controls.
 
 ## Release acceptance criteria
