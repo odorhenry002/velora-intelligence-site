@@ -118,4 +118,5 @@ The exchange deliberately reuses the existing commerce and inventory workspaces 
 - [Founder Operating Directives](docs/VELORA_FOUNDER_OPERATING_DIRECTIVES.md) — standing instructions for global coverage, opportunity follow-up, commerce, revenue, platform limits, speed and delivery.
 - [Global Marketplace Connectors](docs/GLOBAL_MARKETPLACE_CONNECTORS.md) — Shopify, Amazon Seller Central/SP-API and other marketplace authorization requirements.
 - [Commerce Integrations & Readiness](commerce-integrations.html) — verified product catalogue, marketplace connection state and performance/delivery requirements.
+- [Marketplace catalogue staging CSV](products/marketplace-catalog-staging.csv) — existing Velora offers mapped to channel fields; incomplete fields are intentionally blank and no external listing is published.
 - [Universal Opportunity & Commerce Exchange](universal-opportunity-commerce-exchange.html) — unified discovery and buyer/seller workspace.
