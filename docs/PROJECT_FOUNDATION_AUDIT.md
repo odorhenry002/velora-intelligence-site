@@ -122,3 +122,9 @@ These figures show that discovery and internal drafting are active, but Velora h
 ### Latest checks after the fixes
 - The source-contract assertions were checked directly against the committed source and passed. The CI workflow is still not executing: latest validation run `50355509954` failed with zero steps and no logs. Latest Pages run `50355510212` also failed before its first step. The issue remains outside the HTML/test steps; the public site is not confirmed deployed.
 - After deploying task-worker version 34, the internal worker returned HTTP 200 and completed four of the seven requeued opportunity-screen jobs. Three remained queued at the latest verified snapshot. Their outputs are internal drafts only and still require human review.
+
+
+### Final reprocessing check
+- All seven previously rejected consulting-opportunity screening jobs now show `completed` with no remaining error after task-worker version 34. This confirms the classification correction and reviewer prompt fix resolved that queue issue.
+- Latest automation queue snapshot: 529 completed, 44 queued, 1 running and 23 cancelled. The 44 queued items are other internal work, not failed external submissions.
+- The latest GitHub Pages retry is still waiting/queued with no steps; source validation retry is also waiting/queued. No successful public deployment has been confirmed.
