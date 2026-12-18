@@ -749,3 +749,14 @@ The Grants/Training Coordinator opportunity-screen task was reprocessed under wo
 - Created `products/marketplace-catalog-staging.csv` with the six verified Velora catalogue records and channel-mapping fields. SKU, barcode/GTIN, images, stock, warehouse, shipping, tax and returns fields are deliberately blank because no source data supports them. Three draft digital products are explicitly marked not publishable until their files and secure delivery are ready.
 - Added current marketplace/catalogue/performance status to `platform-execution-log.html`, linked the founder directive and catalogue staging file from README and commerce workspace, and added commerce-channel navigation to the command dashboard.
 - Latest follow-on commit sequence: catalogue staging CSV `7baa1b6f390a0a59f6a3c980dce74d7aff711cf9`; commerce catalog link `b92f3952dd05f33ca332aca2a5e7dcd9c9b78e92`; current execution page `1f95ad45ea623ccd1330a4ebcf11de3198e0d2c7`; README catalog link commit follows.
+
+
+## 18 December 2026 — Global marketplace launch centre
+
+- Added `global-marketplace-launch-centre.html`, a professionally styled global marketplace registration workspace with a dark navy / mint / blue brand system, Velora company profile copy, global platform registration links, and owner verification checklist.
+- Added navigation from `commerce-integrations.html` and a README entry.
+- The directory covers general retail, B2B/wholesale, Asia-Pacific, Europe/UK, Americas/Latin America, Middle East/Africa, storefront platforms and freelance/service marketplaces.
+- No external marketplace accounts were created by this commit. Registration remains owner-verified and platform-specific; legal identity, representative, business documents, payment details, terms, eligibility and verification must be completed on official platforms. Do not invent details or bypass checks.
+- Shopify connection check: connected store is `My Store` on a trial plan, currency NGN, contact email `odorhenry64@gmail.com`; Shopify catalogue returned zero products. Owner must confirm whether this store is intended to become Velora's official storefront before any public rebranding or product publishing. The store needs a paid plan before selling.
+- GitHub commits: launch centre `0e8b69312861f086748ffb2fd6653c7153e514d9`; README `1042a74f24077f3735f9f02ea5881554becdd520`; commerce navigation `e2326776c15e630462b584749439dc10650a510b`.
+- Deployment is not yet confirmed. At the time of this entry, Pages run `50336034645` was pending and source validation run `50336035195` was queued for the latest commit. Earlier source validation and Pages attempts failed; no successful publish is claimed.
