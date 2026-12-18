@@ -307,9 +307,9 @@ Deno.serve(async (req) => {
           "source_verified: " + expectedSourceStatus + "\n" +
           "eligibility_verified: false\n" +
           (consultantClassification === "individual"
-            ? "Opportunity type: Individual work opportunity (individual consultancy/freelance assignment), not a company procurement opportunity.\\n"
+            ? "Opportunity type: Individual work opportunity (individual consultancy/freelance assignment), not a company procurement opportunity.\n"
             : consultantClassification === "firm"
-              ? "Opportunity type: Consulting firm / company professional-services procurement opportunity, not an individual freelance role. Selection method: " + consultantMethod + ".\\n"
+              ? "Opportunity type: Consulting firm / company professional-services procurement opportunity, not an individual freelance role. Selection method: " + consultantMethod + ".\n"
               : "") +
           "Draft requiring human review.";
       }
