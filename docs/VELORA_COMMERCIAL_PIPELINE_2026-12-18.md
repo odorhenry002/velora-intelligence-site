@@ -3,8 +3,8 @@
 ## Current CRM position
 
 - **3 buyer prospects** recorded.
-- **12 supplier discovery candidates** recorded; all 12 remain `unreviewed`.
-- **0 shortlisted suppliers**, **0 promoted supplier leads**, and **0 supplier-directory entries**.
+- **12 supplier discovery candidates** recorded; **5 shortlisted** and **7 unreviewed**.
+- **5 supplier-directory records** and **5 supplier-sourcing leads** created at `evidence_received` status; **0 fully verified suppliers**. No supplier has been contacted.
 - **3 internal follow-up tasks**.
 - **0 RFQs sent**, **0 proposals sent**, **0 commercial deals**, and **₦0 verified revenue**.
 - No external outreach was sent during this review.
@@ -64,3 +64,8 @@ The promotion workflow remains gated: candidates must be reviewed and shortliste
 7. Recognise revenue only after payment is reconciled and recorded.
 
 No RFQ, proposal or deal has been fabricated to make the pipeline appear more mature.
+
+
+## 18 December supplier review update
+
+Five supplier candidates have been moved to shortlisted and created in the supplier directory and sourcing-lead tables with `evidence_received` status only. The five are Bato Chemical Laboratories Ltd, Enville Environmental Consultants Ltd, Remaben Scientific Services Ltd, SAAG Chemical Nigeria Ltd and Permel Nigeria Company Ltd. Seven remain unreviewed. No supplier is marked fully verified; no external contact or RFQ has been sent. The evidence and limitations are recorded in [Supplier Due Diligence Review](VELORA_SUPPLIER_DUE_DILIGENCE_2026-12-18.md).
