@@ -14,7 +14,7 @@
 <div><strong>Portal submission</strong><p class="small">Only verified, authorised integrations may submit. Unsupported portals use the one-touch fallback.</p></div>
 </div></div>
 <div class="panel"><h2>Velora company applications & contracts</h2><p class="small muted">This is the company pipeline, separate from personal job applications. Add a verified paid-work opportunity here, then track its review, approval, submission evidence, award, contract signature and payment.</p>
-<div class="grid"><div class="status"><strong id="commercial-app-count">—</strong><br><span class="small">Company applications</span></div><div class="status"><strong id="commercial-contract-count">—</strong><br><span class="small">Contracts tracked</span></div><div class="status"><strong id="commercial-signed-count">—</strong><br><span class="small">Signed contracts</span></div><div class="status"><strong id="commercial-cash-count">—</strong><br><span class="small">Cash recorded with evidence</span></div></div>
+<div class="grid"><div class="status"><strong id="commercial-app-count">—</strong><br><span class="small">Company applications</span></div><div class="status"><strong id="commercial-contract-count">—</strong><br><span class="small">Contracts tracked</span></div><div class="status"><strong id="commercial-signed-count">—</strong><br><span class="small">Signed contracts</span></div><div class="status"><strong id="commercial-cash-count">—</strong><br><span class="small">Contracts with recorded receipts</span></div></div>
 <form id="commercial-opportunity-form"><div class="grid"><div><label>Paid opportunity / contract title</label><input name="opportunity_title" required maxlength="500" placeholder="e.g. Logistics services framework contract"></div><div><label>Buyer / contracting organisation</label><input name="buyer_name" maxlength="300" placeholder="Verified buyer name"></div><div><label>Country</label><input name="country" maxlength="100" placeholder="Country"></div><div><label>Sector</label><input name="sector" maxlength="120" placeholder="Energy, logistics, technology…"></div><div><label>Official source URL (HTTPS)</label><input name="source_url" type="url" placeholder="https://official-source.example/opportunity"></div><div><label>Deadline</label><input name="deadline_at" type="date"></div></div><label>Opportunity details / evidence notes</label><textarea name="notes" placeholder="Describe the paid scope, eligibility, payment terms and evidence. Do not invent missing details."></textarea><button type="submit" id="commercial-add">Add to company pipeline</button></form>
 <div id="commercial-pipeline" class="status">Loading company pipeline…</div><p class="small warn">Adding an opportunity does not submit a bid, contact a buyer, accept an award, sign a contract or recognise revenue. Submission and signature require approval and evidence.</p></div>
 <div class="panel"><h2>Official Gmail connection</h2><p class="small muted">Connect the Velora website directly to the approved mailbox. Gmail API credentials are stored server-side; refresh tokens are encrypted in the Velora database. Only the account below is accepted.</p><div class="row"><strong>odorhenry56@gmail.com</strong><span id="gmail-connection-status" class="pill">Checking connection…</span></div><button id="connect-gmail">Connect / Re-authorise with Google</button><p class="small">Requested access: send approved messages and read replies only in tracked negotiation threads. Automatic sending remains disabled. OAuth consent is required.</p></div>
@@ -63,15 +63,15 @@ async function loadGmailConnection(){const {data,error}=await db.from('velora_gm
 async function loadCommercialPipeline(){
  const [{data:apps,error:ae},{data:contracts,error:ce}]=await Promise.all([
   db.from('commercial_applications').select('id,opportunity_title,buyer_name,country,status,deadline_at,source_url,submitted_at,submission_reference,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(50),
-  db.from('commercial_contracts').select('id,contract_title,counterparty_name,currency_code,contract_value,amount_received,status,signed_at,received_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(50)
+  db.from('commercial_contracts').select('id,contract_title,counterparty_name,currency_code,contract_value,amount_received,payment_evidence_url,status,signed_at,received_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(50)
  ]);
  if(ae)throw ae;if(ce)throw ce;
  const signed=(contracts||[]).filter(x=>!!x.signed_at).length;
- const cash=(contracts||[]).reduce((n,x)=>n+Number(x.amount_received||0),0);
+ const cash=(contracts||[]).filter(x=>Number(x.amount_received||0)>0&&!!x.payment_evidence_url).length;
  $('commercial-app-count').textContent=String(apps?.length||0);
  $('commercial-contract-count').textContent=String(contracts?.length||0);
  $('commercial-signed-count').textContent=String(signed);
- $('commercial-cash-count').textContent= cash.toLocaleString()+' (recorded currency amounts)';
+ $('commercial-cash-count').textContent=String(cash);
  const root=$('commercial-pipeline');root.replaceChildren();
  const heading=document.createElement('strong');heading.textContent='Applications';root.append(heading);
  if(!apps?.length){const p=document.createElement('p');p.textContent='No company applications recorded yet.';root.append(p);}
