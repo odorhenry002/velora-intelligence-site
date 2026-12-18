@@ -51,7 +51,7 @@ This is a foundation and high-risk-path audit, not a claim that every line in al
 - `expired`: 4,396 records.
 - The current-status field remains `unverified` across the inspected sector records. A source being authentic does not prove the notice is still open or that Velora is eligible.
 - Recent ingestion includes 1,593 FreeTender records, 257 Himalayas, 189 Jobicy, 47 Arbeitnow, 21 Remote OK, and other smaller batches. These feed records are not yet verified open/eligible opportunities and must not be presented as confirmed actionable leads.
-- `sector_source_runs` contains 1,138 run records, with a latest timestamp during this audit. `global_discovery_run_history` contains zero rows; central run-history reporting is therefore incomplete.
+- `sector_source_runs` contains 1,138+ run records. I added a trigger and backfilled the central `global_discovery_run_history` table; the latest verification showed 1,140 central run records (1,076 successful, 11 partial, 53 failed). Automated runs now have a null `created_by` rather than falsely attributing them to a human.
 - Twelve `velora-*` cron jobs are active. Their latest scheduled SQL/HTTP invocations report success. This confirms the scheduler is firing, not necessarily that every external source returned fresh records or passed validation.
 - The scheduled AI task worker requires its Gemini provider key and has not yet been accepted through a completed, human-reviewed task result in this audit.
 
@@ -89,7 +89,7 @@ Private buckets are configured for supplier evidence, private applications, digi
 - FreeTender, Grants.gov, TED, USTDA, World Bank and Nigeria OCDS importers have recent successful runs. Most recent runs returned zero new inserts because records were already present; that is expected idempotent behaviour, not a new-opportunity count.
 - One Grants.gov detail-enrichment run failed with a database statement timeout at 17:45 UTC and a later run succeeded at 17:50 UTC. A previous World Bank run failed on an invalid dataset count, while later World Bank runs succeeded. Retry/recovery exists, but timeouts and upstream data validation need monitoring.
 - The source registry has additional disabled sources that are not ready for ingestion, including a NOCPO endpoint with an expired TLS certificate, a source returning HTTP 403, and a state procurement endpoint with DNS failure. These should remain disabled until publisher-side access is restored; do not bypass TLS or access controls.
-- `global_discovery_run_history` is empty, but `sector_source_runs` contains 1,138 run records. The source-run table is currently the stronger audit trail for scheduled imports.
+- `global_discovery_run_history` is now populated and synchronized from `sector_source_runs`; the latest verified count is 1,140 records. The central dashboard can now use this run history.
 
 
 ## Additional remediation and commercial baseline
