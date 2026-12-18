@@ -602,3 +602,38 @@ No paid infrastructure, subscriptions or API purchases were initiated. The exist
 - Repository documentation now includes the source coverage, commercial pipeline, payment verification and security reviews.
 - Latest main commit at this point: `6e0808ba9675c2a4657d0163fef3053b15a14342`.
 - Pages run [50216359751](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50216359751) and source-validation run [50216359786](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50216359786) failed before job steps. GitHub's account-level billing lock still prevents deployment.
+
+
+## 21. 18 December 2026 — worker v26, supplier evidence review and execution reset
+
+### Worker reliability
+- Deployed velora-task-worker v26 to production. The worker now detects explicit Individual Consultant Selection / individual-consultant recruitment notices and instructs both generation and quality review to classify them as individual work/freelance opportunities, not company procurement opportunities.
+- Added a deterministic Evidence/Assumptions fallback when generated drafts omit that section. The fallback cites only supplied task references and explicitly states that external verification was not performed.
+- Requeued the previously exhausted Grants/Training Coordinator classification-failure job after the fix. It is queued for reprocessing; successful completion has not yet been observed.
+- Current automation queue snapshot: 312 tasks — 271 completed, 18 queued, 23 cancelled, 0 failed. The queued retry is included. The remaining queued jobs are still pending; no claim that the backlog is finished.
+
+### Supplier evidence review
+- Reviewed all 12 supplier discovery candidates against public company sources and available official regulator/accreditation evidence.
+- Shortlisted five candidates with documentary evidence: Bato Chemical Laboratories Ltd, Enville Environmental Consultants Ltd, Remaben Scientific Services Ltd, SAAG Chemical Nigeria Ltd and Permel Nigeria Company Ltd.
+- Created five supplier-directory records and five supplier-sourcing leads, each at evidence_received, not verified. External outreach remains not_contacted.
+- The evidence supports specific accreditation or NCEC records, not complete supplier qualification. CAC status, beneficial ownership, sanctions/debarment, scope matching, references, insurance/HSE, financial capacity, delivery performance and current quotations remain due-diligence gates.
+- Seven candidates remain unreviewed: Arcworld Oil and Gas Limited, Streamline Oil and Gas, Ingram Resources Nigeria Ltd, Qrescon Energy Services Limited, Rozdon Integrated Systems Limited, Ifema and Lab21 Services Ltd.
+- No supplier was contacted; no RFQ was sent.
+
+### Commercial and payment state
+- Buyer prospects remain 3. No external buyer outreach, RFQ, proposal, signed contract or closed deal is evidenced.
+- Store orders remain 7 pending; the Paystack merchant account is approved/live, but no paid order, revenue-ledger receipt or fulfilment record is evidenced. A merchant-account approval is not proof of an end-to-end transaction.
+- Webhook v13 still requires a valid signed Paystack transaction test and end-to-end reconciliation/fulfilment test. No live charge was created for testing.
+
+### Security
+- Latest Supabase security checks still report leaked-password protection disabled and a warning for authenticated execution of public.create_organization(text). The onboarding function was not revoked; its authenticated-only guard and validation must be preserved.
+- Seller-side multi-tenant commerce remains a release blocker: store products/orders do not yet have seller-organization scoping.
+
+### GitHub and deployment
+- Mirrored the deployed worker v26 source into supabase/functions/velora-task-worker/index.ts and updated the README operating snapshot.
+- GitHub Actions remains account-billing locked; commits can be pushed, but Actions cannot complete validation or Pages deployment while the runner is not assigned. The latest source-validation run failed before executing any steps.
+- No deployment is claimed. The public Pages site still requires a fresh successful Pages build and live-content comparison against main.
+
+### Operating rule
+- Continue broad, all-sector discovery and preserve every source record, but label provenance, current status, eligibility and qualification separately.
+- Draft RFQs, proposals, outreach and contracts for human approval. Do not submit bids, sign, contact counterparties, spend funds or mark revenue without the required authorization and evidence.
