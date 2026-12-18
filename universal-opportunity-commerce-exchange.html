@@ -35,6 +35,8 @@ label{display:block;margin:8px 0 4px;color:var(--muted);font-weight:650}textarea
 <div class="metric">TENDERS / CONTRACTS<strong id="mTenders">—</strong></div>
 <div class="metric">FUNDING RECORDS<strong id="mFunding">—</strong></div>
 <div class="metric">REGISTERED SOURCES<strong id="mSources">—</strong></div>
+<div class="metric">PRODUCTS / STOCK ROWS<strong id="mStock">—</strong></div>
+<div class="metric">AUTHORISED SALES CHANNELS<strong id="mChannels">—</strong></div>
 </div>
 <div class="panel">
 <h2>Open the connected engines</h2>
@@ -121,6 +123,14 @@ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function safeHref(v){try{const u=new URL(String(v||''));return u.protocol==='https:'?u.href:'';}catch{return'';}}
 function msg(t,bad=false){$('status').textContent=t;$('status').style.borderColor=bad?'#ff9d9d':'#263b52';}
 function asRecord(kind,x){return{kind:kind,id:x.id,title:x.title||x.programme_title||x.supplier_name||x.source_name||'Untitled record',category:x.category||x.sector||x.opportunity_type||x.product_category||x.record_type||kind,country:x.country||x.buyer_country||'',description:x.description||x.eligibility_summary||x.evidence_excerpt||x.notes||'',url:x.source_url||x.official_source_url||x.application_url||x.website_url||'',status:x.verification_status||x.eligibility_status||x.review_status||x.status||'',date:x.deadline_at||x.submission_deadline||x.deadline||'',verified:x.source_verified===true||x.verification_status==='verified'};}
+async function loadCommerce(){
+ try{
+  const{data,error}=await sb.functions.invoke('commerce-operations',{body:{action:'overview',organization_id:orgId}});if(error)throw error;
+  const v=data?.inventory_summary||{};$('mStock').textContent=(v.product_count??0)+' products · '+(v.inventory_level_count??0)+' stock rows';
+  const authorised=(data?.connections||[]).filter(x=>x.connection_status==='authorized');$('mChannels').textContent=authorised.length;
+  $('commerceNote').textContent='Commerce connector status: '+(data?.connections||[]).length+' provider connection(s), '+authorised.length+' authorised. '+(v.variant_count??0)+' variants across '+(v.location_count??0)+' stock locations. Only inbound catalogue/inventory sync is currently enabled; no external marketplace mutations are active.';
+ }catch(e){$('mStock').textContent='Unavailable';$('mChannels').textContent='Unavailable';$('commerceNote').textContent='Connector counts require workspace owner/admin access. '+(e?.message||'Status could not be loaded.');}
+}
 async function load(){
  const [op,sg,tn,fu,su,sc,rt,vq]=await Promise.all([
   sb.from('sector_opportunities').select('id,sector,opportunity_type,title,buyer_or_counterparty,country,region,city,description,eligibility_summary,deadline_at,source_name,source_url,evidence_excerpt,status,eligibility_status,source_verified,created_at',{count:'exact'}).eq('organization_id',orgId).order('created_at',{ascending:false}).limit(600),
@@ -178,7 +188,7 @@ $('signalForm').addEventListener('submit',async e=>{
   const{error}=await sb.from('global_market_signals').insert(payload);if(error)throw error;e.target.reset();await load();msg('Private lead saved. It is marked unverified; no public listing, contact or transaction was created.');
  }catch(err){msg('Could not save lead: '+(err.message||'Unknown error'),true);}finally{b.disabled=false;}
 });
-$('refresh').addEventListener('click',()=>load().then(()=>msg('Workspace records refreshed.')).catch(e=>msg(e.message,true)));
+$('refresh').addEventListener('click',()=>load().then(loadCommerce).then(()=>msg('Workspace records refreshed.')).catch(e=>msg(e.message,true)));
 $('query').addEventListener('input',render);$('kind').addEventListener('change',render);$('match').addEventListener('click',match);
 async function start(){
  try{
@@ -187,7 +197,7 @@ async function start(){
   if(!members?.length)throw Error('No workspace membership found.');
   const ids=members.map(x=>x.organization_id);const{data:orgs,error:oe}=await sb.from('organizations').select('id,name').in('id',ids);if(oe)throw oe;
   const org=(orgs||[]).find(x=>x.name==='VELORA INTELLIGENCE')||(orgs||[])[0];if(!org)throw Error('No accessible workspace found.');
-  orgId=org.id;$('app').classList.remove('hidden');await load();msg('Connected to '+org.name+'. Existing modules retained; new leads can now be recorded and matched.');
+  orgId=org.id;$('app').classList.remove('hidden');await load();await loadCommerce();msg('Connected to '+org.name+'. Existing modules retained; new leads can now be recorded and matched.');
  }catch(e){msg(e.message||'Could not connect to the workspace.',true);}
 }
 start();
