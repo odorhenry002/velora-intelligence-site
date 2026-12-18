@@ -716,3 +716,11 @@ The Grants/Training Coordinator opportunity-screen task was reprocessed under wo
 - Deployed remote-work importer v7. Jobicy polling is now guarded to at most once per 60 minutes, preserving the prior successful poll timestamp when a 15-minute scheduler run skips it. This aligns with Jobicy's published API fair-use limit.
 - Paused We Work Remotely ingestion pending written permission. Its published API terms prohibit building a job-search service from WWR data without permission and require applications to route through WWR. The source registry is set disabled; existing 103 imported WWR records were moved to the allowed `on_hold` state and are excluded from the global job queue/list view. No records were deleted.
 - The other six feeds continue on the scheduled importer; Jobicy runs hourly. The WWR feed remains registered as disabled pending permission. No candidate-profile matching or filtering was added.
+
+
+### 18 December 2026 — application privacy and source compliance verification
+
+- Updated `velora-application-preparer` to v2. The function treats embedded CV text as untrusted data, reads the user's own private PDF only after JWT, workspace, document-owner and storage-path checks, and sends the PDF content to the configured Gemini API solely to produce the draft package. It does not send the CV to employers.
+- The source importer is v7: Jobicy is polled no more than once per 60 minutes; We Work Remotely ingestion is disabled pending written permission. The 103 existing WWR listings are retained in the database with the allowed `on_hold` status and excluded from the active global jobs view; no records were deleted.
+- Active remote-work discovery now comprises six feeds on the 15-minute scheduler plus Jobicy on an hourly gate; the eighth registered source, We Work Remotely, is held. A new source must be approved for this use before replacing it.
+- End-to-end application preparation has not yet been run against a live user session. The Edge Function is deployed, but the UI update still requires a successful GitHub Pages deployment. No external application submissions exist.
