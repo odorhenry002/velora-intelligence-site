@@ -103,3 +103,20 @@ Velora should not be labelled fully launched or globally verified until:
 - Security warnings are resolved or explicitly documented with an accepted rationale.
 
 The `$1B` ambition and one-million-searches-per-second target remain roadmap aspirations, not current measured performance.
+
+
+## Addendum — 18 December 2026, after source and commercial review
+
+The initial snapshot above was taken at 02:57 UTC. Later work updated the following live figures:
+
+- Sector opportunities: **8,932** across 17 sectors; **3,138** source-provenance verified; **5,794** not yet source-verified.
+- Source registry: **65 entries** — **43 healthy**, **12 degraded**, **10 credential/licence/appname required**; **16 enabled and healthy**. All 36 previously untested entries received reachability review. Two official AfDB manual fallback pages were added but remain blocked to direct backend requests (HTTP 403).
+- Source runs: **649** — **602 succeeded**, **2 partial**, **45 failed**. Recent Grants.gov, World Bank, Remote Work, KADPPA, Taraba OCDS, TED and USTDA runs succeeded.
+- Automation queue: **302** — **261 completed**, **18 queued**, **23 cancelled**, **0 failed**. Two older opportunity-screen failures were requeued after worker v25 and completed successfully; four v25 opportunity-screen outputs passed source/deadline/human-review checks.
+- Active Edge Functions: **46**, including `velora-source-registry-health-check` v3, `velora-scheduled-grantsgov-discovery` v4, worker v25 and Paystack webhook v13.
+- Commercial pipeline: **3 buyer prospects**, **12 unreviewed supplier discovery candidates**, **0 promoted supplier leads**, **0 deals**, **0 revenue**. Two public-sector SaaS prospects (Cross River DPPIB and Rivers BPP) have internal discovery follow-ups. No external outreach, RFQ or proposal was sent.
+- Payments: **7 pending orders**, **₦175,000 pending value**, **0 paid**, **0 revenue-ledger entries**, **0 fulfilment records**. Webhook v13 now verifies raw bytes and supports the current and legacy signature headers. No real or test payment was made; the live-only verifier still needs an isolated test-mode harness.
+- Security: **112 public tables**, **0 without RLS**, **403 policies**, **0 broad true policies**, and both public views use `security_invoker=true`. Leaked Password Protection remains disabled and needs a dashboard/plan check.
+- GitHub: latest source-validation and Pages runs [50216359786](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50216359786) and [50216359751](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50216359751) failed before job steps. The account-level billing lock remains the deployment blocker.
+
+See the [Source Coverage Review](VELORA_SOURCE_COVERAGE_REVIEW_2026-12-18.md), [Commercial Pipeline](VELORA_COMMERCIAL_PIPELINE_2026-12-18.md), [Payment Verification](PAYSTACK_PAYMENT_VERIFICATION_2026-12-18.md) and [Security Review](SECURITY_REVIEW_2026-12-18.md) for details.
