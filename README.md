@@ -4,6 +4,10 @@
 
 Velora is a multi-sector commerce, procurement, sourcing, opportunity intelligence, logistics and service-delivery platform. This repository contains the public GitHub Pages website and its connected Supabase Edge Function source.
 
+## Revenue-first applications and contract-only rule
+
+The [Revenue, Applications & Contract-Only Operating Policy](docs/REVENUE_APPLICATION_AND_CONTRACT_POLICY.md) governs every sector and country. Velora prioritises paid work it can genuinely deliver, automatically researches and prepares qualified applications, and tracks the full path from discovery through signed contract, delivery, invoice and reconciled payment. Applications, awards and pipeline value are never reported as signed contracts or cash revenue. No AI or automation may sign contracts, accept binding terms, pay bid fees or make legal declarations; those require explicit approval and the authorised signatory. Unpaid/speculative work and vague commission promises are rejected or flagged.
+
 ## Global opportunity collection standard
 
 The [Global Opportunity Collection Policy](docs/GLOBAL_OPPORTUNITY_COLLECTION_POLICY.md) is the release standard for all countries and sectors. Freelance and independent-contractor opportunities are first-class records, alongside tenders, grants, consulting, remote contracts, supplier registrations, partnerships and commission-based deals. Every record must preserve source evidence, deadline/submission route, eligibility/qualification, published value, partnership route, verification status and next action; unknown fields must be explicitly marked unknown rather than invented.
