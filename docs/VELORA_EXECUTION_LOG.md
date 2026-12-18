@@ -709,3 +709,10 @@ The Grants/Training Coordinator opportunity-screen task was reprocessed under wo
 - Application Engine now exposes “Auto-prepare next 2 applications”. The global queue action creates up to 25 listing records and automatically prepares the first two. Individual “Prepare with AI” actions now use the private-CV reader instead of passing only CV metadata.
 - Drafts are saved as “Ready for review”. No employer portal is accessed, no email is sent, no application is submitted, and no record is marked Submitted. External submission remains blocked pending permitted platform routes and any required account authorization.
 - The automated runner is bounded to two applications per request to control model/API timeouts and costs. This is batch draft preparation, not 5,000–30,000 daily external submissions.
+
+
+### 18 December 2026 — feed terms and polling safeguards
+
+- Deployed remote-work importer v7. Jobicy polling is now guarded to at most once per 60 minutes, preserving the prior successful poll timestamp when a 15-minute scheduler run skips it. This aligns with Jobicy's published API fair-use limit.
+- Paused We Work Remotely ingestion pending written permission. Its published API terms prohibit building a job-search service from WWR data without permission and require applications to route through WWR. The source registry is set disabled; existing 103 imported WWR records were moved to the allowed `on_hold` state and are excluded from the global job queue/list view. No records were deleted.
+- The other six feeds continue on the scheduled importer; Jobicy runs hourly. The WWR feed remains registered as disabled pending permission. No candidate-profile matching or filtering was added.
