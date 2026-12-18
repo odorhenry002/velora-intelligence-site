@@ -76,3 +76,27 @@ A platform connector is not “live” until:
 - Jobicy public API synchronization is rate-limited to one poll per 60 minutes. A more frequent importer schedule skips Jobicy until its hourly window is due.
 - We Work Remotely RSS ingestion is paused pending written permission because its published API terms restrict use in job-search services and require applications to route through its own site. Existing WWR rows are held and excluded from the active job view; they are not deleted.
 - The feed register may therefore show eight configured sources, but only seven are active for ingestion until WWR grants permission. The other active sources remain subject to their individual rate limits, attribution rules and original apply links.
+
+
+## 18 December 2026 — commerce channel readiness and standing operating directive
+
+### Founder instruction
+Pursue all legitimate commercial opportunities, products and services, wholesale and retail, buyers/suppliers/distributors/customers, investments, partnerships, franchises, acquisitions, contracts, grants, jobs and professional work globally. Do not impose an arbitrary Velora daily search ceiling or deal-value ceiling. Continue respectful follow-up until each lead is won, lost, expired, withdrawn or explicitly closed. Keep every instruction and meaningful implementation in the dated project directive and execution ledger.
+
+This does **not** override source/platform quotas, API rate limits, seller eligibility, licensing, anti-spam policies, human approvals or legal requirements. Search and preparation can run continuously within permitted limits; actual applications, listing publication, purchases, offers, contracts and payments need the relevant authorization and approval.
+
+### Commerce channels
+| Channel | Current status | Required implementation and authorization |
+|---|---|---|
+| Shopify | Not connected to Velora | Register the Velora app, configure OAuth/callback and minimum GraphQL Admin API scopes, obtain merchant consent, store tokens server-side, subscribe to signed webhooks, import products/variants/inventory/orders, reconcile periodically and test one approved write action. |
+| Amazon Seller Central / SP-API | Not connected to Velora | Create Solution Provider Portal developer profile, choose roles, register private or public app as appropriate, obtain seller authorization, implement Login with Amazon tokens and SP-API signing/headers, follow usage plans and regional marketplace restrictions, and test catalog/listing/inventory/order workflows. Public apps serving multiple sellers require Amazon public developer/Appstore processes. |
+| eBay, Walmart, WooCommerce, TikTok Shop, Jumia, Mercado Libre, Etsy, BigCommerce, Alibaba.com | Planned / individually unverified | Evaluate official APIs, supported seller countries, partner approvals, fees, terms, listing/write permissions and rate limits before development or claims of availability. |
+
+### Product readiness baseline
+The database contains six Velora Store catalogue records: three published service offers (Business Research Report NGN 25,000; Supplier Research Package NGN 50,000; Procurement Support Package NGN 75,000) and three unpublished digital toolkit offers (NGN 5,000; NGN 10,000; NGN 20,000). The toolkit records are not ready for external publishing until files, secure fulfilment and customer delivery are complete. There are no physical SKUs, stock quantities, inventory locations, GTIN/UPC/EAN records or external marketplace listings in the verified snapshot. Do not fabricate any of these.
+
+### Performance and delivery acceptance
+- Measure page/search p50/p95/p99 latency, throughput, error rate, cache behaviour and cost before publishing performance claims.
+- Measure source freshness and ingestion lag separately from internal index search speed.
+- No arbitrary application-preparation daily cap is a product objective, but provider-specific rate limits, user approvals, account quotas, anti-spam controls and cost/safety backpressure remain mandatory.
+- Record service scope, accepted delivery date, milestones, responsible operator, fulfilment proof, customer acceptance, delay reasons, refunds and final cost before publishing any delivery SLA.
