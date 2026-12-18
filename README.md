@@ -133,3 +133,8 @@ The exchange deliberately reuses the existing commerce and inventory workspaces 
 ## Global marketplace launch centre
 
 - [Global Marketplace Launch Centre](global-marketplace-launch-centre.html) — professional Velora brand profile foundation, global marketplace registration directory, official registration links and owner verification checklist. Registration links are not proof of account creation or platform approval.
+
+
+## Foundation audit
+
+- [Velora project foundation audit](docs/PROJECT_FOUNDATION_AUDIT.md) — reviewed architecture, deployment, Supabase security, OAuth, payments, discovery and launch blockers.
