@@ -700,3 +700,12 @@ The Grants/Training Coordinator opportunity-screen task was reprocessed under wo
 - The latest scheduled remote-work importer run showed two Hacker News RSS requests timing out at the previous 12-second HTTP timeout; the other six feeds returned healthy results.
 - Increased the importer HTTP timeout to 25 seconds and deployed `velora-scheduled-remote-work-discovery` Edge Function v5. This is a reliability adjustment, not evidence that the next scheduled run has already succeeded.
 - Application queue currently contains 4 records in Queued state; none are confirmed submissions. No external employer portal response or confirmation evidence exists.
+
+
+### 18 December 2026 — private-CV application preparation runner
+
+- Deployed `velora-application-preparer` Edge Function v1 with JWT authentication and organization membership checks. It reads only the signed-in user's own CV PDF from the private `velora-private-applications` bucket, validates ownership/path and size, and loads the linked global job listing.
+- The function uses the configured Gemini model to create a role-specific cover letter, short application message, employer requirements-to-verify, CV facts used, missing candidate answers, and submission checklist. It explicitly prohibits CV-fit scoring, candidate filtering, fabricated credentials, and external submission claims.
+- Application Engine now exposes “Auto-prepare next 2 applications”. The global queue action creates up to 25 listing records and automatically prepares the first two. Individual “Prepare with AI” actions now use the private-CV reader instead of passing only CV metadata.
+- Drafts are saved as “Ready for review”. No employer portal is accessed, no email is sent, no application is submitted, and no record is marked Submitted. External submission remains blocked pending permitted platform routes and any required account authorization.
+- The automated runner is bounded to two applications per request to control model/API timeouts and costs. This is batch draft preparation, not 5,000–30,000 daily external submissions.
