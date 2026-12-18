@@ -652,3 +652,15 @@ No paid infrastructure, subscriptions or API purchases were initiated. The exist
 ### 18 December 2026 — worker v26 retry verification
 
 The Grants/Training Coordinator opportunity-screen task was reprocessed under worker v26 and completed in one attempt. The output classified it as an individual work opportunity rather than company procurement, included an Evidence/Assumptions section, preserved source_verified: true and eligibility_verified: false, and was stored as a draft for human review. The quality check passed structure and consistency only; it explicitly did not independently verify factual accuracy, deadline status or eligibility. Queue snapshot after completion: 272 completed, 17 queued, 23 cancelled, 0 failed.
+
+
+## 18 December 2026 — global tech-job operations and expert mode
+
+- Removed the Application Engine's keyword-based `matchAssessment` routine and removed its output from AI application prompts. Individual jobs are no longer assigned a preliminary candidate-fit label. The AI is instructed to prepare an honest application regardless of profile fit and only list employer-stated requirements as verification items.
+- Added a global individual-jobs section to Application Engine. It reads the full `Remote employment / freelance contract` opportunity pool without profile filtering, paginates 20 records at a time, shows source provenance/eligibility/current-status caveats, and can queue an application-preparation record with the user's private CV document reference linked. It does not submit an application or upload the CV to an employer.
+- Expanded the scheduled remote-work importer from five to eight public feeds by adding WordPress Jobs, Hacker News Who is hiring, and Hacker News freelance requests.
+- Triggered and verified an importer run: HTTP 200; 336 entries fetched; 298 recent unique candidates; 0 new inserts because records were already deduplicated in the store; zero feed errors. All eight individual feed registry entries are enabled and healthy.
+- Current remote-employment/freelance opportunity store: 824 records. All remain unverified listings; current vacancy status and Nigeria eligibility must be checked at original sources.
+- Updated `velora-agent` to expert operating instructions and HIGH reasoning effort (function v11); updated `velora-task-worker` to expert internal task instructions and HIGH reasoning effort (v27). The configured Gemini model remains environment-selected with the existing Flash-Lite default; no paid model upgrade or billing change was made. This is not model fine-tuning or a guarantee of expert factual accuracy.
+- Application records remain 4 placeholders, 0 submitted. Worker schedule: every 5 minutes, maximum 2 tasks per invocation; theoretical ceiling 8 task executions per 20 minutes if all slots are available, not 8 applications. Existing queue currently contains 17 opportunity-screen tasks.
+- GitHub Pages remains blocked by the account-level Actions issue; these UI changes are committed but not yet live on the public site.
