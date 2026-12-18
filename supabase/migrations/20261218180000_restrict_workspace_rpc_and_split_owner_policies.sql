@@ -1,3 +1,5 @@
+-- Run as the migration owner. Restrict workspace creation to authenticated users and use invoker rights.
+alter function public.create_organization(text) security invoker;
 -- Restrict workspace creation RPC and remove overlapping owner ALL policies.
 -- Applied to the production project on 2026-12-18; additive policy/grant changes only.
 
