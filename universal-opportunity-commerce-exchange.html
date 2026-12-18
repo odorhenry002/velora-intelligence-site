@@ -37,6 +37,9 @@ label{display:block;margin:8px 0 4px;color:var(--muted);font-weight:650}textarea
 <div class="metric">REGISTERED SOURCES<strong id="mSources">—</strong></div>
 <div class="metric">PRODUCTS / STOCK ROWS<strong id="mStock">—</strong></div>
 <div class="metric">AUTHORISED SALES CHANNELS<strong id="mChannels">—</strong></div>
+<div class="metric">PROPERTY / ASSET LISTINGS<strong id="mAssets">—</strong></div>
+<div class="metric">PUBLISHED SERVICE OFFERS<strong id="mServices">—</strong></div>
+<div class="metric">OPEN PROJECT BRIEFS<strong id="mBriefs">—</strong></div>
 </div>
 <div class="panel">
 <h2>Open the connected engines</h2>
@@ -78,8 +81,8 @@ label{display:block;margin:8px 0 4px;color:var(--muted);font-weight:650}textarea
 </form>
 </div>
 <div class="panel">
-<div class="toolbar"><div><h2>Unified workspace search</h2><p class="small muted">Search saved opportunities, buyer/supplier leads, tenders, grants and supplier records. The list loads the latest 600 sector opportunities and up to 500–300 records from the other workspaces; headline counts are exact.</p></div><button id="refresh" class="secondary">Refresh records</button></div>
-<div class="toolbar"><input id="query" placeholder="Search products, services, tenders, companies, countries…"><select id="kind"><option value="all">All record types</option><option value="opportunity">Sector opportunities</option><option value="signal">Buyer / supplier leads</option><option value="tender">Tenders / contracts</option><option value="funding">Grants / funding</option><option value="supplier">Suppliers</option></select></div>
+<div class="toolbar"><div><h2>Unified workspace search</h2><p class="small muted">Search saved opportunities, buyer/supplier leads, tenders, grants, property and asset listings, open project briefs, published services and supplier records. The list loads the latest 600 sector opportunities and up to 500–300 records from the other workspaces; headline counts are exact.</p></div><button id="refresh" class="secondary">Refresh records</button></div>
+<div class="toolbar"><input id="query" placeholder="Search products, services, tenders, companies, countries…"><select id="kind"><option value="all">All record types</option><option value="opportunity">Sector opportunities</option><option value="signal">Buyer / supplier leads</option><option value="tender">Tenders / contracts</option><option value="funding">Grants / funding</option><option value="supplier">Suppliers</option><option value="property">Property</option><option value="asset">Assets</option><option value="brief">Project briefs</option><option value="service">Service offers</option></select></div>
 <div id="results" class="small muted">Loading records…</div>
 </div>
 <div class="panel">
@@ -132,7 +135,7 @@ async function loadCommerce(){
  }catch(e){$('mStock').textContent='Unavailable';$('mChannels').textContent='Unavailable';$('commerceNote').textContent='Connector counts require workspace owner/admin access. '+(e?.message||'Status could not be loaded.');}
 }
 async function load(){
- const [op,sg,tn,fu,su,sc,rt,vq]=await Promise.all([
+ const [op,sg,tn,fu,su,sc,rt,pr,as,br,sv,pf,vq]=await Promise.all([
   sb.from('sector_opportunities').select('id,sector,opportunity_type,title,buyer_or_counterparty,country,region,city,description,eligibility_summary,deadline_at,source_name,source_url,evidence_excerpt,status,eligibility_status,source_verified,created_at',{count:'exact'}).eq('organization_id',orgId).order('created_at',{ascending:false}).limit(600),
   sb.from('global_market_signals').select('id,signal_type,title,category,description,quantity,country,target_market,budget_min,budget_max,currency_code,buyer_supplier_name,source_url,verification_status,status,created_at',{count:'exact'}).eq('organization_id',orgId).order('created_at',{ascending:false}).limit(500),
   sb.from('global_procurement_notices').select('id,title,buyer_name,buyer_country,notice_type,submission_deadline,description,category,source_url,review_status,verification_status,created_at',{count:'exact'}).eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300),
@@ -140,9 +143,14 @@ async function load(){
   sb.from('supplier_directory').select('id,supplier_name,country,website_url,product_categories,notes,source_url,verification_status,created_at',{count:'exact'}).eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300),
   sb.from('sector_source_registry').select('id,source_name,source_url,access_mode,rights_status,health_status,enabled,source_type',{count:'exact'}).eq('organization_id',orgId).limit(300),
   sb.from('supplier_discovery_candidates').select('id,supplier_name,country,website_url,source_name,source_url,product_categories,evidence_excerpt,review_status,created_at',{count:'exact'}).eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300),
+  sb.from('global_property_listings').select('id,transaction_type,property_type,title,description,country,state_region,city,asking_price,rental_price,currency_code,availability_status,owner_authority_status,verification_status,source_url,created_at',{count:'exact'}).eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300),
+  sb.from('global_asset_listings').select('id,listing_type,asset_category,asset_type,title,make,model,year,condition,quantity,country,city,currency_code,asking_price,rental_rate,availability_status,owner_authority_status,verification_status,source_url,specifications,created_at',{count:'exact'}).eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300),
+  sb.from('marketplace_project_briefs').select('id,title,description,category,budget_min,budget_max,currency_code,deadline,engagement_type,status,created_at',{count:'exact'}).eq('status','open').order('created_at',{ascending:false}).limit(300),
+  sb.from('marketplace_service_offerings').select('id,provider_user_id,title,category,description,delivery_days,starting_price,currency_code,status,created_at',{count:'exact'}).eq('status','published').order('created_at',{ascending:false}).limit(300),
+  sb.from('marketplace_provider_profiles').select('user_id,display_name,country,headline,portfolio_url,visibility').eq('visibility','published').limit(300),
   sb.from('sector_opportunities').select('id',{count:'exact',head:true}).eq('organization_id',orgId).eq('source_verified',true)
  ]);
- for(const r of [op,sg,tn,fu,su,sc,rt,vq])if(r.error)throw r.error;
+ for(const r of [op,sg,tn,fu,su,sc,rt,pr,as,br,sv,pf,vq])if(r.error)throw r.error;
  signals=sg.data||[];sources=sc.data||[];
  records=[
   ...(op.data||[]).map(x=>asRecord('opportunity',x)),
@@ -150,9 +158,13 @@ async function load(){
   ...(tn.data||[]).map(x=>asRecord('tender',x)),
   ...(fu.data||[]).map(x=>asRecord('funding',x)),
   ...(su.data||[]).map(x=>asRecord('supplier',x)),
-  ...(rt.data||[]).map(x=>asRecord('supplier candidate',x))
+  ...(rt.data||[]).map(x=>asRecord('supplier candidate',x)),
+  ...(pr.data||[]).map(x=>asRecord('property',x)),
+  ...(as.data||[]).map(x=>({...asRecord('asset',x),category:x.asset_category||x.asset_type,country:x.country||'',description:x.specifications||'',status:x.verification_status})),
+  ...(br.data||[]).map(x=>asRecord('brief',x)),
+  ...(sv.data||[]).map(x=>{const p=(pf.data||[]).find(y=>y.user_id===x.provider_user_id);return{...asRecord('service',x),country:p?.country||'',url:p?.portfolio_url||'',description:x.description};})
  ];
- $('mOpp').textContent=op.count??(op.data||[]).length;$('mSignals').textContent=sg.count??signals.length;$('mSuppliers').textContent=(su.count??(su.data||[]).length)+(rt.count??(rt.data||[]).length);$('mTenders').textContent=tn.count??(tn.data||[]).length;$('mFunding').textContent=fu.count??(fu.data||[]).length;$('mSources').textContent=sc.count??sources.length;
+ $('mOpp').textContent=op.count??(op.data||[]).length;$('mSignals').textContent=sg.count??signals.length;$('mSuppliers').textContent=(su.count??(su.data||[]).length)+(rt.count??(rt.data||[]).length);$('mTenders').textContent=tn.count??(tn.data||[]).length;$('mFunding').textContent=fu.count??(fu.data||[]).length;$('mSources').textContent=sc.count??sources.length;$('mAssets').textContent=(pr.count??(pr.data||[]).length)+(as.count??(as.data||[]).length);$('mServices').textContent=sv.count??(sv.data||[]).length;$('mBriefs').textContent=br.count??(br.data||[]).length;
  const unreviewed=sources.filter(x=>x.rights_status==='unreviewed'||!x.rights_status).length;
  const permitted=sources.filter(x=>['open_data','permission_granted','licensed'].includes(x.rights_status)).length;
  const healthy=sources.filter(x=>x.health_status==='healthy').length;
