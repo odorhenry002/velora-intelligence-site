@@ -17,21 +17,23 @@ const json = (body: unknown, status = 200) =>
 
 function safeEqualHex(a: string, b: string): boolean {
   if (!/^[0-9a-f]{128}$/i.test(a) || !/^[0-9a-f]{128}$/i.test(b)) return false;
+  const left = a.toLowerCase();
+  const right = b.toLowerCase();
   let diff = 0;
-  for (let i = 0; i < 128; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  for (let i = 0; i < 128; i++) diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
   return diff === 0;
 }
 
-async function hmacSha512Hex(secret: string, message: string): Promise<string> {
+async function hmacSha512Hex(secret: string, message: Uint8Array): Promise<string> {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
     "raw", enc.encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"],
   );
-  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(message)));
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, message));
   return Array.from(signature, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function validPaystackSignature(rawBody: string, header: string, secret: string): Promise<boolean> {
+async function validPaystackSignature(rawBody: Uint8Array, header: string, secret: string): Promise<boolean> {
   const parts = header.split(",");
   let timestamp = "";
   const signatures: string[] = [];
@@ -47,29 +49,52 @@ async function validPaystackSignature(rawBody: string, header: string, secret: s
   if (!/^\d{10}$/.test(timestamp)) return false;
   const age = Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp));
   if (age > 300 || signatures.length === 0) return false;
-  const expected = await hmacSha512Hex(secret, timestamp + "." + rawBody);
+  const prefix = new TextEncoder().encode(timestamp + ".");
+  const message = new Uint8Array(prefix.length + rawBody.length);
+  message.set(prefix, 0);
+  message.set(rawBody, prefix.length);
+  const expected = await hmacSha512Hex(secret, message);
   return signatures.some((candidate) => safeEqualHex(expected, candidate));
+}
+
+async function validLegacyPaystackSignature(rawBody: Uint8Array, header: string, secret: string): Promise<boolean> {
+  if (!/^[0-9a-f]{128}$/i.test(header)) return false;
+  const expected = await hmacSha512Hex(secret, rawBody);
+  return safeEqualHex(expected, header);
 }
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
-    const signingSecret = Deno.env.get("PAYSTACK_WEBHOOK_SECRET");
+    const signingSecret = Deno.env.get("PAYSTACK_LIVE_WEBHOOK_SECRET") || Deno.env.get("PAYSTACK_WEBHOOK_SECRET");
     const paystackKey = Deno.env.get("PAYSTACK_SECRET_KEY");
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = _secret;
 
-    if (!signingSecret || !paystackKey || !supabaseUrl || !serviceKey) {
+    if (!paystackKey || !supabaseUrl || !serviceKey) {
       console.error("Webhook configuration missing.");
       return json({ error: "Webhook is not configured." }, 503);
     }
 
-    const rawBody = await req.text();
+    const rawBytes = new Uint8Array(await req.arrayBuffer());
+    const rawBody = new TextDecoder().decode(rawBytes);
     const signature = req.headers.get("paystack-signature") || "";
-    if (!signature || !(await validPaystackSignature(rawBody, signature, signingSecret))) {
-      return json({ error: "Invalid webhook signature." }, 401);
+    const legacySignature = req.headers.get("x-paystack-signature") || "";
+    let signatureValid = false;
+
+    if (signature) {
+      if (!signingSecret) {
+        console.error("Live Paystack webhook signing secret is missing.");
+        return json({ error: "Webhook signing secret is not configured." }, 503);
+      }
+      signatureValid = await validPaystackSignature(rawBytes, signature, signingSecret);
+    } else if (legacySignature) {
+      // Backward-compatible verification for Paystack's deprecated X-Paystack-Signature.
+      signatureValid = await validLegacyPaystackSignature(rawBytes, legacySignature, paystackKey);
     }
+
+    if (!signatureValid) return json({ error: "Invalid webhook signature." }, 401);
 
     const event = JSON.parse(rawBody);
     if (event?.event !== "charge.success") {
