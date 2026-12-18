@@ -673,3 +673,13 @@ The Grants/Training Coordinator opportunity-screen task was reprocessed under wo
 - Removed the AI job-screening prompt's Strong/Possible/Poor candidate-fit verdict. It now reviews the opportunity and source evidence only, explicitly forbids candidate comparison and keeps every listing available for application preparation.
 - Fixed a pre-existing malformed URL validation regular expression in the Opportunity Desk script. JavaScript syntax check now passes for both Opportunity Desk and Application Engine.
 - Verified the pages contain no job-search, job-location, eligibility-filter or candidate-fit controls/functions. Business buyer-to-supplier matching remains separate and is not affected.
+
+
+## 2026-12-18 — Global marketplace connectors and batch application preparation
+
+- Added `platform-connections.html` and `docs/GLOBAL_MARKETPLACE_CONNECTORS.md` to document Upwork, Fiverr, LinkedIn, Indeed, direct ATS and additional freelance marketplace connection status.
+- Confirmed from official platform documentation that Upwork API access is reviewed and subject to strict eligibility and personal/internal-use limits; Fiverr API access requires app review and its documented API does not establish a general job-application endpoint; LinkedIn Job Posting/Apply Connect is partner-gated; Indeed Apply is an employer/ATS/agency partner integration.
+- Added a controlled Application Engine batch-preparation runner: each user-triggered batch queues up to 25 global individual-work listings, attaches the private CV record reference, and does not match, score, rank, filter or exclude listings.
+- Added navigation to the Platform Connections workspace and documented that batch queue records are not external submissions.
+- No Upwork/Fiverr/LinkedIn/Indeed credentials, partner approvals or OAuth consents were available. Those connectors remain NOT CONNECTED. No external application was submitted by this change.
+- GitHub commits: application engine `aab8ac25b6c89af3807223653ef3264ae9e31a0f`; platform connections page `80fa2440c4abf0c475cdf8b2450d561d7ff42aad`; connector register `eb63d6a19fe8ee210e8f3be2501850b98b337038`; README `89895c8deddfc8bb2d46557cee290617e56f879a`.
