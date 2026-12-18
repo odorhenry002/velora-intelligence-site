@@ -724,3 +724,8 @@ The Grants/Training Coordinator opportunity-screen task was reprocessed under wo
 - The source importer is v7: Jobicy is polled no more than once per 60 minutes; We Work Remotely ingestion is disabled pending written permission. The 103 existing WWR listings are retained in the database with the allowed `on_hold` status and excluded from the active global jobs view; no records were deleted.
 - Active remote-work discovery now comprises six feeds on the 15-minute scheduler plus Jobicy on an hourly gate; the eighth registered source, We Work Remotely, is held. A new source must be approved for this use before replacing it.
 - End-to-end application preparation has not yet been run against a live user session. The Edge Function is deployed, but the UI update still requires a successful GitHub Pages deployment. No external application submissions exist.
+
+
+### 18 December 2026 — RSS timeout resilience
+
+- Deployed remote-work importer v8. The RSS reader timeout was raised from 25 to 60 seconds to address the two Hacker News feeds that timed out in the last recorded run. This change has not yet been confirmed by a subsequent scheduled fetch.
