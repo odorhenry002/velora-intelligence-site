@@ -37,23 +37,23 @@ All workspace links above use the repository's current GitHub Pages base path.
 - Public opportunity importers for TED, Grants.gov, World Bank Finances One, FreeTender global tender feed, Taraba State OCDS 2026 procurement releases, Kaduna State KADPPA OC4IDS infrastructure projects, USTDA, eight remote-work/freelance public feed endpoints (Remote OK, Jobicy, Arbeitnow, Himalayas, We Work Remotely, WordPress Jobs, and Hacker News hiring/freelance via HNRSS) and Taraba/Kaduna Nigerian open-contracting data.
 - Authenticated task queue, approval gates, retry/cancel controls and AI task worker.
 - Portfolio draft, client delivery, acceptance and feedback records.
-- Paystack checkout and transaction verification functions.
+- Paystack checkout, transaction verification and raw-byte webhook signature verification functions.
 - Audit events, tenant-scoped records and Row Level Security.
 
 ## Honest operating status
 
-Latest direct verification: 18 December 2026, after the v25 worker deployment. See the [Velora Verification Register](docs/VELORA_VERIFICATION_REGISTER.md) and [18 December Platform Audit](docs/VELORA_AUDIT_2026-12-18.md) for the built/working/verified/needs-building matrix and release gates. The opportunity-screening queue excludes expired notices, and the AI worker is now v25.
+Latest direct verification: 18 December 2026. See the [Velora Verification Register](docs/VELORA_VERIFICATION_REGISTER.md), [Platform Audit](docs/VELORA_AUDIT_2026-12-18.md), [Source Coverage Review](docs/VELORA_SOURCE_COVERAGE_REVIEW_2026-12-18.md), [Commercial Pipeline](docs/VELORA_COMMERCIAL_PIPELINE_2026-12-18.md), [Payment Verification](docs/PAYSTACK_PAYMENT_VERIFICATION_2026-12-18.md), and [Security Review](docs/SECURITY_REVIEW_2026-12-18.md). Worker v25 has passed runtime output checks; source coverage and payment limitations are documented.
 
 - The main sector inventory contains **8,732 records across 17 sectors**.
 - **3,138 records are source-verified**: 3,128 World Bank notice IDs/titles confirmed against the official dataset API and 10 USTDA publisher pages with matching titles. **5,594 records remain unverified.** Provenance does not prove open status or bidder eligibility.
-- The source registry contains **63 sources**: **16 enabled/healthy**, **9 auth-required**, **36 not tested**, and **2 degraded**. Both degraded AfDB RSS endpoints returned HTTP 403 and remain disabled. SAM.gov requires an API key.
-- The source-run ledger contains **631 runs**: **584 succeeded, 2 partial, 45 failed**.
+- The source registry contains **65 entries**: **43 healthy**, **12 degraded**, and **10 requiring credentials/licensing or appname approval**. All **36 previously untested sources** received a reachability review; 16 sources remain enabled and healthy. The two AfDB RSS feeds remain blocked (HTTP 403); official manual alternatives are documented. No paid feed or credential was enabled.
+- The source-run ledger contains **648 runs**: **601 succeeded, 2 partial, 45 failed**. Recent Grants.gov, World Bank, Remote Work, KADPPA, Taraba OCDS, TED and USTDA runs succeeded; historical failures remain in the audit ledger.
 - There are **12 active scheduled jobs** and **45 active Edge Functions**.
-- The automation queue contains **292 tasks**: **251 completed, 16 queued, 23 cancelled and 2 failed**. The 23 cancelled tasks had already-expired deadlines and were logged. The active queue now excludes expired notices. Internal automation is auto-approved; external bids, contracts, purchases and payments remain approval-gated.
+- The automation queue contains **302 tasks**: **260 completed, 19 queued, 23 cancelled and 0 failed**. Worker v25 outputs now include deterministic source and human-review controls; two older failed opportunity-screen jobs were safely retried and completed. Internal automation does not authorize external bids, contracts, purchases or payments.
 - Grants.gov detail enrichment has repaired its boot error and enriched **150 records**, with **982 remaining**. Detail enrichment is not eligibility verification.
 - All **44 configured website URLs** return HTTP 200 from an independent Supabase server check. However, cache-busted responses show that the last published HTML is behind the current `main` branch; the latest prospect-CRM navigation changes are committed but not yet deployed.
-- The commercial pipeline now has **1 verified public-source buyer prospect and 1 internal follow-up**, with **0 deals and 0 revenue-ledger entries**. The prospect is the Federal Ministry of Education (FME) – IDEAS Project; no external contact has been made. Store records show **7 pending orders worth ₦175,000 and 0 paid orders**; pending value is not revenue.
-- Paystack Live Mode is reported active by the owner, but a genuine customer payment-to-fulfilment cycle has not yet been verified.
+- The commercial pipeline now has **3 buyer prospects**, **12 unreviewed supplier discovery candidates**, **0 promoted supplier leads**, **0 deals** and **0 revenue-ledger entries**. Two public-sector software prospects (Cross River DPPIB and Rivers BPP) have internal discovery follow-ups; no external outreach has been sent. Store records show **7 pending orders worth ₦175,000, 0 paid orders and 0 fulfilment records**; pending value is not revenue.
+- Paystack initialize v9, verify v12 and webhook v13 are active. Webhook v13 verifies raw bytes and supports current and legacy Paystack signatures. A genuine signed payment-to-fulfilment cycle is still unverified; no live or test charge was made. See the [Payment Verification Review](docs/PAYSTACK_PAYMENT_VERIFICATION_2026-12-18.md).
 - The $1B ambition and 1M searches/second are stretch goals, not present capabilities. External sources publish on their own schedules and enforce their own access limits.
 
 ## Secure digital product delivery
@@ -62,7 +62,7 @@ A private `velora-digital-products` Storage bucket is configured with owner-only
 
 ## Weekend revenue operations
 
-Use the [Weekend Revenue Launch Runbook](WEEKEND_REVENUE_LAUNCH.md) for the current published service offers, enquiry qualification, scope approval, Paystack verification and delivery workflow.
+Use the [Weekend Revenue Launch Runbook](WEEKEND_REVENUE_LAUNCH.md) for published service offers and enquiry qualification. See the [Payment Verification Review](docs/PAYSTACK_PAYMENT_VERIFICATION_2026-12-18.md) for the current test-mode and fulfilment release gates.
 
 ## Secure setup and launch
 
