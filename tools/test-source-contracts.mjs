@@ -90,5 +90,6 @@ check("consultant firm procurement is not misclassified as freelance", () => {
   assert.match(worker, /Consulting firm \/ company professional-services procurement opportunity/);
   assert.match(worker, /Do not infer individual status from the generic words consultant/);
 });
-\nconsole.log("Velora source contract checks passed: " + checks.length);
+
+console.log("Velora source contract checks passed: " + checks.length);
 for (const name of checks) console.log("PASS " + name);
