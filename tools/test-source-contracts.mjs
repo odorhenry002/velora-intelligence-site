@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const checks = [];
+
+function check(name, fn) {
+  fn();
+  checks.push(name);
+}
+
+const deploy = read(".github/workflows/deploy-pages.yml");
+const legacy = read(".github/workflows/static.yml");
+const oauthStart = read("supabase/functions/velora-google-oauth-start/index.ts");
+const oauthCallback = read("supabase/functions/velora-google-oauth-callback/index.ts");
+const paystackInit = read("supabase/functions/paystack-initialize/index.ts");
+const paystackVerify = read("supabase/functions/paystack-verify/index.ts");
+const rlsMigration = read("supabase/migrations/20261218180000_restrict_workspace_rpc_and_split_owner_policies.sql");
+const metadataMigration = read("backend/supabase/global-opportunity-metadata.sql");
+const collectionPolicy = read("docs/GLOBAL_OPPORTUNITY_COLLECTION_POLICY.md");
+const actionCentre = read("action-control-centre.html");
+
+check("one automatic Pages deployment workflow", () => {
+  assert.match(deploy, /push:\s*\n\s*branches:\s*\[main\]/);
+  assert.match(deploy, /cancel-in-progress:\s*false/);
+  assert.match(legacy, /workflow_dispatch:/);
+  assert.doesNotMatch(legacy, /push:\s*\n\s*branches:/);
+});
+
+check("Gmail OAuth start authenticates and enforces workspace ownership", () => {
+  assert.match(oauthStart, /auth\.getUser\(\)/);
+  assert.match(oauthStart, /organization\.owner_id !== userData\.user\.id/);
+  assert.match(oauthStart, /SUPABASE_SECRET_KEYS/);
+  assert.match(oauthStart, /SUPABASE_PUBLISHABLE_KEYS/);
+  assert.match(oauthStart, /expected_email:\s*"odorhenry56@gmail\.com"/);
+});
+
+check("Gmail OAuth callback consumes state once and encrypts refresh tokens", () => {
+  assert.match(oauthCallback, /\.eq\("id", pending\.id\)[\s\S]*?\.is\("consumed_at", null\)[\s\S]*?\.select\("id"\)/);
+  assert.match(oauthCallback, /AES-GCM/);
+  assert.match(oauthCallback, /GMAIL_TOKEN_ENCRYPTION_KEY/);
+  assert.match(oauthCallback, /gmail\.send/);
+  assert.match(oauthCallback, /gmail\.readonly/);
+  assert.match(oauthCallback, /odorhenry56@gmail\.com/);
+});
+
+check("Paystack initialization returns to the current Pages site", () => {
+  assert.match(paystackInit, /callback_url:\s*origin\s*\+\s*"\/payment-return\.html"/);
+  assert.match(paystackInit, /odorhenry002\.github\.io\/velora-intelligence-site/);
+});
+
+check("Paystack verification checks user, reference, live domain, amount and currency", () => {
+  assert.match(paystackVerify, /\.eq\("user_id", user\.id\)/);
+  assert.match(paystackVerify, /tx\?\.status === "success"/);
+  assert.match(paystackVerify, /tx\?\.domain === "live"/);
+  assert.match(paystackVerify, /tx\?\.reference === order\.paystack_reference/);
+  assert.match(paystackVerify, /Number\(tx\.amount\) === Number\(order\.amount_kobo\)/);
+  assert.match(paystackVerify, /tx\?\.currency === order\.currency_code/);
+});
+
+check("workspace RPC and owner RLS migrations remain least-privilege", () => {
+  assert.match(rlsMigration, /security invoker/i);
+  assert.match(rlsMigration, /revoke all on function public\.create_organization\(text\) from public, anon/i);
+  assert.match(rlsMigration, /workspace owner inserts communication policy/);
+  assert.match(rlsMigration, /workspace owner updates portal connectors/);
+  assert.match(rlsMigration, /workspace members and owner read portal connectors/);
+});
+
+check("opportunity metadata and evidence policy stay complete", () => {
+  for (const column of ["original_source_name", "submission_route", "eligibility_requirements", "qualification_requirements", "published_value", "partnership_commission_route", "current_status_verification", "work_arrangement"]) {
+    assert.ok(metadataMigration.includes(column), "Missing metadata column: " + column);
+  }
+  assert.match(collectionPolicy, /current status/i);
+  assert.match(collectionPolicy, /eligibility/i);
+  assert.match(collectionPolicy, /original source/i);
+  assert.match(collectionPolicy, /freelance/i);
+});
+
+check("Action Centre starts the deployed Gmail OAuth function", () => {
+  assert.match(actionCentre, /functions\/v1\/velora-google-oauth-start/);
+  assert.match(actionCentre, /gmail_oauth/);
+});
+
+console.log("Velora source contract checks passed: " + checks.length);
+for (const name of checks) console.log("PASS " + name);
