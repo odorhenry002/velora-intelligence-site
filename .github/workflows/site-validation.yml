@@ -22,3 +22,5 @@ jobs:
         run: node --check tools/validate-site.mjs
       - name: Validate HTML links, IDs, inline JavaScript and obvious secret literals
         run: node tools/validate-site.mjs
+      - name: Check critical integration contracts
+        run: node tools/test-source-contracts.mjs
