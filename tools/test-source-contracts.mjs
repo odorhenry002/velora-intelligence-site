@@ -87,7 +87,7 @@ check("consultant firm procurement is not misclassified as freelance", () => {
   assert.match(worker, /function consultantProcurementClassification/);
   assert.match(worker, /try \{\s*\/\/ Keep the deterministic classification[\s\S]*?const consultantClassification = job\.job_type === "opportunity_screen"/);
   assert.ok(worker.includes("consultant\\s+qualification\\s+selection"));
-  assert.match(worker, /quality and cost\[- \]based selection/i);
+  assert.ok(worker.includes("quality\\s+and\\s+cost[- ]based\\s+selection"));
   assert.match(worker, /Consulting firm \/ company professional-services procurement opportunity/);
   assert.match(worker, /Do not infer individual status from the generic words consultant/);
 });
