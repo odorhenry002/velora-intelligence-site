@@ -117,3 +117,8 @@ These figures show that discovery and internal drafting are active, but Velora h
 ### Repository governance
 - The `main` branch is currently unprotected: GitHub reports branch protection disabled and no required status checks. Once hosted runners are working, enable pull-request review and require the source-validation workflow before merging. Keep direct emergency changes limited and reviewed.
 - Reviewed the Edge Functions configured with gateway JWT verification disabled. The scheduled discovery endpoints use the server-side `velora_scheduler` secret through the Supabase function wrapper; the Paystack webhook validates its HMAC signature; the Google OAuth callback validates and atomically consumes one-time OAuth state; and the commerce connection start endpoint authenticates the signed-in user. Do not remove these application-level checks or change their gateway settings casually.
+
+
+### Latest checks after the fixes
+- The source-contract assertions were checked directly against the committed source and passed. The CI workflow is still not executing: latest validation run `50355509954` failed with zero steps and no logs. Latest Pages run `50355510212` also failed before its first step. The issue remains outside the HTML/test steps; the public site is not confirmed deployed.
+- After deploying task-worker version 34, the internal worker returned HTTP 200 and completed two of the seven requeued opportunity-screen jobs. Two more were running and three remained queued at the latest snapshot. Their outputs are internal drafts only and still require human review.
