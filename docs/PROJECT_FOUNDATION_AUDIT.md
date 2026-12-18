@@ -90,3 +90,25 @@ Private buckets are configured for supplier evidence, private applications, digi
 - One Grants.gov detail-enrichment run failed with a database statement timeout at 17:45 UTC and a later run succeeded at 17:50 UTC. A previous World Bank run failed on an invalid dataset count, while later World Bank runs succeeded. Retry/recovery exists, but timeouts and upstream data validation need monitoring.
 - The source registry has additional disabled sources that are not ready for ingestion, including a NOCPO endpoint with an expired TLS certificate, a source returning HTTP 403, and a state procurement endpoint with DNS failure. These should remain disabled until publisher-side access is restored; do not bypass TLS or access controls.
 - `global_discovery_run_history` is empty, but `sector_source_runs` contains 1,138 run records. The source-run table is currently the stronger audit trail for scheduled imports.
+
+
+## Additional remediation and commercial baseline
+
+### AI opportunity-screen classification
+- The automation queue contained seven failed opportunity-screen jobs whose quality-reviewer errors all stemmed from confusing consulting-firm procurement with individual freelance work.
+- Inspected the underlying World Bank source evidence. The failed records used firm-selection methods such as Quality and Cost-Based Selection (QCBS), Consultant Qualification Selection (CQS), and Least Cost Selection (LCS); these do not by themselves describe individual freelancer engagements.
+- Updated `velora-task-worker` to classify explicit Individual Consultant Selection (ICS) as individual work, and QCBS/QBS/CQS/LCS/FBS as consulting-firm procurement. Generic words such as consultant, consultancy or Consultant Services no longer force an individual classification. The reviewer now receives the same deterministic classification control.
+- Deployed worker version 34. Added a regression test for selection-method classification. The seven affected jobs were requeued. Two initially encountered a scope bug in the first remediation deployment; that scope issue was fixed in version 34. The jobs remain queued for retry; do not count them as completed until their job records show `completed`.
+
+### Automated testing
+- The original repository inventory contained no unit or integration test files and no package-manager manifest. It had a static HTML/JavaScript validator only.
+- Added `tools/test-source-contracts.mjs` with nine Node-native source-contract checks and wired it into `.github/workflows/site-validation.yml`. The checks cover Pages workflow uniqueness, Gmail OAuth safeguards, Paystack return/verification controls, RLS migration protections, opportunity metadata, Action Centre wiring and consulting-method classification.
+- Direct source-level checks passed during this audit. **The GitHub Actions workflow has not executed the new tests** because the latest validation job failed before any steps ran and produced no runner logs.
+
+### Commercial baseline
+- Store catalog: 6 products, 3 published.
+- Store orders: 10 total, 0 marked paid. No paid order or revenue event was evidenced in the database snapshot.
+- Commercial pipeline: 0 commercial deals, 5 supplier-sourcing leads and 0 global funding-opportunity rows.
+- Automation jobs at the snapshot: 522 completed, 7 failed and 40 queued, with 23 cancelled. The seven classification failures were requeued after the worker fix; their final completion still needs confirmation.
+
+These figures show that discovery and internal drafting are active, but Velora has not yet demonstrated paid customer conversion or a populated commercial-deal/funding pipeline.
