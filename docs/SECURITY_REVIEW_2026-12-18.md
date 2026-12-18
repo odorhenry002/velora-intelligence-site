@@ -50,3 +50,8 @@ The current store schema is single-tenant: `store_products` and `store_orders` d
 2. Review MFA and email-confirmation configuration in the dashboard.
 3. Complete seller-organization scoping before multi-tenant commerce.
 4. Re-run the Supabase security advisor after any Auth or RLS changes.
+
+
+## Founder approval queue addition — 18 December 2026
+
+A new public.founder_approval_queue table was added through migration 20261218035445_founder_action_approval_queue. RLS is enabled. Select, insert and update are restricted to organization owners/admins through private.is_org_member; created_by must equal auth.uid() on insert; no DELETE policy exists; anon has no table privileges. HTTPS-only checks apply to source, draft and signed-document URLs. Signed/completed statuses for signature-required requests require a signed document URL, signed_at and signed_by. A rollback-only authenticated owner test successfully exercised the insert → ready_for_signature → signed → completed lifecycle. The page records an externally executed signed copy; it is not an electronic-signature provider. Existing security warnings remain: leaked-password protection disabled and public.create_organization(text) SECURITY DEFINER callable by authenticated users. Do not revoke that onboarding function until its call path is reviewed.
