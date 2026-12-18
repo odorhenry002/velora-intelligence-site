@@ -1,5 +1,7 @@
 # Paystack Payment Verification — 18 December 2026
 
+The Paystack merchant account is approved and live. This confirms merchant-account activation, not a completed customer transaction or end-to-end payment test.
+
 ## Deployed components
 
 | Component | Version | Status |
@@ -50,3 +52,8 @@ The current `store_products` and `store_orders` tables do not carry seller `orga
 ## Release gate
 
 Do not mark payments complete until a controlled test checkout, valid test webhook, server-side verification, idempotent reconciliation and test-only fulfilment simulation all pass. A live customer transaction requires explicit approval and must never be used as a casual test.
+
+
+## Merchant account status update — 18 December 2026
+
+The merchant account is approved/live. The live Edge Functions remain initialize v9, verify v12 and webhook v13. Database state still shows 7 pending orders, 0 paid orders, 0 revenue-ledger entries and 0 fulfilment records. No signed transaction or live customer charge was created during this review. Keep the release gate unchanged until a genuine signed transaction is reconciled and fulfilment is verified.
