@@ -120,3 +120,8 @@ The exchange deliberately reuses the existing commerce and inventory workspaces 
 - [Commerce Integrations & Readiness](commerce-integrations.html) — verified product catalogue, marketplace connection state and performance/delivery requirements.
 - [Marketplace catalogue staging CSV](products/marketplace-catalog-staging.csv) — existing Velora offers mapped to channel fields; incomplete fields are intentionally blank and no external listing is published.
 - [Universal Opportunity & Commerce Exchange](universal-opportunity-commerce-exchange.html) — unified discovery and buyer/seller workspace.
+
+
+## Global marketplace launch centre
+
+- [Global Marketplace Launch Centre](global-marketplace-launch-centre.html) — professional Velora brand profile foundation, global marketplace registration directory, official registration links and owner verification checklist. Registration links are not proof of account creation or platform approval.
