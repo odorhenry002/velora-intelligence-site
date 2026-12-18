@@ -81,5 +81,14 @@ check("Action Centre starts the deployed Gmail OAuth function", () => {
   assert.match(actionCentre, /gmail_oauth/);
 });
 
-console.log("Velora source contract checks passed: " + checks.length);
+
+check("consultant firm procurement is not misclassified as freelance", () => {
+  const worker = read("supabase/functions/velora-task-worker/index.ts");
+  assert.match(worker, /function consultantProcurementClassification/);
+  assert.match(worker, /consultant qualification selection/i);
+  assert.match(worker, /quality and cost\[- \]based selection/i);
+  assert.match(worker, /Consulting firm \/ company professional-services procurement opportunity/);
+  assert.match(worker, /Do not infer individual status from the generic words consultant/);
+});
+\nconsole.log("Velora source contract checks passed: " + checks.length);
 for (const name of checks) console.log("PASS " + name);
