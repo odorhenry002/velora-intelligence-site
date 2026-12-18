@@ -771,3 +771,15 @@ The Grants/Training Coordinator opportunity-screen task was reprocessed under wo
 - The hub does not claim external seller account creation, marketplace API connections, verified third-party inventory, provider verification, or order fulfilment. No external account registration or third-party transaction was performed.
 - Commits: marketplace page c812e8b4184b1d242b548de1445fdb22ec738679; homepage link c1585560c44dcbfd4661621395b2058f3f8f1edb; README 495e73cce0ee2c8b5a6b1da60945b2571fd8c2ef; command dashboard fd2f263628b2edab53ddb9c6be8423d5745154d7.
 - Deployment remains subject to GitHub Pages workflow confirmation. Do not report the page as live until the latest Pages run succeeds.
+
+
+## 2026-12-18 — Founder priority change: urgent income first
+
+- Founder instruction: pause broad Velora expansion and unrelated feature work; prioritize legitimate income opportunities that may convert within days. Preserve all existing work and continue the wider roadmap phase by phase.
+- Recordkeeping: this execution log remains the project record for completed work, decisions, commits, blockers and deferred phases. Existing marketplace pages, global coverage work, commerce documentation and database structures are preserved; no rollback requested.
+- Initial review of the two connected Gmail accounts found existing applications/enquiries for Yoruba AI evaluation/training, tutoring and remote work, plus earlier business-development/referral enquiries. Applications are not proof of selection or paid work; follow-up and current vacancy verification are required.
+- Strongest identified warm commercial lead in the initial review: Rick Aryan Services Ltd previously confirmed it considers independent business-development partners case by case, with no upfront fee, and requested experience, customer type, commission preference and willingness to sign a referral agreement/NDA. Founder had already replied transparently. A concise follow-up reply draft was created in the connected Gmail account odorhenry64@gmail.com; it has NOT been sent.
+- Existing Velora published service packages include Business Research Report (NGN 25,000), Supplier Research Package (NGN 50,000), and Procurement Support Package (NGN 75,000). Confirm deliverables, scope, turnaround and ability to fulfil before offering them to a customer.
+- Current verified income baseline remains NGN 0 recorded revenue and 0 completed paid deals. Do not report projected or pending amounts as income.
+- Immediate operating rule: prioritize no-upfront-cost paid assignments, commission agreements with written terms, direct service sales and warm lead follow-ups. Avoid speculative long-cycle projects and paid tools unless separately approved. Do not send outreach or make commitments without the user's authorisation.
+- Deferred: broad external marketplace registrations/integrations, additional feature expansion, and non-revenue-critical development. Resume phase by phase after the urgent-income push.
