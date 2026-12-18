@@ -21,7 +21,16 @@ async function probe(urlValue: string, sourceName: string, accessMode: string) {
   try {
     let response: Response;
     let method = "GET";
-    if (/TED Europe public procurement API/i.test(sourceName)) {
+    if (/Grants.gov Applicant Search API/i.test(sourceName)) {
+      method = "POST";
+      response = await fetch(url.toString(), {
+        method,
+        redirect: "manual",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ rows: 1, oppStatuses: "posted" }),
+        signal: AbortSignal.timeout(TIMEOUT_MS)
+      });
+    } else if (/TED Europe public procurement API/i.test(sourceName)) {
       method = "POST";
       response = await fetch(url.toString(), {
         method,
@@ -147,7 +156,7 @@ export default {
       remaining_public_no_key_not_tested: Math.max(0, checkable.length - selected.length),
       enabled_sources_changed: 0,
       results,
-      note: "HTTP reachability probe only. Manual-only pages receive HEAD or one-byte Range checks; no page content is ingested. TED is tested with POST. Credentialed/licensed sources are not fetched. This does not confirm reuse rights, notice status, deadline or eligibility, and never enables a source."
+      note: "HTTP reachability probe only. Manual-only pages receive HEAD or one-byte Range checks; no page content is ingested. TED and Grants.gov are tested with their documented POST methods. Credentialed/licensed sources are not fetched. This does not confirm reuse rights, notice status, deadline or eligibility, and never enables a source."
     });
   })
 };
