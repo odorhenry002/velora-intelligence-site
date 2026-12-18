@@ -562,3 +562,43 @@ No paid infrastructure, subscriptions or API purchases were initiated. The exist
 4. Populate supplier and buyer pipelines only with evidence-backed counterparties.
 5. Complete a controlled Paystack test-mode payment, webhook, ledger and fulfilment test; no paid customer transaction is currently verified.
 6. Review leaked-password protection and the SECURITY DEFINER linter warning without breaking workspace onboarding.
+
+
+## 27. 18 December 2026 — source coverage, pipeline and payment/security follow-through
+
+### Source registry
+- Built and deployed `velora-source-registry-health-check` v3. It is protected by the scheduler secret, has a 40-record limit/four-request concurrency, checks public APIs with the correct GET/POST method and checks manual-only pages using HEAD or one-byte Range requests. It does not ingest content or enable sources.
+- Reviewed the 36 registry entries previously marked not tested and added two official AfDB manual fallback pages.
+- Current registry: **65 entries — 43 healthy, 12 degraded, 10 requiring credentials/licensing/appname approval; 16 enabled and healthy**.
+- Investigated the nine original authorization-required rows (eight unique providers because SAM.gov appears twice). ReliefWeb was additionally reclassified as requiring a pre-approved appname.
+- Corrected Grants.gov, NVD, WHO GHO, World Bank Projects, UNESCO UIS and USGS API URLs; corrected EBRD and Nigeria Property Centre canonical URLs. Converted documentation/dataset landing pages to manual-only references.
+- Grants.gov Search2 POST returned HTTP 200. Deployed scheduled discovery v4 fetched **1,333** posted/forecasted records with 0 new inserts because the records were already present. World Bank importer fetched **12,000** records in 12 pages, validated **3,128** official notice IDs/titles and inserted 0 new records.
+- AfDB RSS and official fallback pages remain blocked to direct backend access (HTTP 403). Manual pages are documented; no proxying, scraping or access-control bypass was used.
+- Source-run ledger: **649** — 602 succeeded, 2 partial, 45 failed. Recent core-source runs succeeded.
+
+### Worker reliability
+- Worker v25 was observed processing opportunity-screen tasks. Four outputs passed the source URL, source status, absolute deadline caveat, `eligibility_verified:false` and human-review controls.
+- Two previous quality-gate failures were requeued with audit events and both completed successfully.
+- Current automation queue: **302** — 261 completed, 18 queued, 23 cancelled, 0 failed.
+
+### Commercial pipeline
+- Added Cross River State DPPIB and Rivers State BPP as source-verified public-sector software prospects, with official contact details and internal discovery tasks. No budget or purchase intent was assumed.
+- Captured six additional supplier candidates from their official websites. There are now **12 unreviewed candidates**, 0 shortlisted, 0 promoted and 0 verified supplier-directory entries.
+- Current CRM: **3 buyer prospects, 0 deals, 0 revenue**; 3 internal follow-ups. No external outreach, RFQ, proposal or contract was sent or fabricated.
+
+### Payments
+- Deployed Paystack webhook v13 with raw-byte HMAC verification and compatibility for current `Paystack-Signature` and legacy `X-Paystack-Signature`.
+- Synthetic HMAC checks passed for both formats and rejected tampering. An unsigned synthetic webhook request returned 401 and made no financial changes.
+- Payment functions active: initialize v9, verify v12, webhook v13.
+- Seven orders remain pending (₦175,000); zero paid orders, revenue-ledger entries or fulfilment records. No live/test payment was made. The current verifier remains live-domain-only; isolated test-mode checkout, webhook and fulfilment simulation remain to be built.
+
+### Security
+- Rechecked 112 public tables: all have RLS enabled. Reviewed 403 policies; no broad true policy or missing predicate was found in the checked policy set. Both public views are `security_invoker=true`.
+- Reviewed `create_organization(text)` and retained its authenticated-only, input-validated onboarding behavior; did not revoke execution or break workspace creation.
+- Leaked Password Protection remains disabled. Supabase documents it as Pro plan and above; no plan upgrade or Auth setting change was made.
+- Documented the single-tenant storefront limitation: store products/orders lack seller organization IDs and revenue reconciliation is scoped to the Velora organization.
+
+### GitHub deployment
+- Repository documentation now includes the source coverage, commercial pipeline, payment verification and security reviews.
+- Latest main commit at this point: `6e0808ba9675c2a4657d0163fef3053b15a14342`.
+- Pages run [50216359751](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50216359751) and source-validation run [50216359786](https://github.com/odorhenry002/velora-intelligence-site/actions/runs/50216359786) failed before job steps. GitHub's account-level billing lock still prevents deployment.
