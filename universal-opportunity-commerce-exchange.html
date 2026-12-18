@@ -76,7 +76,7 @@ label{display:block;margin:8px 0 4px;color:var(--muted);font-weight:650}textarea
 </form>
 </div>
 <div class="panel">
-<div class="toolbar"><div><h2>Unified workspace search</h2><p class="small muted">Search saved opportunities, buyer/supplier leads, tenders, grants and supplier records.</p></div><button id="refresh" class="secondary">Refresh records</button></div>
+<div class="toolbar"><div><h2>Unified workspace search</h2><p class="small muted">Search saved opportunities, buyer/supplier leads, tenders, grants and supplier records. The list loads the latest 600 sector opportunities and up to 500–300 records from the other workspaces; headline counts are exact.</p></div><button id="refresh" class="secondary">Refresh records</button></div>
 <div class="toolbar"><input id="query" placeholder="Search products, services, tenders, companies, countries…"><select id="kind"><option value="all">All record types</option><option value="opportunity">Sector opportunities</option><option value="signal">Buyer / supplier leads</option><option value="tender">Tenders / contracts</option><option value="funding">Grants / funding</option><option value="supplier">Suppliers</option></select></div>
 <div id="results" class="small muted">Loading records…</div>
 </div>
@@ -122,16 +122,17 @@ function safeHref(v){try{const u=new URL(String(v||''));return u.protocol==='htt
 function msg(t,bad=false){$('status').textContent=t;$('status').style.borderColor=bad?'#ff9d9d':'#263b52';}
 function asRecord(kind,x){return{kind:kind,id:x.id,title:x.title||x.programme_title||x.supplier_name||x.source_name||'Untitled record',category:x.category||x.sector||x.opportunity_type||x.product_category||x.record_type||kind,country:x.country||x.buyer_country||'',description:x.description||x.eligibility_summary||x.evidence_excerpt||x.notes||'',url:x.source_url||x.official_source_url||x.application_url||x.website_url||'',status:x.verification_status||x.eligibility_status||x.review_status||x.status||'',date:x.deadline_at||x.submission_deadline||x.deadline||'',verified:x.source_verified===true||x.verification_status==='verified'};}
 async function load(){
- const [op,sg,tn,fu,su,sc,rt]=await Promise.all([
-  sb.from('sector_opportunities').select('id,sector,opportunity_type,title,buyer_or_counterparty,country,region,city,description,eligibility_summary,deadline_at,source_name,source_url,evidence_excerpt,status,eligibility_status,source_verified,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(600),
-  sb.from('global_market_signals').select('id,signal_type,title,category,description,quantity,country,target_market,budget_min,budget_max,currency_code,buyer_supplier_name,source_url,verification_status,status,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(500),
-  sb.from('global_procurement_notices').select('id,title,buyer_name,buyer_country,notice_type,submission_deadline,description,category,source_url,review_status,verification_status,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300),
-  sb.from('global_funding_opportunities').select('id,funding_body,programme_title,opportunity_type,country,eligible_geographies,sectors,eligibility_requirements,official_source_url,application_url,source_checked_at,deadline_at').eq('organization_id',orgId).order('source_checked_at',{ascending:false}).limit(300),
-  sb.from('supplier_directory').select('id,supplier_name,country,website_url,product_categories,notes,source_url,verification_status,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300),
-  sb.from('sector_source_registry').select('id,source_name,source_url,access_mode,rights_status,health_status,enabled,source_type').eq('organization_id',orgId).limit(300),
-  sb.from('supplier_discovery_candidates').select('id,supplier_name,country,website_url,source_name,source_url,product_categories,evidence_excerpt,review_status,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300)
+ const [op,sg,tn,fu,su,sc,rt,vq]=await Promise.all([
+  sb.from('sector_opportunities').select('id,sector,opportunity_type,title,buyer_or_counterparty,country,region,city,description,eligibility_summary,deadline_at,source_name,source_url,evidence_excerpt,status,eligibility_status,source_verified,created_at',{count:'exact'}).eq('organization_id',orgId).order('created_at',{ascending:false}).limit(600),
+  sb.from('global_market_signals').select('id,signal_type,title,category,description,quantity,country,target_market,budget_min,budget_max,currency_code,buyer_supplier_name,source_url,verification_status,status,created_at',{count:'exact'}).eq('organization_id',orgId).order('created_at',{ascending:false}).limit(500),
+  sb.from('global_procurement_notices').select('id,title,buyer_name,buyer_country,notice_type,submission_deadline,description,category,source_url,review_status,verification_status,created_at',{count:'exact'}).eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300),
+  sb.from('global_funding_opportunities').select('id,funding_body,programme_title,opportunity_type,country,eligible_geographies,sectors,eligibility_requirements,official_source_url,application_url,source_checked_at,deadline_at',{count:'exact'}).eq('organization_id',orgId).order('source_checked_at',{ascending:false}).limit(300),
+  sb.from('supplier_directory').select('id,supplier_name,country,website_url,product_categories,notes,source_url,verification_status,created_at',{count:'exact'}).eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300),
+  sb.from('sector_source_registry').select('id,source_name,source_url,access_mode,rights_status,health_status,enabled,source_type',{count:'exact'}).eq('organization_id',orgId).limit(300),
+  sb.from('supplier_discovery_candidates').select('id,supplier_name,country,website_url,source_name,source_url,product_categories,evidence_excerpt,review_status,created_at',{count:'exact'}).eq('organization_id',orgId).order('created_at',{ascending:false}).limit(300),
+  sb.from('sector_opportunities').select('id',{count:'exact',head:true}).eq('organization_id',orgId).eq('source_verified',true)
  ]);
- for(const r of [op,sg,tn,fu,su,sc,rt])if(r.error)throw r.error;
+ for(const r of [op,sg,tn,fu,su,sc,rt,vq])if(r.error)throw r.error;
  signals=sg.data||[];sources=sc.data||[];
  records=[
   ...(op.data||[]).map(x=>asRecord('opportunity',x)),
@@ -141,11 +142,11 @@ async function load(){
   ...(su.data||[]).map(x=>asRecord('supplier',x)),
   ...(rt.data||[]).map(x=>asRecord('supplier candidate',x))
  ];
- $('mOpp').textContent=(op.data||[]).length;$('mSignals').textContent=signals.length;$('mSuppliers').textContent=(su.data||[]).length+(rt.data||[]).length;$('mTenders').textContent=(tn.data||[]).length;$('mFunding').textContent=(fu.data||[]).length;$('mSources').textContent=sources.length;
+ $('mOpp').textContent=op.count??(op.data||[]).length;$('mSignals').textContent=sg.count??signals.length;$('mSuppliers').textContent=(su.count??(su.data||[]).length)+(rt.count??(rt.data||[]).length);$('mTenders').textContent=tn.count??(tn.data||[]).length;$('mFunding').textContent=fu.count??(fu.data||[]).length;$('mSources').textContent=sc.count??sources.length;
  const unreviewed=sources.filter(x=>x.rights_status==='unreviewed'||!x.rights_status).length;
  const permitted=sources.filter(x=>['open_data','permission_granted','licensed'].includes(x.rights_status)).length;
  const healthy=sources.filter(x=>x.health_status==='healthy').length;
- $('mRights').textContent=unreviewed;$('mPermitted').textContent=permitted;$('mHealthy').textContent=healthy;$('mVerified').textContent=(op.data||[]).filter(x=>x.source_verified===true).length;
+ $('mRights').textContent=unreviewed;$('mPermitted').textContent=permitted;$('mHealthy').textContent=healthy;$('mVerified').textContent=vq.count??(op.data||[]).filter(x=>x.source_verified===true).length;
  $('sourceNote').textContent=sources.length+' source registry entries loaded. '+unreviewed+' remain rights-unreviewed; '+permitted+' have a recorded open/permission/licence status; '+healthy+' have a healthy endpoint status. These are separate checks.';
  render();
 }
