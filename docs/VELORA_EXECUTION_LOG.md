@@ -637,3 +637,13 @@ No paid infrastructure, subscriptions or API purchases were initiated. The exist
 ### Operating rule
 - Continue broad, all-sector discovery and preserve every source record, but label provenance, current status, eligibility and qualification separately.
 - Draft RFQs, proposals, outreach and contracts for human approval. Do not submit bids, sign, contact counterparties, spend funds or mark revenue without the required authorization and evidence.
+
+
+## 22. 18 December 2026 — founder approval and signature queue
+
+- Applied Supabase migration 20261218035445_founder_action_approval_queue.
+- Created public.founder_approval_queue with tenant scoping, owner/admin-only RLS, authenticated select/insert/update grants, no anon access, HTTPS document/source constraints, and signed-status evidence requirements.
+- Added founder-approval-queue.html and linked it from the Global Command Dashboard. The page supports review, approval, changes requested, rejection, ready-for-signature, signed-copy recording and completion. It does not perform electronic signatures or send documents.
+- Tested the owner role through authenticated RLS in a transaction: insert, approve-for-signature, record a signed document URL and complete all succeeded; the test transaction was rolled back, leaving no test record.
+- Verified RLS enabled, 3 owner/admin policies, authenticated SELECT/INSERT access, and anon SELECT denied.
+- No real contracts currently exist in the CRM; the queue is correctly empty. It is ready to receive genuine drafts when buyers/sellers are qualified.
