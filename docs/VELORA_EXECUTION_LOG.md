@@ -683,3 +683,13 @@ The Grants/Training Coordinator opportunity-screen task was reprocessed under wo
 - Added navigation to the Platform Connections workspace and documented that batch queue records are not external submissions.
 - No Upwork/Fiverr/LinkedIn/Indeed credentials, partner approvals or OAuth consents were available. Those connectors remain NOT CONNECTED. No external application was submitted by this change.
 - GitHub commits: application engine `aab8ac25b6c89af3807223653ef3264ae9e31a0f`; platform connections page `80fa2440c4abf0c475cdf8b2450d561d7ff42aad`; connector register `eb63d6a19fe8ee210e8f3be2501850b98b337038`; README `89895c8deddfc8bb2d46557cee290617e56f879a`.
+
+
+### 18 December 2026 — marketplace application feasibility and UI clarity
+
+- Rechecked the current Application Engine, Platform Connections page, connector register, source importer and production discovery registry.
+- Confirmed the global job runner creates at most 25 application-preparation records per user-triggered batch; it does not create completed drafts or submit externally. Updated the button and per-listing labels to say “preparation record” rather than imply an application has been sent.
+- Revalidated official platform gates: Upwork API access is reviewed and its automation policy explicitly prohibits proposal spam; Fiverr requires app registration/OAuth and its public reference does not establish a general job-proposal endpoint; LinkedIn Apply Connect is partner-gated; Indeed remains a partner/ATS workflow.
+- No authorized Upwork, Fiverr, LinkedIn or Indeed credentials, partner approvals or OAuth grants are connected to Velora. Therefore external submissions remain 0. No credentials were invented, no account was accessed, and no applications were submitted.
+- A 5,000–30,000/day submission target is not a current or safe capability. Future submissions must use documented platform permissions, owner consent, rate limits, truthful application content and verifiable platform confirmations; no CAPTCHA/MFA bypass or proposal spam.
+- Public discovery remains the existing eight-feed importer. No extra feed was activated in this cycle because additional sources have separate attribution, polling and licensing constraints; Remotive's public API, for example, recommends at most four requests daily and requires source attribution.
