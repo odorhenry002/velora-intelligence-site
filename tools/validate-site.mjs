@@ -55,7 +55,8 @@ for (const file of htmlFiles) {
     if (/\bsrc\s*=/.test(m[1]) || /application\/(ld\+json|json)/i.test(m[1])) continue;
     const js = m[2].trim();
     if (!js) continue;
-    const tmp = path.join(os.tmpdir(), `velora-inline-${process.pid}-${Math.random().toString(16).slice(2)}.js`);
+    const extension = m[1].includes('type="module"') || m[1].includes("type='module'") ? ".mjs" : ".js";
+    const tmp = path.join(os.tmpdir(), "velora-inline-" + process.pid + "-" + Math.random().toString(16).slice(2) + extension);
     fs.writeFileSync(tmp, js);
     const check = spawnSync(process.execPath, ["--check", tmp], { encoding: "utf8" });
     fs.rmSync(tmp, { force: true });
