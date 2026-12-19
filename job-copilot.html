@@ -42,6 +42,17 @@ footer{padding:30px 0;color:var(--muted)}.hidden{display:none!important}
 <p class="muted small">These settings are stored in your account. Offline execution requires a deployed server-side worker; closing your phone or losing internet will not stop a properly scheduled server worker. The background application worker is not yet verified as active, so these settings do not claim that applications are being submitted automatically today.</p>
 <div class="status warn" id="worker-state">Execution status: application worker not yet verified. Discovery and AI preparation are available; external submission remains route-dependent.</div>
 <form id="settings">
+ <h2>Candidate profile and search scope</h2>
+ <p class="muted small">Complete this profile before tailored applications can be prepared accurately. Enter only supportable facts; leave unknown details blank.</p>
+ <div class="field"><label for="candidate-name">Full professional name</label><input id="candidate-name" autocomplete="name" required></div>
+ <div class="field"><label for="candidate-phone">Phone / WhatsApp</label><input id="candidate-phone" autocomplete="tel"></div>
+ <div class="field"><label for="candidate-location">Current location</label><input id="candidate-location" placeholder="City, country" autocomplete="address-level2"></div>
+ <div class="field"><label for="candidate-roles">Work categories (comma-separated)</label><input id="candidate-roles" placeholder="Remote jobs, freelance, consulting, contracts"></div>
+ <div class="field"><label for="candidate-countries">Countries to include (comma-separated; blank means global)</label><input id="candidate-countries" placeholder="Leave blank to include all countries"></div>
+ <div class="field"><label for="candidate-min-pay">Minimum pay amount (optional)</label><input id="candidate-min-pay" type="number" min="0" step="any" placeholder="No minimum if blank"></div>
+ <div class="field"><label for="candidate-currency">Minimum pay currency (optional)</label><input id="candidate-currency" placeholder="USD, GBP, EUR, NGN"></div>
+ <div class="field"><label for="candidate-notes">Verified qualifications, skills, experience and preferences</label><input id="candidate-notes" placeholder="Use facts you can support; no passwords or secrets"></div>
+ <div class="status warn">A profile does not replace a verified CV. Keep the source CV in the CV vault; no credentials or experience will be invented.</div>
 <label class="check"><input type="checkbox" id="automation-enabled"><span><strong>Enable automated workflow preference</strong><br><span class="muted small">Allow the future background worker to process permitted work when deployed.</span></span></label>
 <label class="check"><input type="checkbox" id="online-enabled" checked><span>Allow processing while I am online</span></label>
 <label class="check"><input type="checkbox" id="offline-enabled" checked><span>Allow server-side processing while I am offline</span></label>
@@ -105,6 +116,14 @@ async function load(){
   num('submitted-count',(apps.data||[]).filter(x=>x.status==='Submitted'||x.submitted_at).length);
   const p=profile.data;
   if(p){
+    $('candidate-name').value=p.full_name||'';
+    $('candidate-phone').value=p.phone||'';
+    $('candidate-location').value=p.location||'';
+    $('candidate-roles').value=(p.approved_role_categories||[]).join(', ');
+    $('candidate-countries').value=(p.approved_countries||[]).join(', ');
+    $('candidate-min-pay').value=p.minimum_pay_amount??'';
+    $('candidate-currency').value=p.minimum_pay_currency||'';
+    $('candidate-notes').value=p.profile_notes||'';
     $('automation-enabled').checked=!!p.automation_enabled;$('online-enabled').checked=p.run_when_online!==false;$('offline-enabled').checked=p.run_when_offline!==false;
     $('prepare-enabled').checked=p.auto_prepare_enabled!==false;$('submit-enabled').checked=!!p.auto_submit_enabled;$('email-enabled').checked=p.auto_email_enabled!==false;
     $('approval-required').checked=p.require_approval_for_portal!==false;
@@ -118,6 +137,7 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function safeUrl(s){try{const u=new URL(s);return ['https:','http:'].includes(u.protocol)?esc(u.href):'#';}catch{return '#';}}
 $('settings').addEventListener('submit',async e=>{
  e.preventDefault();if(!session){say('settings-status','Sign in first.',true);return;}
+ if(!$('candidate-name').value.trim()){say('settings-status','Enter your full name before saving the candidate profile.',true);return;}
  $('save-settings').disabled=true;
  try{
   const splitList=id=>$(id).value.split(',').map(x=>x.trim()).filter(Boolean);
