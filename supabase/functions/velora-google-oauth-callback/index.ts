@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 const env = (key: string) => Deno.env.get(key) || "";
 const secretKeys = (() => { try { return JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}"); } catch { return {}; } })();
 const serviceKey = env("SUPABASE_SERVICE_ROLE_KEY") || env("SUPABASE_SECRET_KEY") || secretKeys.default || "";
+const EXPECTED_GMAIL_ACCOUNT = "odorhenry56@gmail.com";
 const redirect = (status: string) => Response.redirect(
   "https://odorhenry002.github.io/velora-intelligence-site/action-control-centre.html?gmail_oauth=" + encodeURIComponent(status), 303
 );
@@ -46,6 +47,7 @@ Deno.serve(async (req: Request) => {
     .gt("expires_at", new Date().toISOString())
     .maybeSingle();
   if (stateError || !pending) return new Response("OAuth state is invalid, expired, or already used. Return to Velora and start again.", { status: 400 });
+  if (String(pending.expected_email || "").toLowerCase() !== EXPECTED_GMAIL_ACCOUNT) return new Response("OAuth state is not authorised for the configured Gmail account.", { status: 403 });
 
   // Atomically consume the one-time state before exchanging the authorization code.
   const { data: claimed, error: claimError } = await db.from("velora_google_oauth_states")
