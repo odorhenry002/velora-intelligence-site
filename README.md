@@ -24,6 +24,13 @@ Velora's task worker supports a broad work catalogue across technology, creative
 
 The [Velora Master Platform Blueprint](docs/VELORA_MASTER_PLATFORM_BLUEPRINT.md) is the canonical specification for the 17 sector engines, shared operating lifecycle, integration targets, architecture, existing assets, corrections and acceptance gates.
 
+## Personal Job Copilot
+
+- [Open Velora Job Copilot](https://odorhenry002.github.io/velora-intelligence-site/job-copilot.html) — responsive, installable PWA shell for global opportunity tracking, application limits and automation preferences.
+- Uses the existing Supabase application profile, opportunity and application records.
+- The preferences are stored securely per user. Background auto-submission is **not** claimed as active: a verified server worker and permitted portal adapters are still required. The existing application engine prepares drafts; submission receipts must be recorded before an application is counted as submitted.
+- Routine application emails are separate from portal submissions and remain subject to the existing email sender's policy, recipient and CV checks, and configured daily cap.
+
 ## Live workspaces
 
 - [Platform Execution Log — verified history, metrics and outstanding work](https://odorhenry002.github.io/velora-intelligence-site/platform-execution-log.html)
