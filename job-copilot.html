@@ -38,7 +38,7 @@ footer{padding:30px 0;color:var(--muted)}.hidden{display:none!important}
 </section>
 <div class="layout">
 <section class="panel">
-<h2>Automation limits and availability</h2>
+<h2>Automation preferences and availability</h2>
 <p class="muted small">These settings are stored in your account. Offline execution requires a deployed server-side worker; closing your phone or losing internet will not stop a properly scheduled server worker. The background application worker is not yet verified as active, so these settings do not claim that applications are being submitted automatically today.</p>
 <div class="status warn" id="worker-state">Execution status: application worker not yet verified. Discovery and AI preparation are available; external submission remains route-dependent.</div>
 <form id="settings">
@@ -48,13 +48,9 @@ footer{padding:30px 0;color:var(--muted)}.hidden{display:none!important}
 <label class="check"><input type="checkbox" id="prepare-enabled" checked><span>Automatically prepare tailored CVs and application drafts</span></label>
 <label class="check"><input type="checkbox" id="submit-enabled"><span><strong>Permit automatic portal submission</strong><br><span class="muted small">Only for verified, permitted integrations; unsupported portals remain in the review/manual queue.</span></span></label>
 <label class="check"><input type="checkbox" id="email-enabled" checked><span>Allow routine application emails where email is the official application route</span></label>
-<div class="grid">
-<div class="field"><label for="daily-limit">Maximum applications per day</label><input id="daily-limit" type="number" min="1" max="100" value="10"></div>
-<div class="field"><label for="hourly-limit">Maximum applications per hour</label><input id="hourly-limit" type="number" min="1" max="25" value="3"></div>
-<div class="field"><label for="batch-limit">Maximum per processing batch</label><input id="batch-limit" type="number" min="1" max="10" value="2"></div>
-</div>
+<div class="status"><strong>No platform-wide daily or hourly application cap.</strong><br><span class="small muted">The worker will process the eligible queue continuously, subject only to each source's own terms, official API quotas, rate limits, duplicate checks and safety controls. Batch size is an internal queue/concurrency setting, not an application quota.</span></div>
 <label class="check"><input type="checkbox" id="approval-required" checked><span>Require approval for unsupported portals, unusual declarations, fees, contracts, negotiations and binding commitments</span></label>
-<div class="actions"><button type="submit" id="save-settings">Save limits and preferences</button></div>
+<div class="actions"><button type="submit" id="save-settings">Save preferences</button></div>
 </form>
 <div id="settings-status" class="status">Sign in to load and save your settings.</div>
 </section>
@@ -111,7 +107,7 @@ async function load(){
   if(p){
     $('automation-enabled').checked=!!p.automation_enabled;$('online-enabled').checked=p.run_when_online!==false;$('offline-enabled').checked=p.run_when_offline!==false;
     $('prepare-enabled').checked=p.auto_prepare_enabled!==false;$('submit-enabled').checked=!!p.auto_submit_enabled;$('email-enabled').checked=p.auto_email_enabled!==false;
-    $('daily-limit').value=p.max_applications_per_day??10;$('hourly-limit').value=p.max_applications_per_hour??3;$('batch-limit').value=p.max_applications_per_run??2;$('approval-required').checked=p.require_approval_for_portal!==false;
+    $('approval-required').checked=p.require_approval_for_portal!==false;
   }
   const rows=apps.data||[];
   $('recent-applications').innerHTML=rows.length?rows.map(x=>'<div class="item"><strong>'+esc(x.role_title||'Untitled opportunity')+'</strong><div class="muted small">'+esc(x.organisation||'Organisation not stated')+' · '+esc(x.country||'Country not stated')+'</div><div class="small"><span class="pill">'+esc(x.status)+'</span> '+(x.submitted_at?'Submitted '+new Date(x.submitted_at).toLocaleDateString():'')+'</div>'+(x.source_url?'<a class="small" target="_blank" rel="noopener" href="'+safeUrl(x.source_url)+'">Original listing</a>':'')+'</div>').join(''):'No application records yet.';
@@ -122,11 +118,9 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function safeUrl(s){try{const u=new URL(s);return ['https:','http:'].includes(u.protocol)?esc(u.href):'#';}catch{return '#';}}
 $('settings').addEventListener('submit',async e=>{
  e.preventDefault();if(!session){say('settings-status','Sign in first.',true);return;}
- const daily=Number($('daily-limit').value),hourly=Number($('hourly-limit').value),batch=Number($('batch-limit').value);
- if(!Number.isInteger(daily)||daily<1||daily>100||!Number.isInteger(hourly)||hourly<1||hourly>25||!Number.isInteger(batch)||batch<1||batch>10){say('settings-status','Limits are outside the permitted range.',true);return;}
  $('save-settings').disabled=true;
  try{
-  const payload={user_id:session.user.id,full_name:session.user.user_metadata?.full_name||session.user.email?.split('@')[0]||'Velora User',email:session.user.email,automation_enabled:$('automation-enabled').checked,run_when_online:$('online-enabled').checked,run_when_offline:$('offline-enabled').checked,auto_prepare_enabled:$('prepare-enabled').checked,auto_submit_enabled:$('submit-enabled').checked,auto_email_enabled:$('email-enabled').checked,max_applications_per_day:daily,max_applications_per_hour:hourly,max_applications_per_run:batch,require_approval_for_portal:$('approval-required').checked,updated_at:new Date().toISOString()};
+  const payload={user_id:session.user.id,full_name:session.user.user_metadata?.full_name||session.user.email?.split('@')[0]||'Velora User',email:session.user.email,automation_enabled:$('automation-enabled').checked,run_when_online:$('online-enabled').checked,run_when_offline:$('offline-enabled').checked,auto_prepare_enabled:$('prepare-enabled').checked,auto_submit_enabled:$('submit-enabled').checked,auto_email_enabled:$('email-enabled').checked,require_approval_for_portal:$('approval-required').checked,updated_at:new Date().toISOString()};
   const {error}=await db.from('application_profiles').upsert(payload,{onConflict:'user_id'});if(error)throw error;
   say('settings-status','Saved. Limits and preferences are now stored in your account. IMPORTANT: background execution and automatic portal submission remain inactive until their server worker and permitted submission adapters are deployed and verified.');
  }catch(err){say('settings-status',err.message||'Could not save settings.',true);}finally{$('save-settings').disabled=false;}
