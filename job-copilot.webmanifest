@@ -1,0 +1,12 @@
+{
+  "id": "./job-copilot.html",
+  "name": "Velora Job Copilot",
+  "short_name": "Job Copilot",
+  "description": "Global job discovery, application preparation and tracking.",
+  "start_url": "./job-copilot.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "categories": ["business", "productivity"]
+}
