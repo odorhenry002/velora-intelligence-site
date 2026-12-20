@@ -16,7 +16,7 @@ Version 0.1.0 is the first browser-side execution component for the Velora Job C
 - Version 0.1.0 does not click Submit, apply to multiple jobs unattended, or run while the browser is closed.
 - It does not bypass CAPTCHA, MFA, login, legal declarations, consent, signatures, eligibility attestations, or sensitive demographic questions.
 - Required file uploads are reported as blockers. A tailored CV file-attachment pipeline is a separate implementation step.
-- The generic adapter only works on the exact HTTPS host (or a subdomain) of the application URL saved in Velora. It does not claim support for every Workday, SuccessFactors, Greenhouse, Lever, Ashby, LinkedIn, Indeed, Upwork, or Fiverr workflow.
+- The generic adapter only works on the exact HTTPS host (or a subdomain) of the application URL saved in Velora. Starter field selectors are included for Greenhouse, Lever, Workday, SAP SuccessFactors and Ashby, but they are not yet live-validated against employer-specific forms. No provider is marked verified.
 - Do not enable it on a website unless the website's terms and the user's account permissions allow the workflow.
 
 ## Install in Chrome
