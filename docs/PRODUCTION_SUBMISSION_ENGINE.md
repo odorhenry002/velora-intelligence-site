@@ -25,7 +25,7 @@ The migration is additive and has explicit rollback statements. It does not alte
 - Tests: \`node --test tools/test-submission-reconciler.mjs\`
 - Source validation: \`node tools/validate-site.mjs\`
 - Contract tests: \`node tools/test-source-contracts.mjs\`
-- Apply the migration only after the exact live schema and RLS review.
+- Apply the migrations only after the exact live schema and RLS review. The worker lease migration has an exact rollback SQL file under `docs/rollback/`.
 - Deploy \`supabase/functions/velora-email-reply-monitor\` with \`index.ts\` and \`core.mjs\`.
 - The existing active cron job \`velora-email-reply-monitor-10m\` invokes this function; no additional schedule is needed.
 
