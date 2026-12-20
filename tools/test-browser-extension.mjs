@@ -15,6 +15,12 @@ test("extension is Manifest V3 and requests portal host access per site", () => 
   assert.ok(manifest.optional_host_permissions.includes("https://*/*"));
   assert.ok(!manifest.host_permissions.includes("https://*/*"));
 });
+test("extension requires and attaches a tailored PDF resume", () => {
+  assert.match(background, /cvBase64\.startsWith\("JVBERi0"\)/);
+  assert.match(agent, /new File\(\[bytes\]/);
+  assert.match(agent, /resumeInput\.files = transfer\.files/);
+  assert.match(agent, /curriculum vitae/);
+});
 test("application package accepts HTTPS targets only and expires locally", () => {
   assert.match(background, /sourceUrl\.protocol !== "https:"/);
   assert.match(background, /MAX_AGE_MS = 24 \* 60 \* 60 \* 1000/);
