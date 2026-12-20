@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const manifest = JSON.parse(read("browser-extension/manifest.json"));
+const background = read("browser-extension/background.js");
+const bridge = read("browser-extension/bridge.js");
+const agent = read("browser-extension/portal-agent.js");
+const popup = read("browser-extension/popup.js");
+
+test("extension is Manifest V3 and requests portal host access per site", () => {
+  assert.equal(manifest.manifest_version, 3);
+  assert.ok(manifest.optional_host_permissions.includes("https://*/*"));
+  assert.ok(!manifest.host_permissions.includes("https://*/*"));
+});
+test("application package accepts HTTPS targets only and expires locally", () => {
+  assert.match(background, /sourceUrl\.protocol !== "https:"/);
+  assert.match(background, /MAX_AGE_MS = 24 \* 60 \* 60 \* 1000/);
+  assert.match(background, /autoSubmitAllowed: false/);
+});
+test("only Velora origins can export an application package", () => {
+  assert.match(background, /VELORA_ORIGINS\.has\(origin\)/);
+  assert.match(bridge, /event\.source !== window/);
+  assert.match(bridge, /event\.origin !== location\.origin/);
+});
+test("portal agent refuses a host mismatch and skips human-only fields", () => {
+  assert.match(agent, /if \(!hostMatches\(pkg\)\)/);
+  assert.match(agent, /blockedLabel/);
+  assert.match(agent, /captcha/i);
+  assert.match(agent, /one-time code/i);
+  assert.match(agent, /signature/i);
+});
+test("portal agent never clicks a submit button or accepts legal declarations", () => {
+  assert.doesNotMatch(agent, /\.click\(\)/);
+  assert.match(agent, /checkbox.*required/);
+  assert.match(agent, /no submit button was clicked/i);
+});
+test("extension supports user-requested per-site permission", () => {
+  assert.match(popup, /chrome\.permissions\.request/);
+  assert.match(popup, /chrome\.scripting\.registerContentScripts/);
+});
