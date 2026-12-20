@@ -110,7 +110,7 @@ check("company applications require approval and submission evidence; contracts 
 check("portal submission confirmation requires human attestation and evidence", () => {
   assert.match(submissionEvidence, /security invoker/i);
   assert.match(submissionEvidence, /auth\.uid\(\)/);
-  assert.match(submissionEvidence, /v_handoff\.initiated_by = v_user_id/);
+  assert.match(submissionEvidence, /and initiated_by = v_user_id/);
   assert.match(submissionEvidence, /requires a submission reference or evidence URL/i);
   assert.match(submissionEvidence, /before insert or update of status, submitted_at, submission_reference, submission_evidence_url/i);
   assert.match(applicationCommand, /I personally submitted — record evidence/);
