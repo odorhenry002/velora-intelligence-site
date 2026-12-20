@@ -37,3 +37,8 @@ The migration is additive and has explicit rollback statements. It does not alte
 - Portal handoff remains a user-operated official destination workflow. After the user personally presses the portal's final submit button, the Command Centre now records the user's attestation through an authenticated, RLS-respecting RPC. A database trigger rejects any Submitted status without submitted_at, a reference or HTTPS receipt URL, and a completed handoff carrying the same authenticated user's confirmation evidence. This is an auditable user confirmation, not independent employer verification.
 - Freelance, tender, grant, supplier, RFQ and commercial workflows continue to use existing discovery and approval records; this phase adds operational visibility, not new provider adapters.
 - The 20,000/day target is not measured throughput.
+
+
+## Worker quality-review correction
+
+The opportunity-screen worker now places its deterministic source verification and deadline controls at the beginning of the draft, before the quality-review input's 18,000-character truncation. This prevents long drafts from hiding required `source_verified` and `eligibility_verified` fields from the reviewer. The source control remains evidence-derived and does not upgrade verification status.
