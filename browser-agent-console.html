@@ -73,6 +73,7 @@ $("clear").addEventListener("click",()=>{activeTask=null;activePackage=null;late
 window.addEventListener("message",e=>{
  if(e.source!==window||e.origin!==location.origin||e.data?.type!=="VELORA_AGENT_REPORT")return;
  latestReport=e.data.report||{};$("report").textContent=JSON.stringify(latestReport,null,2);
+ if(latestReport.receiptCandidate?.url){$("receipt-url").value=latestReport.receiptCandidate.url;if(latestReport.receiptCandidate.reference)$("receipt").value=latestReport.receiptCandidate.reference;}
 });
 async function sendReport(outcome,report){
  if(!activeTask)throw new Error("Claim an application task first.");
