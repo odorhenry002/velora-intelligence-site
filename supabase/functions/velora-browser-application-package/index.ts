@@ -121,6 +121,20 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "The linked source CV is not available in your private vault." }, 403, origin);
   }
 
+  const { data: handoffs } = await db.from("velora_application_portal_handoffs")
+    .select("id").eq("application_id", app.id).eq("organization_id", organizationId).eq("initiated_by", authData.user.id);
+  const handoffIds = (handoffs || []).map((h:any) => h.id);
+  let screeningAnswers: Array<{fieldKey:string;prompt:string;fieldType:string;answer:string;options:unknown[];evidenceRefs:unknown[];answerStatus:string}> = [];
+  if (handoffIds.length) {
+    const { data: questionRows } = await db.from("velora_application_portal_questions")
+      .select("field_key,prompt,field_type,draft_answer,options,evidence_refs,answer_status")
+      .in("handoff_id", handoffIds).eq("organization_id", organizationId).eq("answer_status", "user_confirmed");
+    screeningAnswers = (questionRows || [])
+      .filter((q:any) => String(q.draft_answer || "").trim() && Array.isArray(q.evidence_refs) && q.evidence_refs.length > 0)
+      .slice(0,40)
+      .map((q:any) => ({fieldKey:q.field_key,prompt:q.prompt,fieldType:q.field_type,answer:q.draft_answer,options:q.options||[],evidenceRefs:q.evidence_refs,answerStatus:q.answer_status}));
+  }
+
   const { data: profile } = await db.from("application_profiles")
     .select("full_name,email,phone,location")
     .eq("user_id", authData.user.id).maybeSingle();
@@ -172,6 +186,7 @@ Deno.serve(async (req: Request) => {
       cvMimeType: "application/pdf",
       cvBase64: toBase64(pdf),
       supportingDocuments,
+      screeningAnswers,
       portalProvider: app.portal_provider || "generic",
       portalAdapterVersion: app.portal_adapter_version || "",
       adapterVerified: app.adapter_verified === true,
