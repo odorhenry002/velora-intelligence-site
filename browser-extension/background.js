@@ -16,8 +16,23 @@ function cleanPackage(input) {
   }
   const cvBase64 = String(input.cvBase64 || "");
   if (!cvBase64.startsWith("JVBERi0") || cvBase64.length > 5.5 * 1024 * 1024) throw new Error("A valid, size-limited tailored CV PDF is required.");
+  const supportingDocuments = Array.isArray(input.supportingDocuments) ? input.supportingDocuments.slice(0,4).map(doc => {
+    const base64 = String(doc?.base64 || "");
+    if (!base64 || base64.length > 3.7 * 1024 * 1024) throw new Error("A supporting document is too large for the browser assistant.");
+    return {
+      documentType: String(doc.documentType || "supporting").slice(0,80),
+      title: String(doc.title || "Supporting document").slice(0,120),
+      fileName: String(doc.fileName || "supporting-document").replace(/[^a-z0-9._ -]/gi, "_").slice(0,100),
+      mimeType: String(doc.mimeType || "application/octet-stream").slice(0,120),
+      base64
+    };
+  }) : [];
+  if (supportingDocuments.reduce((n, doc) => n + doc.base64.length, 0) > 2.7 * 1024 * 1024) {
+    throw new Error("Supporting documents exceed the combined browser transfer limit.");
+  }
   return {
     ...fields,
+    supportingDocuments,
     cvBase64,
     cvFileName: String(input.cvFileName || "Velora_Tailored_CV.pdf").replace(/[^a-z0-9._ -]/gi, "_").slice(0, 100),
     cvMimeType: "application/pdf",
@@ -38,7 +53,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const origin = new URL(sender.url || "").origin;
         if (!VELORA_ORIGINS.has(origin)) throw new Error("Only the signed-in Velora application page can send a package.");
         const value = cleanPackage(message.payload);
-        await chrome.storage.local.set({ [PACKAGE_KEY]: value });
+        await chrome.storage.local.set({ [PACKAGE_KEY]: value, ...(sender.tab?.id ? { veloraAgentConsoleTabId: sender.tab.id } : {}) });
         sendResponse({ ok: true, applicationId: value.applicationId, targetHost: value.targetHost });
         return;
       }
@@ -88,6 +103,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           blockers: Array.isArray(message.blockers) ? message.blockers.slice(0, 20).map(x => String(x).slice(0, 180)) : []
         };
         await chrome.storage.local.set({ veloraLastPortalReport: report });
+        const { veloraAgentConsoleTabId } = await chrome.storage.local.get("veloraAgentConsoleTabId");
+        if (Number.isInteger(veloraAgentConsoleTabId)) {
+          chrome.tabs.sendMessage(veloraAgentConsoleTabId, { type: "VELORA_AGENT_REPORT", report }).catch(() => {});
+        }
         sendResponse({ ok: true });
         return;
       }

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Velora Application Assistant",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Securely transfers a prepared Velora application to an employer form and fills supported fields in your browser.",
   "permissions": [
     "storage",

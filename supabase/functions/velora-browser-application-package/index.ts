@@ -100,7 +100,7 @@ Deno.serve(async (req: Request) => {
   if (!uuid.test(organizationId) || !uuid.test(applicationId)) return reply({ error: "Valid workspace and application IDs are required." }, 400, origin);
 
   const { data: app, error: appError } = await db.from("job_applications")
-    .select("id,organization_id,created_by,role_title,organisation,country,source_url,status,cv_document_id,tailored_cv_draft,cover_letter_draft,application_draft")
+    .select("id,organization_id,created_by,role_title,organisation,country,source_url,verified_submission_url,submission_route_verified,portal_provider,portal_adapter_version,supporting_document_ids,status,cv_document_id,tailored_cv_draft,cover_letter_draft,application_draft")
     .eq("id", applicationId).eq("organization_id", organizationId).maybeSingle();
   if (appError || !app) return reply({ error: "Application not found or access denied." }, 404, origin);
   if (app.created_by !== authData.user.id) return reply({ error: "Only the application owner can export this package." }, 403, origin);
@@ -111,7 +111,7 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "The linked CV, tailored CV, cover letter and application answers must all be complete." }, 409, origin);
   }
   let target: URL;
-  try { target = new URL(String(app.source_url || "")); } catch { return reply({ error: "The official application URL is missing or invalid." }, 422, origin); }
+  try { target = new URL(String(app.verified_submission_url || app.source_url || "")); } catch { return reply({ error: "The official application URL is missing or invalid." }, 422, origin); }
   if (target.protocol !== "https:" || target.username || target.password) return reply({ error: "Only credential-free HTTPS application URLs are accepted." }, 422, origin);
 
   const { data: doc, error: docError } = await db.from("application_documents")
@@ -124,6 +124,34 @@ Deno.serve(async (req: Request) => {
   const { data: profile } = await db.from("application_profiles")
     .select("full_name,email,phone,location")
     .eq("user_id", authData.user.id).maybeSingle();
+
+  const supportingDocuments: Array<{documentType:string;title:string;fileName:string;mimeType:string;base64:string}> = [];
+  const supportIds = Array.isArray(app.supporting_document_ids) ? app.supporting_document_ids.slice(0,4) : [];
+  let supportTotalBytes = 0;
+  if (supportIds.length) {
+    const { data: supportRows, error: supportError } = await db.from("application_documents")
+      .select("id,user_id,document_type,title,storage_path,mime_type,file_size_bytes")
+      .in("id", supportIds).eq("user_id", authData.user.id);
+    if (supportError || !supportRows || supportRows.length !== supportIds.length ||
+        supportRows.some((d:any) => !String(d.storage_path || "").startsWith(authData.user.id + "/") || d.document_type === "cv")) {
+      return reply({ error: "One or more supporting documents are unavailable or not owned by this account." }, 403, origin);
+    }
+    for (const d of supportRows) {
+      if (Number(d.file_size_bytes || 0) > 3 * 1024 * 1024) return reply({ error: "A supporting document exceeds the 3 MB browser-attachment limit." }, 413, origin);
+      const { data: blob, error: downloadError } = await db.storage.from("velora-private-applications").download(d.storage_path);
+      if (downloadError || !blob) return reply({ error: "Could not read a linked supporting document from the private vault." }, 500, origin);
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      supportTotalBytes += bytes.length;
+      if (supportTotalBytes > 2 * 1024 * 1024) return reply({ error: "Linked supporting documents exceed the combined 2 MB browser-attachment limit." }, 413, origin);
+      supportingDocuments.push({
+        documentType: String(d.document_type || "supporting"),
+        title: String(d.title || "Supporting document"),
+        fileName: String(d.storage_path).split("/").pop() || "supporting-document",
+        mimeType: String(d.mime_type || blob.type || "application/octet-stream"),
+        base64: toBase64(bytes)
+      });
+    }
+  }
 
   try {
     const pdf = await makePdf(String(app.tailored_cv_draft));
@@ -143,6 +171,10 @@ Deno.serve(async (req: Request) => {
       cvFileName: role + "_Tailored_CV.pdf",
       cvMimeType: "application/pdf",
       cvBase64: toBase64(pdf),
+      supportingDocuments,
+      portalProvider: app.portal_provider || "generic",
+      portalAdapterVersion: app.portal_adapter_version || "",
+      adapterVerified: app.adapter_verified === true,
       autoSubmitAllowed: false,
       routeMode: "fill_and_review",
       note: "Prepared content and tailored CV only. This package has not been submitted."

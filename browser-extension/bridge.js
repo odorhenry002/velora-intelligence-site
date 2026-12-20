@@ -4,6 +4,11 @@
     "https://velora-intelligence-site.netlify.app"
   ]);
   if (!allowed.has(location.origin)) return;
+  chrome.runtime.onMessage.addListener((message) => {
+    if (message?.type === "VELORA_AGENT_REPORT") {
+      window.postMessage({ type: "VELORA_AGENT_REPORT", report: message.report || {} }, location.origin);
+    }
+  });
   window.addEventListener("message", async (event) => {
     if (event.source !== window || event.origin !== location.origin) return;
     if (event.data?.type !== "VELORA_EXPORT_APPLICATION_TO_EXTENSION") return;
