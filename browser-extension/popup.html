@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Velora Assistant</title><style>
+body{width:330px;margin:0;padding:16px;background:#07111f;color:#edf4ff;font:14px/1.5 system-ui}h1{font-size:18px;margin:0 0 8px;color:#63e6be}p{color:#a9b9cc}.box{background:#101f32;border:1px solid #263b52;border-radius:10px;padding:12px;margin:10px 0}button{width:100%;padding:10px;border:0;border-radius:8px;background:#63e6be;color:#062018;font-weight:800;margin:5px 0;cursor:pointer}button.secondary{background:transparent;border:1px solid #426079;color:#edf4ff}.small{font-size:12px;color:#a9b9cc}#status{white-space:pre-wrap}
+</style></head><body>
+<h1>VELORA APPLICATION ASSISTANT</h1>
+<p>Fill supported fields on an employer application page using the application package you exported from Velora.</p>
+<div class="box" id="package">Checking saved application…</div>
+<button id="target" class="secondary">Use this site for this application</button>
+<button id="enable">Enable on this website</button>
+<button class="secondary" id="fill">Fill this page now</button>
+<button class="secondary" id="clear">Clear saved application</button>
+<div class="box small" id="report">No page report yet.</div>
+<p class="small">The extension never reads passwords, stores portal login credentials, bypasses CAPTCHA/MFA, ticks legal declarations, or clicks Submit. Review and submit yourself.</p>
+<div id="status" class="small"></div>
+<script src="popup.js"></script>
+</body></html>
