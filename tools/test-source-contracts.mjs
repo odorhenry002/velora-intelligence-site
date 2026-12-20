@@ -136,5 +136,11 @@ check("automation worker heartbeats and jittered retries preserve existing queue
   assert.match(workerRollback, /drop function if exists public\.velora_worker_heartbeat_jobs/);
 });
 
+
+check("opportunity source controls remain visible to bounded quality review", () => {
+  assert.match(workerSource, /output = sourceControls \+ "\\n\\n" \+ cleanedLines/);
+  assert.match(workerSource, /leading Source and review controls block is authoritative/);
+});
+
 console.log("Velora source contract checks passed: " + checks.length);
 for (const name of checks) console.log("PASS " + name);
