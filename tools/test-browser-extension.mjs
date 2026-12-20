@@ -114,3 +114,11 @@ test("portal reports are relayed to the queue console for explicit outcome recor
   assert.match(consolePage, /Finish form filling \(not submitted\)/);
   assert.match(consolePage, /outcome uncertain/i);
 });
+
+test("screening answers are supplied only when user-confirmed with evidence references", () => {
+  assert.match(packageEndpoint, /answer_status", "user_confirmed"/);
+  assert.match(packageEndpoint, /evidence_refs/);
+  assert.match(packageEndpoint, /screeningAnswers/);
+  assert.match(agent, /q\?\.answerStatus !== "user_confirmed"/);
+  assert.match(agent, /q\.evidenceRefs\.length/);
+});
