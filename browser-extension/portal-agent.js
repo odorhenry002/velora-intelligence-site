@@ -78,9 +78,33 @@
         filled.push("tailored CV attachment");
       } catch { blockers.push("The tailored CV could not be attached automatically. Upload it manually."); }
     }
+    const supportDocs = Array.isArray(pkg.supportingDocuments) ? pkg.supportingDocuments : [];
+    const usedSupport = new Set();
     for (const input of fileInputs) {
-      if (input !== resumeInput && (input.required || input.getAttribute("aria-required") === "true")) {
-        blockers.push("A required non-CV attachment remains and needs manual review.");
+      if (input === resumeInput || !visible(input)) continue;
+      const label = labelsFor(input);
+      const docIndex = supportDocs.findIndex((doc, index) => !usedSupport.has(index) &&
+        [doc.documentType, doc.title, doc.fileName].some(value => {
+          const token = normal(value);
+          return token && (label.includes(token) || token.split(" ").some(part => part.length > 4 && label.includes(part)));
+        }));
+      if (docIndex >= 0) {
+        try {
+          const doc = supportDocs[docIndex];
+          const binary = atob(String(doc.base64 || ""));
+          const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+          const file = new File([bytes], String(doc.fileName || "supporting-document"), { type: String(doc.mimeType || "application/octet-stream") });
+          const transfer = new DataTransfer();
+          transfer.items.add(file);
+          input.files = transfer.files;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+          input.dataset.veloraFilled = "1";
+          usedSupport.add(docIndex);
+          filled.push("supporting document: " + String(doc.title || doc.fileName || "document").slice(0, 80));
+        } catch { blockers.push("A linked supporting document could not be attached; upload it manually."); }
+      } else if (input.required || input.getAttribute("aria-required") === "true") {
+        blockers.push("A required non-CV attachment has no exact linked document. Upload or resolve it manually.");
       }
     }
     const fields = Array.from(form.querySelectorAll("input:not([type=hidden]):not([type=password]):not([type=submit]):not([type=button]):not([type=file]), textarea, select"));
