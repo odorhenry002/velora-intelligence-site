@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07111f"><title>Velora Unified Submission Hub</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#07111f;color:#edf4ff;font:15px/1.55 system-ui,Segoe UI,sans-serif}.wrap{max-width:1120px;margin:auto;padding:22px}.top,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{color:#7ee7c2;font-weight:800;letter-spacing:.12em}.panel,.case{background:#10243a;border:1px solid #29405a;border-radius:14px;padding:18px;margin:14px 0}.muted{color:#a8bbcf}.small{font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}label{display:block;margin:8px 0 4px;color:#b9cbe0}input,select,textarea{width:100%;background:#071827;color:#edf4ff;border:1px solid #46617d;border-radius:8px;padding:10px;font:inherit}button,.btn{display:inline-block;border:0;border-radius:9px;background:#63e6be;color:#06251e;font-weight:750;padding:11px 15px;margin:7px 7px 0 0;cursor:pointer;text-decoration:none}button.secondary,.btn.secondary{background:#203d59;color:#edf4ff;border:1px solid #46617d}button:disabled{opacity:.45;cursor:not-allowed}.status{padding:12px;background:#0a1a2a;border-radius:8px;white-space:pre-wrap}.tag{display:inline-block;border:1px solid #46617d;border-radius:20px;padding:2px 9px;font-size:12px;margin-right:6px}.good{color:#7ee7c2}.warn{color:#ffd27a}.doc{display:flex;gap:8px;align-items:center}.doc input{width:auto}
+</style></head><body><main class="wrap">
+<header class="top"><div><div class="brand">VELORA INTELLIGENCE</div><div class="muted">Unified application and submission workspace</div></div><nav><a class="btn secondary" href="./application-engine.html">Jobs</a><a class="btn secondary" href="./browser-agent-console.html">Job browser console</a></nav></header>
+<section class="panel"><h1>One execution system. Five application categories.</h1><p class="muted">Normalize grants, tenders, freelance work, supplier outreach and jobs into one durable case record. Verify the official destination, attach the right documents, then claim through the shared queue. This release fills and reviews; it does not click Submit.</p><div id="auth" class="status">Checking sign-in…</div><div id="counts" class="grid small"></div><button id="sync">Sync existing opportunities and applications</button><button id="refresh" class="secondary">Refresh cases</button></section>
+<section class="panel"><div class="row"><h2>Submission cases</h2><select id="filter" style="max-width:220px"><option value="all">All categories</option><option value="grant">Grants</option><option value="tender">Tenders</option><option value="freelance">Freelance</option><option value="supplier">Suppliers</option><option value="job">Jobs</option></select></div><p class="muted small">The source opportunity is preserved. Each case has its own verified route, adapter state, documents, queue task and evidence trail.</p><div id="cases">Loading cases…</div></section>
+<section class="panel"><h2>Shared browser execution</h2><button id="claim" disabled>Claim next ready case</button><button id="open" class="secondary" disabled>Open official form</button><div id="active" class="status">No task claimed.</div><h3>Portal report</h3><div id="report" class="status">No report yet.</div><div class="grid"><div><label for="receipt">Portal confirmation reference</label><input id="receipt" placeholder="Reference issued by the portal"></div><div><label for="receipt-url">Confirmation URL</label><input id="receipt-url" placeholder="https://official-portal.example/confirmation"></div></div><button id="filled" disabled>Finish filling (not submitted)</button><button id="blocked" class="secondary" disabled>Human checkpoint</button><button id="unknown" class="secondary" disabled>Outcome uncertain — block retry</button><button id="receipt-btn" class="secondary" disabled>Record verified receipt</button></section>
+<section class="panel small"><strong>Safety rules</strong><ul><li>One idempotent queue task per normalized source record.</li><li>Only verified HTTPS destination forms can enter the execution queue.</li><li>Only documents owned by the signed-in user can be attached.</li><li>Screening answers require user confirmation and evidence references.</li><li>CAPTCHA, MFA, declarations, consent, signatures and fees remain human checkpoints.</li><li>Uncertain submissions are not automatically retried.</li><li>Adapter verification is separate from route verification. Unvalidated adapters cannot auto-submit.</li></ul></section>
+</main>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm";
+const URL="https://gecptrxvdjwdtlktmmry.supabase.co",KEY="sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM";
+const db=createClient(URL,KEY),$=id=>document.getElementById(id);
+let session=null,orgId=null,docs=[],activeTask=null,activePackage=null,latestReport=null;
+const workerId="velora-unified-"+(sessionStorage.getItem("veloraUnifiedWorker")||(()=>{const x=crypto.randomUUID();sessionStorage.setItem("veloraUnifiedWorker",x);return x;})());
+const categories=["grant","tender","freelance","supplier","job"];
+const names={grant:"Grant",tender:"Tender",freelance:"Freelance",supplier:"Supplier",job:"Job"};
+function say(t,bad=false){$("auth").textContent=t;$("auth").className="status "+(bad?"warn":"good");}
+async function agent(body){const {data,error}=await db.functions.invoke("velora-submission-agent-queue",{body});if(error)throw new Error(error.message||"Submission agent request failed");if(data?.error)throw new Error(data.error);return data;}
+async function load(){
+ const {data,error}=await db.from("velora_submission_cases").select("*").eq("organization_id",orgId).eq("created_by",session.user.id).order("updated_at",{ascending:false}).limit(250);
+ if(error)throw error;
+ const list=(data||[]),filter=$("filter").value,shown=filter==="all"?list:list.filter(x=>x.application_type===filter);
+ const counts=categories.map(k=>({k,n:list.filter(x=>x.application_type===k).length}));
+ $("counts").innerHTML=counts.map(x=>'<div class="case"><strong>'+names[x.k]+'</strong><div style="font-size:25px">'+x.n+'</div><span class="muted">normalized cases</span></div>').join("");
+ $("cases").replaceChildren();
+ if(!shown.length){$("cases").textContent="No cases in this category yet. Sync will import existing Velora records. New source applications will appear when their source records exist.";return;}
+ for(const c of shown){
+  const card=document.createElement("article");card.className="case";
+  const title=document.createElement("div");title.innerHTML='<span class="tag">'+names[c.application_type]+'</span><strong></strong>';title.querySelector("strong").textContent=c.title;card.appendChild(title);
+  const meta=document.createElement("p");meta.className="small muted";meta.textContent=(c.counterparty||"Counterparty not set")+" · "+(c.country||"Country not set")+" · "+c.status+" · source: "+c.source_table;card.appendChild(meta);
+  if(c.deadline_at){const dl=document.createElement("p");dl.className="small";dl.textContent="Deadline: "+new Date(c.deadline_at).toLocaleString();card.appendChild(dl);}
+  const grid=document.createElement("div");grid.className="grid";card.appendChild(grid);
+  const url=document.createElement("input");url.type="url";url.placeholder="Official application / supplier form HTTPS URL";url.value=c.verified_submission_url||"";grid.appendChild(field("Verified official form URL",url));
+  const provider=document.createElement("select");provider.innerHTML='<option value="generic">Generic form</option><option value="greenhouse">Greenhouse</option><option value="lever">Lever</option><option value="workday">Workday</option><option value="successfactors">SAP SuccessFactors</option><option value="ashby">Ashby</option>';provider.value=c.portal_provider||"generic";grid.appendChild(field("Portal provider (not yet adapter-verified)",provider));
+  const screening=document.createElement("textarea");screening.rows=3;screening.placeholder="Optional JSON array of verified screening answers. Every answer must have answerStatus:user_confirmed and evidenceRefs containing document IDs.";screening.value=JSON.stringify(c.screening_answers||[],null,2);grid.appendChild(field("Evidence-backed screening answers (JSON)",screening));
+  const cv=document.createElement("select");cv.innerHTML='<option value="">No CV selected</option>'+docs.filter(d=>d.document_type==="cv").map(d=>'<option value="'+d.id+'">'+escapeHtml(d.title)+'</option>').join("");cv.value=c.cv_document_id||"";grid.appendChild(field("CV / primary profile document",cv));
+  const attach=document.createElement("div");attach.className="small";attach.textContent="Supporting documents";card.appendChild(attach);
+  const selected=new Set(c.supporting_document_ids||[]);
+  docs.filter(d=>d.document_type!=="cv").forEach(d=>{const l=document.createElement("label");l.className="doc";const cb=document.createElement("input");cb.type="checkbox";cb.value=d.id;cb.checked=selected.has(d.id);l.append(cb,document.createTextNode(d.title+" · "+d.document_type));attach.appendChild(l);});
+  const actions=document.createElement("div");
+  const save=document.createElement("button");save.textContent="Save route and prepare case";save.addEventListener("click",async()=>{
+   save.disabled=true;try{const u=new URL(url.value.trim());if(u.protocol!=="https:"||u.username||u.password)throw new Error("Use a credential-free HTTPS application URL.");if(!c.source_url)throw new Error("Source opportunity URL is missing; verify the source record first.");
+    const ids=[...attach.querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value).slice(0,4);
+    let answers=[];try{answers=JSON.parse(screening.value||"[]");}catch{throw new Error("Screening answers must be valid JSON.");}if(!Array.isArray(answers)||answers.length>40||answers.some(q=>q?.answerStatus!=="user_confirmed"||!String(q.answer||"").trim()||!Array.isArray(q.evidenceRefs)||!q.evidenceRefs.length))throw new Error("Every screening answer must be user-confirmed and include at least one evidence reference.");
+    const update={verified_submission_url:u.href,submission_route_verified:true,route_verified_at:new Date().toISOString(),screening_answers:answers,portal_provider:provider.value,portal_adapter_version:null,adapter_verified:false,adapter_verified_at:null,adapter_verification_evidence:{},cv_document_id:cv.value||null,supporting_document_ids:ids,status:"ready_for_review",updated_at:new Date().toISOString()};
+    const {error}=await db.from("velora_submission_cases").update(update).eq("id",c.id).eq("organization_id",orgId).eq("created_by",session.user.id);if(error)throw error;
+    await load();alert("Official HTTPS route saved. Adapter remains unverified; automatic submission is disabled.");
+   }catch(e){alert(e.message||"Could not save case");}finally{save.disabled=false;}
+  });actions.appendChild(save);card.appendChild(actions);$("cases").appendChild(card);
+ }
+}
+function field(label,el){const wrap=document.createElement("div"),l=document.createElement("label");l.textContent=label;wrap.append(l,el);return wrap;}
+function escapeHtml(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+async function start(){
+ const {data,error}=await db.auth.getSession();if(error)throw error;session=data.session;if(!session){say("Sign in to Velora and reload this page.",true);return;}
+ const {data:members,error:me}=await db.from("organization_members").select("organization_id,organizations(name)").eq("user_id",session.user.id).order("created_at",{ascending:true});
+ if(me||!members?.length)throw me||new Error("Workspace membership not found");const org=members.find(x=>String(x.organizations?.name||"").toLowerCase().includes("velora"))||members[0];orgId=org.organization_id;
+ const {data:p}=await db.from("application_profiles").select("automation_enabled,run_when_online,auto_submit_enabled").eq("user_id",session.user.id).maybeSingle();
+ $("claim").disabled=!(p?.automation_enabled&&p?.run_when_online);
+ const {data:d,error:de}=await db.from("application_documents").select("id,title,document_type").eq("user_id",session.user.id).order("created_at",{ascending:false});if(de)throw de;docs=d||[];
+ say("Signed in. Shared normalized submission workspace connected. Auto-submit is not enabled by this release.");await load();
+}
+$("sync").addEventListener("click",async()=>{try{$("sync").disabled=true;const result=await agent({action:"sync"});await load();alert("Sync completed. "+JSON.stringify(result));}catch(e){alert(e.message);}finally{$("sync").disabled=false;}});
+$("refresh").addEventListener("click",()=>load().catch(e=>alert(e.message)));
+$("filter").addEventListener("change",()=>load().catch(e=>alert(e.message)));
+$("claim").addEventListener("click",async()=>{
+ $("claim").disabled=true;try{const result=await agent({action:"claim",worker_id:workerId});if(!result.claimed){$("active").textContent=result.message||"No eligible tasks";return;}
+ activeTask={job_id:result.job_id,worker_id:workerId,case_id:result.package.submissionCaseId};activePackage=result.package;
+ const transferred=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{window.removeEventListener("message",handler);reject(new Error("Browser extension did not respond. Reload it and try again."));},4000);const handler=e=>{if(e.source!==window||e.origin!==location.origin||e.data?.type!=="VELORA_EXTENSION_EXPORT_RESULT")return;clearTimeout(timer);window.removeEventListener("message",handler);e.data.result?.ok?resolve(e.data.result):reject(new Error(e.data.result?.error||"Extension rejected package"));};window.addEventListener("message",handler);window.postMessage({type:"VELORA_EXPORT_APPLICATION_TO_EXTENSION",payload:result.package},location.origin);});
+ $("active").textContent="Claimed "+result.package.applicationType+" case: "+result.package.roleTitle+"\nTask: "+result.job_id+"\nOfficial form: "+result.package.sourceUrl+"\nCV and "+(result.package.supportingDocuments||[]).length+" supporting document(s) transferred. Review each page; no submit action is performed.";
+ $("open").disabled=false;for(const id of ["filled","blocked","unknown","receipt-btn"])$(id).disabled=false;window.open(result.package.sourceUrl,"_blank","noopener,noreferrer");
+ }catch(e){$("active").textContent=e.message||"Could not claim case";}finally{$("claim").disabled=false;}
+});
+$("open").addEventListener("click",()=>{if(activePackage?.sourceUrl)window.open(activePackage.sourceUrl,"_blank","noopener,noreferrer");});
+window.addEventListener("message",e=>{if(e.source!==window||e.origin!==location.origin||e.data?.type!=="VELORA_AGENT_REPORT")return;latestReport=e.data.report||{};$("report").textContent=JSON.stringify(latestReport,null,2);if(latestReport.receiptCandidate?.url){$("receipt-url").value=latestReport.receiptCandidate.url;if(latestReport.receiptCandidate.reference)$("receipt").value=latestReport.receiptCandidate.reference;}});
+async function report(outcome,data){if(!activeTask)throw new Error("Claim a case first");const result=await agent({action:"report",job_id:activeTask.job_id,worker_id:workerId,outcome,report:data||latestReport||{}});$("active").textContent="Recorded "+outcome+". No application is marked Submitted automatically.";if(["filled","receipt_detected"].includes(outcome))for(const id of ["filled","blocked","unknown","receipt-btn"])$(id).disabled=true;await load();}
+$("filled").addEventListener("click",()=>report("filled",{...(latestReport||{}),note:"User confirmed supported form fields were filled and reviewed; not submitted."}).catch(e=>alert(e.message)));
+$("blocked").addEventListener("click",()=>report("blocked",latestReport||{reason:"Human checkpoint required"}).catch(e=>alert(e.message)));
+$("unknown").addEventListener("click",()=>report("submission_unknown",latestReport||{reason:"Outcome uncertain; automatic retry must be blocked"}).catch(e=>alert(e.message)));
+$("receipt-btn").addEventListener("click",()=>{const ref=$("receipt").value.trim(),url=$("receipt-url").value.trim();if(!ref&&!url.startsWith("https://")){alert("Enter an actual portal-issued reference or HTTPS confirmation URL.");return;}report("receipt_detected",{...(latestReport||{}),confirmation_reference:ref,confirmation_url:url}).catch(e=>alert(e.message));});
+start().catch(e=>say(e.message||"Could not connect",true));
+</script></body></html>
