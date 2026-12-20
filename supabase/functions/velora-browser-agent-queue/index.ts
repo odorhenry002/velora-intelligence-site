@@ -1,0 +1,75 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+
+const origins = new Set(["https://odorhenry002.github.io","https://velora-intelligence-site.netlify.app"]);
+const headers = (origin:string) => ({
+  "Access-Control-Allow-Origin": origins.has(origin) ? origin : "https://odorhenry002.github.io",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json",
+  "Vary": "Origin"
+});
+const json = (body:unknown,status=200,origin="") => new Response(JSON.stringify(body),{status,headers:headers(origin)});
+const env=(k:string)=>Deno.env.get(k)||"";
+
+Deno.serve(async(req:Request)=>{
+  const origin=req.headers.get("Origin")||"";
+  if(req.method==="OPTIONS") return new Response("ok",{headers:headers(origin)});
+  if(req.method!=="POST") return json({error:"POST required"},405,origin);
+  if(origin&&!origins.has(origin)) return json({error:"Origin not allowed"},403,origin);
+  const auth=req.headers.get("Authorization")||"";
+  if(!auth.startsWith("Bearer ")) return json({error:"Sign in is required."},401,origin);
+  const url=env("SUPABASE_URL"), key=env("SUPABASE_ANON_KEY")||env("SUPABASE_PUBLISHABLE_KEY");
+  if(!url||!key) return json({error:"Browser execution service is not configured."},503,origin);
+  const db=createClient(url,key,{global:{headers:{Authorization:auth}},auth:{persistSession:false,autoRefreshToken:false}});
+  const {data:who,error:whoErr}=await db.auth.getUser();
+  if(whoErr||!who.user) return json({error:"Session expired. Sign in again."},401,origin);
+  let body:any; try{body=await req.json();}catch{return json({error:"Valid JSON is required."},400,origin);}
+  const action=String(body.action||"claim");
+  const workerId=String(body.worker_id||"").slice(0,120);
+  if(workerId.length<8) return json({error:"A stable worker_id is required."},400,origin);
+
+  if(action==="claim"){
+    const {data:jobs,error}=await db.rpc("velora_claim_browser_application_tasks",{p_worker_id:workerId,p_limit:1});
+    if(error) return json({error:error.message||"Could not claim application work."},error.code==="42501"?403:500,origin);
+    if(!jobs?.length) return json({ok:true,claimed:false,message:"No eligible, verified application routes are ready in the queue."},200,origin);
+    const job=jobs[0];
+    const ref=(job.input_refs||[]).find((x:any)=>x.entity_type==="job_application");
+    if(!ref?.entity_id) return json({error:"Claimed task has no application reference; task must be inspected."},500,origin);
+    const {data:app,error:appErr}=await db.from("job_applications")
+      .select("id,organization_id,role_title,verified_submission_url,portal_provider,portal_adapter_version")
+      .eq("id",ref.entity_id).eq("created_by",who.user.id).maybeSingle();
+    if(appErr||!app) return json({error:"Claimed application is unavailable."},404,origin);
+    const packageResponse=await fetch(url+"/functions/v1/velora-browser-application-package",{
+      method:"POST",headers:{"Content-Type":"application/json","Authorization":auth,"apikey":key},
+      body:JSON.stringify({organization_id:app.organization_id,application_id:app.id})
+    });
+    const applicationPackage=await packageResponse.json().catch(()=>({error:"Package generation failed."}));
+    if(!packageResponse.ok) return json({error:applicationPackage.error||"Could not build the tailored application package.",job_id:job.id,lease_held:true},packageResponse.status,origin);
+    applicationPackage.sourceUrl=app.verified_submission_url;
+    applicationPackage.targetHost=new URL(app.verified_submission_url).hostname.toLowerCase();
+    applicationPackage.portalProvider=app.portal_provider||"generic";
+    applicationPackage.portalAdapterVersion=app.portal_adapter_version||"";
+    applicationPackage.autoSubmitAllowed=false;
+    applicationPackage.routeMode="fill_and_review";
+    return json({ok:true,claimed:true,job_id:job.id,worker_id:workerId,application_id:app.id,package:applicationPackage,
+      instructions:"Open the official URL, grant permission for this site, and let Velora fill supported fields. Review all pages and checkpoints. This task cannot submit automatically in the current release."},200,origin);
+  }
+
+  if(action==="heartbeat"){
+    const {data,error}=await db.rpc("velora_heartbeat_browser_application_task",{p_job_id:body.job_id,p_worker_id:workerId});
+    if(error) return json({error:error.message},403,origin);
+    return json({ok:true,data},200,origin);
+  }
+  if(action==="report"){
+    const allowed=["filled","blocked","submission_unknown","receipt_detected"];
+    const outcome=String(body.outcome||"");
+    if(!allowed.includes(outcome)) return json({error:"Unsupported report outcome."},400,origin);
+    const report=body.report&&typeof body.report==="object"?body.report:{};
+    const {data,error}=await db.rpc("velora_report_browser_application_task",{
+      p_job_id:body.job_id,p_worker_id:workerId,p_report:report,p_outcome:outcome
+    });
+    if(error) return json({error:error.message},403,origin);
+    return json({ok:true,data},200,origin);
+  }
+  return json({error:"Unsupported action."},400,origin);
+});
