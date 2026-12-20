@@ -21,6 +21,7 @@ const collectionPolicy = read("docs/GLOBAL_OPPORTUNITY_COLLECTION_POLICY.md");
 const actionCentre = read("action-control-centre.html");
 const commercialLifecycle = read("supabase/migrations/20261218210000_commercial_application_contract_lifecycle.sql");
 const submissionEvidence = read("supabase/migrations/20261220160000_evidence_backed_portal_submission_confirmation.sql");
+const submissionHandoffGuard = read("supabase/migrations/20261220170000_require_completed_handoff_for_submitted.sql");
 const applicationCommand = read("application-command-centre.html");
 
 check("one automatic Pages deployment workflow", () => {
@@ -113,6 +114,8 @@ check("portal submission confirmation requires human attestation and evidence", 
   assert.match(submissionEvidence, /and initiated_by = v_user_id/);
   assert.match(submissionEvidence, /requires a submission reference or evidence URL/i);
   assert.match(submissionEvidence, /before insert or update of status, submitted_at, submission_reference, submission_evidence_url/i);
+  assert.match(submissionHandoffGuard, /h\.state = 'completed'/);
+  assert.match(submissionHandoffGuard, /h\.evidence->>'confirmed_by' = auth\.uid\(\)::text/);
   assert.match(applicationCommand, /I personally submitted — record evidence/);
   assert.match(applicationCommand, /velora_confirm_portal_submission/);
 });
