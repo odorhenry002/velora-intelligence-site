@@ -42,7 +42,7 @@ begin
     select a.organization_id,v_user,'application_draft',left('Browser application execution: '||a.role_title,240),
       'Use only the verified official application route. Complete supported truthful fields and attach the exact tailored CV and linked supporting documents. Never bypass CAPTCHA, MFA, consent, legal declarations, signatures, fees or other human checkpoints. Never retry an uncertain submission.',
       jsonb_build_array(jsonb_build_object('entity_type','job_application','entity_id',a.id::text)),
-      jsonb_build_object('execution_state','queued','submission_allowed',false),'queued',70,false,
+      jsonb_build_object('execution_state','queued','submission_allowed',false),'queued',70,true,
       'application-execution:'||a.id::text,'application_submission',a.source_opportunity_id
     from public.job_applications a
     where a.organization_id=v_org and a.created_by=v_user and a.status='Ready for review'
@@ -145,3 +145,55 @@ end;
 $function$;
 revoke all on function public.velora_report_browser_application_task(uuid,text,jsonb,text) from public,anon;
 grant execute on function public.velora_report_browser_application_task(uuid,text,jsonb,text) to authenticated;
+
+
+-- Keep browser application jobs out of the general-purpose worker. They have a separate
+-- browser-session lease and must not be consumed by the background task worker.
+create or replace function private.claim_automation_jobs(p_worker_id text,p_limit integer default 1,p_lease_seconds integer default 300)
+returns setof public.automation_jobs language plpgsql security definer set search_path=''
+as $function$
+declare v_limit integer:=least(greatest(coalesce(p_limit,1),1),10); v_lease_seconds integer:=least(greatest(coalesce(p_lease_seconds,300),30),1800);
+begin
+ if p_worker_id is null or length(trim(p_worker_id))<8 or length(p_worker_id)>120 then raise exception 'A worker identifier between 8 and 120 characters is required'; end if;
+ return query
+ with candidates as (
+  select j.id from public.automation_jobs j where j.available_at<=now() and j.attempts<j.max_attempts
+   and coalesce(j.task_family,'')<>'application_submission'
+   and (not j.requires_human_approval or j.approved_at is not null)
+   and (j.status='queued' or (j.status='running' and (j.locked_at is null or j.locked_at<now()-make_interval(secs=>v_lease_seconds))))
+  order by j.priority desc,j.created_at asc for update skip locked limit v_limit
+ ), claimed as (
+  update public.automation_jobs j set status='running',attempts=j.attempts+1,locked_at=now(),locked_by=p_worker_id,
+   started_at=coalesce(j.started_at,now()),updated_at=now() from candidates c where j.id=c.id returning j.*
+ ), logged as (
+  insert into public.automation_job_events(organization_id,job_id,actor_id,event_type,message,details)
+  select c.organization_id,c.id,null,'claimed','Job claimed by trusted worker',jsonb_build_object('worker_id',p_worker_id,'attempt',c.attempts)
+  from claimed c returning job_id
+ ) select c.* from claimed c join logged l on l.job_id=c.id;
+end;
+$function$;
+
+create or replace function private.claim_automation_jobs(p_organization_id uuid,p_worker_id text,p_limit integer default 1,p_lease_seconds integer default 300)
+returns setof public.automation_jobs language plpgsql security definer set search_path=''
+as $function$
+declare v_limit integer:=least(greatest(coalesce(p_limit,1),1),10); v_lease_seconds integer:=least(greatest(coalesce(p_lease_seconds,300),30),1800);
+begin
+ if p_organization_id is null then raise exception 'Organization is required'; end if;
+ if p_worker_id is null or length(trim(p_worker_id))<8 or length(p_worker_id)>120 then raise exception 'A worker identifier between 8 and 120 characters is required'; end if;
+ return query
+ with candidates as (
+  select j.id from public.automation_jobs j where j.organization_id=p_organization_id and j.available_at<=now()
+   and j.attempts<j.max_attempts and coalesce(j.task_family,'')<>'application_submission'
+   and (not j.requires_human_approval or j.approved_at is not null)
+   and (j.status='queued' or (j.status='running' and (j.locked_at is null or j.locked_at<now()-make_interval(secs=>v_lease_seconds))))
+  order by j.priority desc,j.created_at asc for update skip locked limit v_limit
+ ), claimed as (
+  update public.automation_jobs j set status='running',attempts=j.attempts+1,locked_at=now(),locked_by=p_worker_id,
+   started_at=coalesce(j.started_at,now()),updated_at=now() from candidates c where j.id=c.id returning j.*
+ ), logged as (
+  insert into public.automation_job_events(organization_id,job_id,actor_id,event_type,message,details)
+  select c.organization_id,c.id,null,'claimed','Job claimed by trusted worker',jsonb_build_object('worker_id',p_worker_id,'attempt',c.attempts)
+  from claimed c returning job_id
+ ) select c.* from claimed c join logged l on l.job_id=c.id;
+end;
+$function$;
