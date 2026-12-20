@@ -15,7 +15,7 @@ Version 0.1.0 is the first browser-side execution component for the Velora Job C
 - This is a browser-side autofill foundation, not a claim of universal portal auto-submission.
 - Version 0.1.0 does not click Submit, apply to multiple jobs unattended, or run while the browser is closed.
 - It does not bypass CAPTCHA, MFA, login, legal declarations, consent, signatures, eligibility attestations, or sensitive demographic questions.
-- Required file uploads are reported as blockers. A tailored CV file-attachment pipeline is a separate implementation step.
+- A role-tailored CV PDF is fetched from the authenticated Velora package endpoint and attached to clearly labelled resume/CV fields when the browser allows it. Other required uploads remain blockers.
 - The generic adapter only works on the exact HTTPS host (or a subdomain) of the application URL saved in Velora. Starter field selectors are included for Greenhouse, Lever, Workday, SAP SuccessFactors and Ashby, but they are not yet live-validated against employer-specific forms. No provider is marked verified.
 - Do not enable it on a website unless the website's terms and the user's account permissions allow the workflow.
 
