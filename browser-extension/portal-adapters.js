@@ -30,10 +30,11 @@
       lastName: ['input[data-automation-id="legalNameSection_lastName"]'],
       email: ['input[data-automation-id="email"]'],
       phone: ['input[data-automation-id*="phone-number"]'],
-      location: ['input[data-automation-id*="addressSection_addressLine1"]']
+      location: ['input[data-automation-id*="addressSection_city"]']
     },
     successfactors: {
-      fullName: ['input[id*="firstName" i]'],
+      firstName: ['input[id*="firstName" i]'],
+      lastName: ['input[id*="lastName" i]'],
       email: ['input[type="email"]'],
       phone: ['input[type="tel"]']
     },
