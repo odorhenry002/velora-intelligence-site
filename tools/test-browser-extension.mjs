@@ -43,6 +43,12 @@ test("only Velora origins can export an application package", () => {
   assert.match(bridge, /event\.source !== window/);
   assert.match(bridge, /event\.origin !== location\.origin/);
 });
+test("only the extension popup can confirm a redirected HTTPS application host", () => {
+  assert.match(background, /VELORA_SET_APPLICATION_TARGET/);
+  assert.match(background, /Only the extension popup can change the application target/);
+  assert.match(background, /target\.protocol !== "https:"/);
+  assert.match(popup, /VELORA_SET_APPLICATION_TARGET/);
+});
 test("saved application data is readable only by the extension popup or the exact target host", () => {
   assert.match(background, /fromPopup/);
   assert.match(background, /senderHost === value\.targetHost/);
