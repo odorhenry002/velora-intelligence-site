@@ -130,3 +130,22 @@ test("portal agent flags receipt-page candidates without self-certifying submiss
   assert.match(consolePage, /latestReport\.receiptCandidate/);
   assert.match(consolePage, /Record detected receipt/);
 });
+
+test("unified submission cases normalize jobs, grants, tenders, freelance and suppliers", () => {
+ const migration = read("supabase/migrations/20261221010000_submission_case_documents_and_heartbeat.sql");
+ const endpoint = read("supabase/functions/velora-submission-agent-queue/index.ts");
+ const hub = read("submission-hub.html");
+ assert.match(migration, /velora_submission_cases/);
+ assert.match(migration, /application_type in \('job','grant','tender','freelance','supplier'\)/);
+ assert.match(migration, /velora_claim_submission_tasks/);
+ assert.match(migration, /velora_report_submission_task/);
+ assert.match(endpoint, /velora_sync_submission_cases/);
+ assert.match(endpoint, /velora_claim_submission_tasks/);
+ assert.match(endpoint, /velora_report_submission_task/);
+ assert.match(endpoint, /autoSubmitAllowed:false/);
+ assert.match(hub, /Grants/);
+ assert.match(hub, /Tenders/);
+ assert.match(hub, /Freelance/);
+ assert.match(hub, /Suppliers/);
+ assert.match(hub, /VELORA_EXPORT_APPLICATION_TO_EXTENSION/);
+});
