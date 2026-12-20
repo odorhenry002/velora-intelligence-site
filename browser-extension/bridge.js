@@ -1,0 +1,19 @@
+(() => {
+  const allowed = new Set([
+    "https://odorhenry002.github.io",
+    "https://velora-intelligence-site.netlify.app"
+  ]);
+  if (!allowed.has(location.origin)) return;
+  window.addEventListener("message", async (event) => {
+    if (event.source !== window || event.origin !== location.origin) return;
+    if (event.data?.type !== "VELORA_EXPORT_APPLICATION_TO_EXTENSION") return;
+    const result = await chrome.runtime.sendMessage({
+      type: "VELORA_SAVE_APPLICATION_PACKAGE",
+      payload: event.data.payload
+    });
+    window.postMessage({
+      type: "VELORA_EXTENSION_EXPORT_RESULT",
+      result: result || { ok: false, error: "Extension did not respond." }
+    }, location.origin);
+  });
+})();
