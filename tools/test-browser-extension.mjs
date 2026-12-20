@@ -88,6 +88,7 @@ test("durable browser queue uses authenticated atomic claims and worker leases",
   assert.match(queueEndpoint, /velora_report_browser_application_task/);
   assert.match(queueMigration, /FOR UPDATE OF j SKIP LOCKED/i);
   assert.match(queueMigration, /UNIQUE|idempotency_key/);
+  assert.match(queueMigration, /adapter_verified boolean not null default false/);
   assert.match(queueMigration, /submission_unknown/);
   assert.match(queueMigration, /automatic_retry_blocked/);
 });
