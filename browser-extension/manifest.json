@@ -3,23 +3,36 @@
   "name": "Velora Application Assistant",
   "version": "0.1.0",
   "description": "Securely transfers a prepared Velora application to an employer form and fills supported fields in your browser.",
-  "permissions": ["storage", "activeTab", "scripting"],
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
   "host_permissions": [
     "https://odorhenry002.github.io/velora-intelligence-site/*",
     "https://velora-intelligence-site.netlify.app/*"
   ],
-  "optional_host_permissions": ["https://*/*"],
-  "background": { "service_worker": "background.js" },
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
     "default_title": "Velora Application Assistant",
     "default_popup": "popup.html"
   },
-  "content_scripts": [{
-    "matches": [
-      "https://odorhenry002.github.io/velora-intelligence-site/*",
-      "https://velora-intelligence-site.netlify.app/*"
-    ],
-    "js": ["bridge.js"],
-    "run_at": "document_idle"
-  }]
+  "content_scripts": [
+    {
+      "matches": [
+        "https://odorhenry002.github.io/velora-intelligence-site/*",
+        "https://velora-intelligence-site.netlify.app/*"
+      ],
+      "js": [
+        "portal-adapters.js",
+        "bridge.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
 }
