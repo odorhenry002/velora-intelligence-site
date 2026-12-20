@@ -82,6 +82,7 @@
     if (form.querySelector('input[type="checkbox"][required]')) blockers.push("Required consent/declaration checkbox detected. Review and complete it yourself.");
     if (form.querySelector('input[type="file"]')) blockers.push("A document upload field is present and requires a supported file-attachment workflow.");
     await chrome.runtime.sendMessage({ type: "VELORA_PORTAL_REPORT", host: location.hostname, filled: filled.length, skipped, blockers });
+    document.getElementById("velora-portal-assistant-banner")?.remove();
     const banner = document.createElement("div");
     banner.id = "velora-portal-assistant-banner";
     banner.style.cssText = "position:fixed;z-index:2147483647;bottom:16px;right:16px;max-width:340px;padding:14px 16px;background:#10243a;color:#edf4ff;border:1px solid #63e6be;border-radius:12px;font:14px/1.45 system-ui;box-shadow:0 8px 28px #0008";
