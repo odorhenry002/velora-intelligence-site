@@ -56,7 +56,7 @@ Deno.serve(async(req:Request)=>{
   const pkg={
    applicationId:c.id,submissionCaseId:c.id,applicationType:c.application_type,roleTitle:c.title,organisation:c.counterparty||"",
    sourceUrl:c.verified_submission_url,targetHost:new URL(c.verified_submission_url).hostname,
-   fullName:who.user.user_metadata?.full_name||"",email:who.user.email||"",phone:"",location:"",
+   fullName:profile?.full_name||who.user.user_metadata?.full_name||"",email:profile?.email||who.user.email||"",phone:profile?.phone||"",location:profile?.location||"",
    coverLetter:c.cover_letter||"",applicationText:c.narrative||"",cvFileName:cv?.fileName||"",cvMimeType:cv?.mimeType||"",cvBase64:cv?.base64||"",
    supportingDocuments:support,screeningAnswers:(Array.isArray(c.screening_answers)?c.screening_answers:[]).filter((q:any)=>q?.answerStatus==="user_confirmed"&&Array.isArray(q.evidenceRefs)&&q.evidenceRefs.length>0),
    portalProvider:c.portal_provider||"generic",portalAdapterVersion:c.portal_adapter_version||"",adapterVerified:c.adapter_verified===true,
