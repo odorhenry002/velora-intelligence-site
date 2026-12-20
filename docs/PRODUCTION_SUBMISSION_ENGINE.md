@@ -1,0 +1,39 @@
+# Velora production submission engine — integrated phase 1
+
+## Architecture decisions
+
+Velora already has durable PostgreSQL execution infrastructure. This implementation extends the existing \`automation_jobs\`, \`job_applications\`, \`velora_action_requests\`, \`velora_portal_submission_attempts\`, \`velora_action_audit\`, \`commercial_applications\`, \`commercial_contracts\`, and \`sector_opportunities\` tables. It does not create the ZIP's isolated \`velora_se\` schema or a second queue.
+
+The existing \`velora_worker_claim_jobs\` RPC uses the private worker claim implementation. Existing application preparation uses \`velora_claim_application_preparation_jobs\`. Existing Gmail sending remains in \`velora-email-auto-sender\`; this phase does not send new email or enable ATS connectors.
+
+## Email uncertainty reconciliation
+
+The deployed \`velora-email-reply-monitor\` is extended to inspect Gmail Sent for actions already marked \`send_uncertain\`. A match is accepted only when recipient and subject match exactly, Gmail's internal timestamp is within ten minutes of the action's last update, and exactly one candidate exists.
+
+A unique match changes the action to provider-accepted/executed, updates the existing portal attempt to \`awaiting_human\`, and records an audit event. It does not mark the job application as Submitted. Zero or multiple candidates remain uncertain and require manual reconciliation. No resend is performed.
+
+The existing reply monitor continues tracking replies and bounces on known Gmail threads. Gmail Sent evidence establishes only provider acceptance, not delivery or employer acknowledgement.
+
+## Operations view
+
+Migration \`20261220150000_submission_operations_observability.sql\` adds two indexes and a read-only \`security_invoker\` view over existing tables. It separates prepared, queued, awaiting-review, provider-accepted, uncertain, failed and evidence-confirmed submission counts and reports connector, queue, commercial, contract and payment-evidence metrics.
+
+The migration is additive and has explicit rollback statements. It does not alter or delete existing rows.
+
+## Run and deploy
+
+- Tests: \`node --test tools/test-submission-reconciler.mjs\`
+- Source validation: \`node tools/validate-site.mjs\`
+- Contract tests: \`node tools/test-source-contracts.mjs\`
+- Apply the migration only after the exact live schema and RLS review.
+- Deploy \`supabase/functions/velora-email-reply-monitor\` with \`index.ts\` and \`core.mjs\`.
+- The existing active cron job \`velora-email-reply-monitor-10m\` invokes this function; no additional schedule is needed.
+
+## Known limits
+
+- This phase reconciles Gmail Sent evidence for uncertain messages; it does not prove recipient delivery or employer application receipt.
+- No applicant-accessible Greenhouse/Lever/Workday/Ashby API has been verified. Existing portal connectors remain disabled.
+- No real external application was submitted by this phase.
+- Portal handoff remains a user-operated official destination workflow.
+- Freelance, tender, grant, supplier, RFQ and commercial workflows continue to use existing discovery and approval records; this phase adds operational visibility, not new provider adapters.
+- The 20,000/day target is not measured throughput.
