@@ -27,7 +27,7 @@
     if (/(full name|your name|applicant name|name of applicant)/.test(label)) return p.fullName;
     if (/(e mail|email address|email)/.test(label)) return p.email;
     if (/(phone|mobile|telephone)/.test(label)) return p.phone;
-    if (/(city|location|current address|address line|town)/.test(label)) return p.location;
+    if (/(city|location|current address|town)/.test(label)) return p.location;
     if (/(linkedin)/.test(label)) return p.linkedinUrl;
     if (/(portfolio|personal website|website url)/.test(label)) return p.portfolioUrl;
     if (/(cover letter|letter of motivation|motivation letter)/.test(label)) return p.coverLetter;
