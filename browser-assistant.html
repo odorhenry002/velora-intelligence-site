@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07111f"><title>Velora Browser Assistant | Velora Intelligence</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52;--warn:#ffd58a}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,var(--bg),#10243a);color:var(--ink);font:15px/1.6 system-ui,Arial,sans-serif}main{width:min(980px,94%);margin:auto;padding:24px 0 60px}a{color:var(--accent)}h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;margin:12px 0}h2{font-size:1.2rem}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}.step{padding:12px 0;border-top:1px solid var(--line)}.step:first-child{border-top:0}.pill{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:3px 10px;color:var(--accent);font-size:.82rem}.button{display:inline-block;background:var(--accent);color:#062018;text-decoration:none;font-weight:800;border-radius:9px;padding:11px 15px;margin:7px 8px 7px 0}.warning{border-color:#8d6c35;color:var(--warn)}code{background:#07111f;padding:2px 5px;border-radius:5px}
+</style></head><body><main>
+<p class="pill">VELORA / BROWSER EXECUTION</p>
+<h1>Velora Application Assistant</h1>
+<p class="muted">A Chrome extension that moves a prepared, role-specific application from Velora into the employer's actual application form, fills supported fields and attaches the tailored CV PDF where the form allows it.</p>
+<div class="panel">
+<h2>Install the extension</h2>
+<div class="step"><strong>1. Download the current Velora source</strong><br><a class="button" href="https://github.com/odorhenry002/velora-intelligence-site/archive/refs/heads/main.zip">Download repository ZIP</a> Extract the ZIP on your Windows laptop.</div>
+<div class="step"><strong>2. Open Chrome extensions</strong><br>Go to <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, then choose <strong>Load unpacked</strong>.</div>
+<div class="step"><strong>3. Select the extension folder</strong><br>Choose the extracted <code>velora-intelligence-site-main/browser-extension</code> folder. Keep the folder on your laptop so Chrome can load it.</div>
+<div class="step"><strong>4. Prepare an application in Velora</strong><br>Sign in to Velora, open <a href="./application-engine.html">Application Engine</a>, prepare the role-tailored CV, cover letter and application answers, then choose <strong>Send to browser assistant</strong>.</div>
+<div class="step"><strong>5. Open the actual application form</strong><br>Open the official listing and follow its Apply link to the employer/ATS form. In the extension popup, choose <strong>Use this site for this application</strong>, then <strong>Enable on this website</strong>. Grant access only to that site.</div>
+<div class="step"><strong>6. Review and finish</strong><br>Velora fills supported fields and attaches the tailored CV when possible. Review every field, resolve any blockers, and complete the final submission yourself.</div>
+</div>
+<div class="panel">
+<h2>Starter ATS adapters</h2>
+<p>Greenhouse, Lever, Workday, SAP SuccessFactors and Ashby have starter field selectors. Employer-specific form layouts vary, so these adapters are not yet certified or marked production-verified. Generic HTTPS forms are handled through conservative label matching.</p>
+</div>
+<div class="panel warning">
+<h2>Current execution boundary</h2>
+<p>This release does not click the final Submit button, submit applications while Chrome is closed, or claim universal portal coverage. It does not bypass CAPTCHA, MFA, legal declarations, signatures, fees or binding terms. Required unsupported documents are shown as blockers. No portal connector is currently marked verified.</p>
+<p>Automatic final submission is a later stage for permitted, live-tested integrations with complete candidate data and explicit account opt-in. Email remains a separate route and is used only when the opportunity requests an email application.</p>
+</div>
+<p class="muted">Source code: <a href="https://github.com/odorhenry002/velora-intelligence-site/tree/main/browser-extension">browser-extension directory</a> · <a href="./job-copilot.html">Job Copilot</a> · <a href="./application-engine.html">Application Engine</a></p>
+</main></body></html>
