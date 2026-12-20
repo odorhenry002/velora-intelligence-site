@@ -10,6 +10,17 @@ async function refresh() {
     ? "Last page: " + report.report.host + "\nFields filled: " + report.report.filled + "\nBlockers: " + (report.report.blockers.join("; ") || "None reported")
     : "No page report yet.";
 }
+$("target").addEventListener("click", async () => {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const url = new URL(tab.url);
+    if (url.protocol !== "https:") throw new Error("Only HTTPS application pages are supported.");
+    const result = await chrome.runtime.sendMessage({ type: "VELORA_SET_APPLICATION_TARGET", targetUrl: url.href });
+    if (!result?.ok) throw new Error(result?.error || "Could not confirm this application host.");
+    $("status").textContent = "Application target confirmed: " + result.targetHost + ". Now enable the extension on this website.";
+    await refresh();
+  } catch (e) { $("status").textContent = e.message || "Could not confirm this application target."; }
+});
 $("enable").addEventListener("click", async () => {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
