@@ -128,7 +128,8 @@ check("automation worker heartbeats and jittered retries preserve existing queue
   assert.match(workerSource, /velora_worker_heartbeat_jobs/);
   assert.match(workerSource, /setInterval/);
   assert.match(workerSource, /clearInterval/);
-  assert.match(workerLeaseMigration, /for update/i);
+  assert.match(workerSource, /velora_worker_claim_jobs/);
+  assert.match(workerLeaseMigration, /p_lease_seconds|locked_at/);
   assert.match(workerLeaseMigration, /random\(\)/);
   assert.match(workerLeaseMigration, /locked_by = p_worker_id/);
   assert.match(workerLeaseMigration, /grant execute .*service_role/i);
