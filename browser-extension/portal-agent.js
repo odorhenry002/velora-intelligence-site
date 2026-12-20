@@ -60,6 +60,8 @@
     const skipped = [];
     const blockers = [];
     const form = document.querySelector("form") || document;
+    const adapterResult = window.VeloraPortalAdapters?.applyKnownFields(form, pkg) || { provider: "generic", filled: 0, fields: [] };
+    if (adapterResult.fields?.length) filled.push(...adapterResult.fields);
     const fields = Array.from(form.querySelectorAll("input:not([type=hidden]):not([type=password]):not([type=submit]):not([type=button]):not([type=file]), textarea, select"));
     for (const el of fields) {
       if (!visible(el) || el.type === "checkbox" || el.type === "radio" || el.dataset.veloraFilled === "1") continue;
