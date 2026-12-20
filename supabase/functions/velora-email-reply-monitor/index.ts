@@ -1,0 +1,173 @@
+import { withSupabase } from "npm:@supabase/server@1";
+import { chooseUniqueSentMatch, headerValue } from "./core.mjs";
+
+const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
+const SENDER = "odorhenry56@gmail.com";
+const env = (k: string) => Deno.env.get(k) || "";
+const json = (body: unknown, status = 200) => Response.json(body, { status });
+function decode64(v: string) { return Uint8Array.from(atob(v), (c) => c.charCodeAt(0)); }
+
+async function accessToken(db: any) {
+  const clientId = env("GOOGLE_CLIENT_ID"), clientSecret = env("GOOGLE_CLIENT_SECRET"), keyText = env("GMAIL_TOKEN_ENCRYPTION_KEY");
+  if (!clientId || !clientSecret || !keyText) throw new Error("Google OAuth server configuration is incomplete.");
+  const { data: c, error } = await db.from("velora_gmail_connections").select("*").eq("organization_id", ORG_ID).eq("email", SENDER).eq("connection_status", "connected").maybeSingle();
+  if (error || !c) throw new Error("The authorised Gmail connection is unavailable.");
+  const keyBytes = decode64(keyText);
+  if (keyBytes.length !== 32) throw new Error("Gmail encryption key is invalid.");
+  const cryptoKey = await crypto.subtle.importKey("raw", keyBytes, { name: "AES-GCM" }, false, ["decrypt"]);
+  const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: decode64(c.refresh_token_iv) }, cryptoKey, decode64(c.refresh_token_ciphertext));
+  const refreshToken = new TextDecoder().decode(clear);
+  const response = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, refresh_token: refreshToken, grant_type: "refresh_token" }) });
+  const data = await response.json();
+  if (!response.ok || !data.access_token) throw new Error("Google token refresh failed.");
+  return data.access_token as string;
+}
+
+const header = (msg: any, name: string) => (msg.payload?.headers || []).find((h: any) => String(h.name).toLowerCase() === name.toLowerCase())?.value || "";
+
+function kindOf(from: string, subject: string, autoSubmitted: string) {
+  if (/mailer-daemon|postmaster/i.test(from) || /(delivery status notification|undeliverable|returned mail|delivery (has )?failed|failure notice)/i.test(subject)) return "bounce";
+  if ((autoSubmitted && autoSubmitted.toLowerCase() !== "no") || /(automatic reply|auto-?reply|out of office|autoreply)/i.test(subject)) return "acknowledgement";
+  return "reply";
+}
+
+function classify(text: string) {
+  if (/(unsubscribe|remove me|stop (emailing|contacting)|do not contact|don'?t contact|not interested)/i.test(text)) return "not_interested";
+  if (/(how much|price|pricing|cost|fee|quote|rate)/i.test(text)) return "price_question";
+  if (/(interested|call|meeting|schedule|scope|proposal|please send|more details|yes)/i.test(text)) return "interested";
+  return "other_reply";
+}
+
+export default {
+  fetch: withSupabase({ auth: "secret:velora_scheduler" }, async (req, ctx) => {
+    if (req.method !== "POST") return json({ error: "POST required" }, 405);
+    const db = ctx.supabaseAdmin;
+    const since = new Date(Date.now() - 30 * 86400000).toISOString();
+    const { data: uncertainActions, error: uncertainError } = await db.from("velora_action_requests")
+      .select("id,application_id,payload,result,recipient,subject,created_at,updated_at")
+      .eq("organization_id", ORG_ID).eq("action_type", "email").eq("status", "send_uncertain")
+      .gte("updated_at", since).order("updated_at", { ascending: true }).limit(10);
+    if (uncertainError) return json({ ok: false, error: "Could not load uncertain email actions." }, 500);
+
+    const { data: actions, error: actionError } = await db.from("velora_action_requests").select("id,payload,result,recipient")
+      .eq("organization_id", ORG_ID).eq("action_type", "email").eq("status", "executed").gte("executed_at", since)
+      .order("executed_at", { ascending: false }).limit(40);
+    if (actionError) return json({ ok: false, error: "Could not load sent email threads." }, 500);
+    if (!actions?.length && !uncertainActions?.length) return json({ ok: true, checked: 0, reconciled: 0, note: "No sent or uncertain emails to monitor." });
+
+    const { data: watch } = actions?.length
+      ? await db.from("velora_email_watch").select("action_request_id,last_checked_at").in("action_request_id", actions.map((a: any) => a.id))
+      : { data: [] };
+    const last = new Map((watch || []).map((w: any) => [w.action_request_id, new Date(w.last_checked_at).getTime()]));
+    const batch = [...(actions || [])].sort((a: any, b: any) => (last.get(a.id) || 0) - (last.get(b.id) || 0)).slice(0, 6);
+
+    let token: string;
+    try { token = await accessToken(db); } catch (e) { return json({ ok: false, error: String((e as Error).message) }, 200); }
+
+    const reconciliation = { checked: 0, matched: 0, not_found: 0, ambiguous: 0, errors: 0 };
+    for (const action of uncertainActions || []) {
+      try {
+        const recipient = String(action.recipient || "").trim();
+        const subject = String(action.subject || "").replace(/[\r\n"\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+        const attemptedAt = Date.parse(action.updated_at || "");
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient) || !subject || !Number.isFinite(attemptedAt)) {
+          reconciliation.not_found++; continue;
+        }
+        const day = (ms: number) => new Date(ms).toISOString().slice(0, 10).replace(/-/g, "/");
+        const query = "in:sent to:" + recipient + ' subject:"' + subject + '" after:' + day(attemptedAt - 86400000) + " before:" + day(attemptedAt + 86400000);
+        const listResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?q=" + encodeURIComponent(query) + "&maxResults=10", {
+          headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(15000)
+        });
+        if (!listResponse.ok) throw new Error("Gmail Sent search failed with HTTP " + listResponse.status);
+        const listing = await listResponse.json();
+        const messages = [];
+        for (const ref of (listing.messages || []).slice(0, 10)) {
+          const detailResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/" + encodeURIComponent(ref.id) + "?format=metadata&metadataHeaders=To&metadataHeaders=Subject", {
+            headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(15000)
+          });
+          if (detailResponse.ok) messages.push(await detailResponse.json());
+        }
+        reconciliation.checked++;
+        const match = chooseUniqueSentMatch(messages, action);
+        if (match.status === "ambiguous") { reconciliation.ambiguous++; continue; }
+        if (match.status !== "matched") { reconciliation.not_found++; continue; }
+
+        const sentMessage = match.message;
+        const providerResult = {
+          ...(action.result || {}), provider: "gmail", provider_message_id: sentMessage.id,
+          thread_id: sentMessage.threadId || null, provider_status: "accepted",
+          provider_acceptance_reconciled: true, provider_acceptance_reconciled_at: new Date().toISOString(),
+          note: "A unique matching Gmail Sent item was found. This proves provider acceptance only, not recipient delivery or employer application submission."
+        };
+        const { data: updated, error: updateError } = await db.from("velora_action_requests")
+          .update({ status: "executed", executed_at: new Date(Number(sentMessage.internalDate)).toISOString(), result: providerResult, updated_at: new Date().toISOString() })
+          .eq("id", action.id).eq("status", "send_uncertain").select("id").maybeSingle();
+        if (updateError) throw new Error("Could not persist reconciled provider evidence.");
+        if (!updated) continue;
+
+        await db.from("velora_portal_submission_attempts")
+          .update({ status: "awaiting_human", external_reference: sentMessage.id, error_summary: null,
+            evidence: { channel: "gmail_official_email", provider_message_id: sentMessage.id, thread_id: sentMessage.threadId || null,
+              provider_status: "accepted", provider_acceptance_reconciled: true,
+              confirmation: "Gmail Sent contains one exact recipient/subject/time match. Delivery and employer submission remain unconfirmed." },
+            updated_at: new Date().toISOString() })
+          .eq("action_request_id", action.id).eq("status", "unknown");
+        await db.from("velora_action_audit").insert({
+          organization_id: ORG_ID, action_request_id: action.id, actor_id: OWNER_ID,
+          event_type: "email_provider_acceptance_reconciled",
+          details: { provider_message_id: sentMessage.id, thread_id: sentMessage.threadId || null, method: "unique_gmail_sent_match", delivery_confirmed: false, employer_submission_confirmed: false }
+        });
+        if (action.application_id) {
+          await db.from("job_applications").update({
+            next_action: "Gmail provider acceptance reconciled. Await recipient delivery evidence or employer acknowledgement; application is not confirmed submitted.",
+            notes: "Gmail Sent contains a unique matching message ID " + sentMessage.id + ". Provider acceptance only; no employer submission confirmation."
+          }).eq("id", action.application_id).eq("organization_id", ORG_ID).neq("status", "Submitted");
+        }
+        reconciliation.matched++;
+      } catch (_e) { reconciliation.errors++; }
+    }
+
+    const summary = { checked: 0, new_replies: 0, new_bounces: 0, new_acknowledgements: 0, opt_outs: 0, errors: 0 };
+    for (const a of batch) {
+      const threadId = a.result?.thread_id, ourId = a.result?.provider_message_id;
+      const markChecked = () => db.from("velora_email_watch").upsert({ action_request_id: a.id, last_checked_at: new Date().toISOString() });
+      if (!threadId) { await markChecked(); continue; }
+      try {
+        const r = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/threads/" + encodeURIComponent(threadId) + "?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Auto-Submitted", { headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(15000) });
+        if (!r.ok) { summary.errors++; await markChecked(); continue; }
+        const thread = await r.json();
+        summary.checked++;
+        const inbound = (thread.messages || []).filter((m: any) => m.id !== ourId && !header(m, "From").toLowerCase().includes(SENDER));
+        if (inbound.length) {
+          const { data: known } = await db.from("velora_email_events").select("gmail_message_id").in("gmail_message_id", inbound.map((m: any) => m.id));
+          const knownIds = new Set((known || []).map((k: any) => k.gmail_message_id));
+          for (const m of inbound.filter((m: any) => !knownIds.has(m.id))) {
+            const from = header(m, "From"), subject = header(m, "Subject"), snippet = String(m.snippet || "").slice(0, 240);
+            const kind = kindOf(from, subject, header(m, "Auto-Submitted"));
+            const classification = kind === "reply" ? classify(subject + " " + snippet) : kind;
+            const { error: insErr } = await db.from("velora_email_events").insert({
+              organization_id: ORG_ID, action_request_id: a.id, thread_id: threadId, gmail_message_id: m.id, kind, classification,
+              from_address: from.slice(0, 200), subject: subject.slice(0, 300), snippet, received_at: new Date(Number(m.internalDate)).toISOString()
+            });
+            if (insErr) continue;
+            const prospectId = a.payload?.prospect_id;
+            if (kind === "bounce") {
+              summary.new_bounces++;
+              await db.from("velora_action_requests").update({ result: { ...(a.result || {}), delivery_status: "bounced", bounce_detected_at: new Date().toISOString() }, updated_at: new Date().toISOString() }).eq("id", a.id);
+            } else if (kind === "acknowledgement") summary.new_acknowledgements++;
+            else {
+              summary.new_replies++;
+              if (prospectId) {
+                const optOut = classification === "not_interested";
+                if (optOut) summary.opt_outs++;
+                await db.rpc("velora_mark_prospect_from_reply", { p_prospect: prospectId, p_status: optOut ? "do_not_contact" : "replied", p_note: optOut ? "Contact asked not to be contacted. Do not email again." : "Reply received (" + classification + "). Owner to review." });
+              }
+            }
+          }
+        }
+      } catch (_e) { summary.errors++; }
+      await markChecked();
+    }
+    return json({ ok: true, ...summary, reconciliation, note: "Read-only Gmail reconciliation and reply check. Nothing was sent." });
+  })
+};
