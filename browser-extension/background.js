@@ -44,15 +44,26 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           sendResponse({ ok: true, package: null });
           return;
         }
+        const fromPopup = String(sender.url || "").startsWith(chrome.runtime.getURL(""));
+        const senderHost = (() => { try { return new URL(sender.url || "").hostname.toLowerCase(); } catch { return ""; } })();
+        if (!fromPopup && !(senderHost === value.targetHost || senderHost.endsWith("." + value.targetHost))) {
+          throw new Error("Application data is available only to the Velora popup and the saved target website.");
+        }
         sendResponse({ ok: true, package: value });
         return;
       }
       if (message?.type === "VELORA_CLEAR_APPLICATION_PACKAGE") {
+        if (!String(sender.url || "").startsWith(chrome.runtime.getURL(""))) throw new Error("Only the extension popup can clear the saved package.");
         await chrome.storage.local.remove(PACKAGE_KEY);
         sendResponse({ ok: true });
         return;
       }
       if (message?.type === "VELORA_PORTAL_REPORT") {
+        const { [PACKAGE_KEY]: saved } = await chrome.storage.local.get(PACKAGE_KEY);
+        const senderHost = (() => { try { return new URL(sender.url || "").hostname.toLowerCase(); } catch { return ""; } })();
+        if (!saved || !(senderHost === saved.targetHost || senderHost.endsWith("." + saved.targetHost))) {
+          throw new Error("Portal reports are accepted only from the saved application target website.");
+        }
         const report = {
           at: new Date().toISOString(),
           host: String(message.host || "").slice(0, 255),
