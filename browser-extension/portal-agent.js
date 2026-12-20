@@ -62,6 +62,27 @@
     const form = document.querySelector("form") || document;
     const adapterResult = window.VeloraPortalAdapters?.applyKnownFields(form, pkg) || { provider: "generic", filled: 0, fields: [] };
     if (adapterResult.fields?.length) filled.push(...adapterResult.fields);
+    const fileInputs = Array.from(form.querySelectorAll('input[type="file"]')).filter(visible);
+    const resumeInput = fileInputs.find(el => /(resume|cv|curriculum vitae)/i.test(labelsFor(el)));
+    if (resumeInput && pkg.cvBase64 && resumeInput.dataset.veloraFilled !== "1") {
+      try {
+        const binary = atob(pkg.cvBase64);
+        const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+        const file = new File([bytes], pkg.cvFileName || "Velora_Tailored_CV.pdf", { type: "application/pdf" });
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        resumeInput.files = transfer.files;
+        resumeInput.dispatchEvent(new Event("input", { bubbles: true }));
+        resumeInput.dispatchEvent(new Event("change", { bubbles: true }));
+        resumeInput.dataset.veloraFilled = "1";
+        filled.push("tailored CV attachment");
+      } catch { blockers.push("The tailored CV could not be attached automatically. Upload it manually."); }
+    }
+    for (const input of fileInputs) {
+      if (input !== resumeInput && (input.required || input.getAttribute("aria-required") === "true")) {
+        blockers.push("A required non-CV attachment remains and needs manual review.");
+      }
+    }
     const fields = Array.from(form.querySelectorAll("input:not([type=hidden]):not([type=password]):not([type=submit]):not([type=button]):not([type=file]), textarea, select"));
     for (const el of fields) {
       if (!visible(el) || el.type === "checkbox" || el.type === "radio" || el.dataset.veloraFilled === "1") continue;
@@ -78,11 +99,11 @@
       el.dataset.veloraFilled = "1";
       filled.push(label.slice(0, 100));
     }
-    if (form.querySelector('input[type="file"][required], input[type="file"][aria-required="true"]')) blockers.push("Required CV/document upload remains. Velora has not attached a file on this page.");
+    if (form.querySelector('input[type="file"][required], input[type="file"][aria-required="true"]') && !resumeInput?.dataset.veloraFilled) blockers.push("Required CV/document upload remains. Upload the tailored CV manually if the portal rejected the automatic attachment.");
     if (form.querySelector('iframe[src*="captcha"], [class*="captcha" i], [id*="captcha" i], [data-sitekey]')) blockers.push("CAPTCHA detected. Complete it yourself; Velora will not bypass it.");
     if (form.querySelector('input[type="password"], input[autocomplete="one-time-code"]')) blockers.push("Login, password or MFA checkpoint detected. Complete it yourself.");
     if (form.querySelector('input[type="checkbox"][required]')) blockers.push("Required consent/declaration checkbox detected. Review and complete it yourself.");
-    if (form.querySelector('input[type="file"]')) blockers.push("A document upload field is present and requires a supported file-attachment workflow.");
+    if (fileInputs.some(input => input !== resumeInput && !input.required)) blockers.push("Additional document upload fields were not auto-filled. Review them manually.");
     await chrome.runtime.sendMessage({ type: "VELORA_PORTAL_REPORT", host: location.hostname, filled: filled.length, skipped, blockers });
     document.getElementById("velora-portal-assistant-banner")?.remove();
     const banner = document.createElement("div");
