@@ -111,5 +111,5 @@ test("portal reports are relayed to the queue console for explicit outcome recor
   assert.match(bridge, /VELORA_AGENT_REPORT/);
   assert.match(consolePage, /VELORA_AGENT_REPORT/);
   assert.match(consolePage, /Finish form filling \(not submitted\)/);
-  assert.match(consolePage, /Outcome uncertain/);
+  assert.match(consolePage, /outcome uncertain/i);
 });
