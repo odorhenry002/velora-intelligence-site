@@ -134,7 +134,16 @@
     if (form.querySelector('input[type="password"], input[autocomplete="one-time-code"]')) blockers.push("Login, password or MFA checkpoint detected. Complete it yourself.");
     if (form.querySelector('input[type="checkbox"][required]')) blockers.push("Required consent/declaration checkbox detected. Review and complete it yourself.");
     if (fileInputs.some(input => input !== resumeInput && !input.required)) blockers.push("Additional document upload fields were not auto-filled. Review them manually.");
-    await chrome.runtime.sendMessage({ type: "VELORA_PORTAL_REPORT", host: location.hostname, filled: filled.length, skipped, blockers });
+    const pageText = String(document.body?.innerText || "").slice(0, 50000);
+    const receiptPhrase = pageText.match(/application (?:was )?submitted successfully|thank you for applying|your application has been received|submission (?:was )?received|successfully submitted/i);
+    const receiptReference = pageText.match(/(?:confirmation|application|reference)\\s*(?:number|id|reference)?\\s*[:#-]\\s*([A-Z0-9-]{5,})/i);
+    const receiptPath = /confirmation|thank-you|success|submitted/i.test(location.pathname);
+    const receiptCandidate = receiptPhrase && (receiptPath || receiptReference) ? {
+      url: location.href,
+      reference: receiptReference?.[1] || "",
+      phrase: receiptPhrase[0].slice(0, 120)
+    } : null;
+    await chrome.runtime.sendMessage({ type: "VELORA_PORTAL_REPORT", host: location.hostname, filled: filled.length, skipped, blockers, receiptCandidate });
     document.getElementById("velora-portal-assistant-banner")?.remove();
     const banner = document.createElement("div");
     banner.id = "velora-portal-assistant-banner";
