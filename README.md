@@ -29,8 +29,10 @@ The [Velora Master Platform Blueprint](docs/VELORA_MASTER_PLATFORM_BLUEPRINT.md)
 - [Open Velora Job Copilot](https://odorhenry002.github.io/velora-intelligence-site/job-copilot.html) — responsive, installable PWA shell for global opportunity tracking, application limits and automation preferences.
 - [Open Application Command Centre](https://odorhenry002.github.io/velora-intelligence-site/application-command-centre.html) — evidence-based queues for confirmed submissions, prepared one-tap portal handoffs, and blocked/pending applications.
 - Uses the existing Supabase application profile, opportunity and application records.
-- The preferences are stored securely per user. Background auto-submission is **not** claimed as active: a verified server worker and permitted portal adapters are still required. The existing application engine prepares drafts; submission receipts must be recorded before an application is counted as submitted.
-- Routine application emails are separate from portal submissions and remain subject to the existing email sender's policy, recipient and CV checks, and configured daily cap.
+- [Velora Application Assistant browser extension](https://github.com/odorhenry002/velora-intelligence-site/tree/main/browser-extension) — transfers a prepared application and tailored CV PDF to Chrome, fills supported fields, and attaches the CV on clearly labelled upload fields. It includes starter selectors for Greenhouse, Lever, Workday, SAP SuccessFactors and Ashby; these still require live validation against employer-specific forms.
+- The authenticated `velora-browser-application-package` Edge Function is deployed. It checks the signed-in user, application ownership, review status, HTTPS target and private CV link before creating the tailored PDF.
+- The browser assistant is currently fill-and-review: it does not click the final Submit button or run while the browser is closed. CAPTCHA, MFA, declarations, signatures, fees and binding terms remain human checkpoints. A portal is not marked submitted until receipt evidence is recorded.
+- Routine application emails are a separate channel and are used only when the opportunity specifies email as its application route.
 
 ## Live workspaces
 
