@@ -16,7 +16,7 @@ The existing reply monitor continues tracking replies and bounces on known Gmail
 
 ## Operations view
 
-Migration \`20261220150000_submission_operations_observability.sql\` adds two indexes and a read-only \`security_invoker\` view over existing tables. It separates prepared, queued, awaiting-review, provider-accepted, uncertain, failed and evidence-confirmed submission counts and reports connector, queue, commercial, contract and payment-evidence metrics.
+Migration \`20261220150000_submission_operations_observability.sql\` adds two indexes and a read-only \`security_invoker\` view over existing tables. It separates prepared, queued, awaiting-review, provider-accepted, uncertain, pending-reconciliation, failed and evidence-confirmed submission counts and reports connector, queue, commercial, contract and payment-evidence metrics.
 
 The migration is additive and has explicit rollback statements. It does not alter or delete existing rows.
 
