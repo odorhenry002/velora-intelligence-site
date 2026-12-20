@@ -11,6 +11,9 @@ const popup = read("browser-extension/popup.js");
 const appEngine = read("application-engine.html");
 const packageEndpoint = read("supabase/functions/velora-browser-application-package/index.ts");
 const adapters = read("browser-extension/portal-adapters.js");
+const queueEndpoint = read("supabase/functions/velora-browser-agent-queue/index.ts");
+const consolePage = read("browser-agent-console.html");
+const queueMigration = read("supabase/migrations/20261220231500_durable_browser_execution_queue.sql");
 
 test("Application Engine requests an authenticated tailored application package", () => {
   assert.match(appEngine, /velora-browser-application-package/);
@@ -78,4 +81,34 @@ test("portal agent never clicks a submit button or accepts legal declarations", 
 test("extension supports user-requested per-site permission", () => {
   assert.match(popup, /chrome\.permissions\.request/);
   assert.match(popup, /chrome\.scripting\.registerContentScripts/);
+});
+test("durable browser queue uses authenticated atomic claims and worker leases", () => {
+  assert.match(queueEndpoint, /velora_claim_browser_application_tasks/);
+  assert.match(queueEndpoint, /velora_heartbeat_browser_application_task/);
+  assert.match(queueEndpoint, /velora_report_browser_application_task/);
+  assert.match(queueMigration, /FOR UPDATE OF j SKIP LOCKED/i);
+  assert.match(queueMigration, /UNIQUE|idempotency_key/);
+  assert.match(queueMigration, /submission_unknown/);
+  assert.match(queueMigration, /automatic_retry_blocked/);
+});
+test("browser execution requires a verified official HTTPS route and a prepared application", () => {
+  assert.match(queueMigration, /submission_route_verified=true/);
+  assert.match(queueMigration, /status='Ready for review'/);
+  assert.match(queueMigration, /auto_submit_enabled/);
+  assert.match(consolePage, /Save and verify this official route/);
+  assert.match(consolePage, /https:/);
+});
+test("application package includes private user-owned supporting documents", () => {
+  assert.match(packageEndpoint, /supporting_document_ids/);
+  assert.match(packageEndpoint, /velora-private-applications/);
+  assert.match(packageEndpoint, /supportingDocuments/);
+  assert.match(background, /supportingDocuments/);
+  assert.match(agent, /supporting document:/);
+});
+test("portal reports are relayed to the queue console for explicit outcome recording", () => {
+  assert.match(background, /VELORA_AGENT_REPORT/);
+  assert.match(bridge, /VELORA_AGENT_REPORT/);
+  assert.match(consolePage, /VELORA_AGENT_REPORT/);
+  assert.match(consolePage, /Finish form filling \(not submitted\)/);
+  assert.match(consolePage, /Outcome uncertain/);
 });
