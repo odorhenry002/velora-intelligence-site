@@ -255,7 +255,24 @@ Deno.serve(async (req) => {
   if (claimError) return json({ error: "Could not claim jobs.", detail: claimError.message }, 500);
   const claimed = (jobs || []);
   const results: any[] = [];
+  let heartbeatBusy = false;
+  let heartbeatFailures = 0;
+  const heartbeatTimer = setInterval(async () => {
+    if (heartbeatBusy || !claimed.length) return;
+    heartbeatBusy = true;
+    try {
+      const { error } = await admin.rpc("velora_worker_heartbeat_jobs", {
+        p_job_ids: claimed.map((job: any) => job.id), p_worker_id: workerId,
+      });
+      if (error) heartbeatFailures++;
+    } catch (_error) {
+      heartbeatFailures++;
+    } finally {
+      heartbeatBusy = false;
+    }
+  }, 60000);
 
+  try {
   for (const job of claimed) {
     if (!ALLOWED.has(job.job_type)) {
       const { data: finished, error: finishError } = await admin.rpc("velora_worker_finish_job", {
@@ -487,9 +504,13 @@ Deno.serve(async (req) => {
       results.push({ id: job.id, status: finishError ? "finish_error" : (finished?.[0]?.job_status || "failed"), error: message });
     }
   }
+  } finally {
+    clearInterval(heartbeatTimer);
+  }
 
   return json({
     ok: true, worker_id: workerId, claimed: claimed.length, processed: results.length,
+    heartbeat_failures: heartbeatFailures,
     results,
     note: "Internal drafting and analysis only. No external submissions, messages, payments, signatures, repository writes, or deployments were performed.",
   });
