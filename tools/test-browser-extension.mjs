@@ -94,7 +94,7 @@ test("durable browser queue uses authenticated atomic claims and worker leases",
 test("browser execution requires a verified official HTTPS route and a prepared application", () => {
   assert.match(queueMigration, /submission_route_verified=true/);
   assert.match(queueMigration, /status='Ready for review'/);
-  assert.match(queueMigration, /auto_submit_enabled/);
+  assert.match(queueEndpoint, /autoSubmitAllowed=false/);
   assert.match(consolePage, /Save and verify this official route/);
   assert.match(consolePage, /https:/);
 });
