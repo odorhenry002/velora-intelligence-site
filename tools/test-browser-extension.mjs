@@ -8,8 +8,20 @@ const background = read("browser-extension/background.js");
 const bridge = read("browser-extension/bridge.js");
 const agent = read("browser-extension/portal-agent.js");
 const popup = read("browser-extension/popup.js");
+const appEngine = read("application-engine.html");
+const packageEndpoint = read("supabase/functions/velora-browser-application-package/index.ts");
 const adapters = read("browser-extension/portal-adapters.js");
 
+test("Application Engine requests an authenticated tailored application package", () => {
+  assert.match(appEngine, /velora-browser-application-package/);
+  assert.match(appEngine, /Authorization.*Bearer.*session\.access_token/);
+  assert.match(packageEndpoint, /auth\.getUser\(\)/);
+  assert.match(packageEndpoint, /app\.created_by !== authData\.user\.id/);
+  assert.match(packageEndpoint, /app\.status !== "Ready for review"/);
+  assert.match(packageEndpoint, /target\.protocol !== "https:"/);
+  assert.match(packageEndpoint, /cvBase64: toBase64\(pdf\)/);
+  assert.match(packageEndpoint, /autoSubmitAllowed: false/);
+});
 test("extension is Manifest V3 and requests portal host access per site", () => {
   assert.equal(manifest.manifest_version, 3);
   assert.ok(manifest.optional_host_permissions.includes("https://*/*"));
