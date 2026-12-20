@@ -62,7 +62,7 @@
     const form = document.querySelector("form") || document;
     const fields = Array.from(form.querySelectorAll("input:not([type=hidden]):not([type=password]):not([type=submit]):not([type=button]):not([type=file]), textarea, select"));
     for (const el of fields) {
-      if (!visible(el) || el.type === "checkbox" || el.type === "radio") continue;
+      if (!visible(el) || el.type === "checkbox" || el.type === "radio" || el.dataset.veloraFilled === "1") continue;
       const label = labelsFor(el);
       if (!label) { skipped.push("Unlabelled field"); continue; }
       if (blockedLabel(label)) { skipped.push("Human-only or sensitive field: " + label.slice(0, 100)); continue; }
@@ -73,6 +73,7 @@
         if (!option) { skipped.push("No exact select option for: " + label.slice(0, 100)); continue; }
         setValue(el, option.value);
       } else setValue(el, value);
+      el.dataset.veloraFilled = "1";
       filled.push(label.slice(0, 100));
     }
     if (form.querySelector('input[type="file"][required], input[type="file"][aria-required="true"]')) blockers.push("Required CV/document upload remains. Velora has not attached a file on this page.");
@@ -89,6 +90,12 @@
     setTimeout(() => banner.remove(), 12000);
   }
 
+  let rescanTimer = null;
+  const observer = new MutationObserver(() => {
+    clearTimeout(rescanTimer);
+    rescanTimer = setTimeout(run, 500);
+  });
+  if (document.documentElement) observer.observe(document.documentElement, { childList: true, subtree: true });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run, { once: true });
   else run();
 })();
