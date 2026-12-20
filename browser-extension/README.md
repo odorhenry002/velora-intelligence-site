@@ -26,8 +26,10 @@ Version 0.1.0 is the first browser-side execution component for the Velora Job C
 3. Turn on Developer mode.
 4. Choose Load unpacked and select the browser-extension folder.
 5. Sign in to Velora, open Application Engine, prepare an application, and choose Send to browser assistant.
-6. Open the exact official application URL. Click the extension icon and choose Enable on this website. Grant permission for that site only.
-7. Review the filled fields and complete any blockers. You remain responsible for the final submit action.
+6. Open the original listing and follow its Apply link to the actual employer/ATS application form.
+7. On the actual application form, click the extension icon and choose Use this site for this application. Confirm only if it is the official employer application page.
+8. Choose Enable on this website and grant permission for that site only.
+9. Review the filled fields and attached tailored CV, complete any blockers, and submit yourself.
 
 ## Data and privacy
 
