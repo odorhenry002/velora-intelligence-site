@@ -14,8 +14,13 @@ function cleanPackage(input) {
     const value = String(input[key] || "").trim();
     fields[key] = value.slice(0, key === "applicationText" || key === "coverLetter" ? 18000 : 500);
   }
+  const cvBase64 = String(input.cvBase64 || "");
+  if (!cvBase64.startsWith("JVBERi0") || cvBase64.length > 5.5 * 1024 * 1024) throw new Error("A valid, size-limited tailored CV PDF is required.");
   return {
     ...fields,
+    cvBase64,
+    cvFileName: String(input.cvFileName || "Velora_Tailored_CV.pdf").replace(/[^a-z0-9._ -]/gi, "_").slice(0, 100),
+    cvMimeType: "application/pdf",
     applicationId: String(input.applicationId || "").slice(0, 80),
     sourceUrl: sourceUrl.href,
     targetHost: sourceUrl.hostname.toLowerCase(),
