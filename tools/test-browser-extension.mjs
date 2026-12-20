@@ -8,6 +8,7 @@ const background = read("browser-extension/background.js");
 const bridge = read("browser-extension/bridge.js");
 const agent = read("browser-extension/portal-agent.js");
 const popup = read("browser-extension/popup.js");
+const adapters = read("browser-extension/portal-adapters.js");
 
 test("extension is Manifest V3 and requests portal host access per site", () => {
   assert.equal(manifest.manifest_version, 3);
@@ -29,6 +30,14 @@ test("saved application data is readable only by the extension popup or the exac
   assert.match(background, /senderHost === value\.targetHost/);
   assert.match(background, /Only the extension popup can clear the saved package/);
   assert.match(background, /Portal reports are accepted only from the saved application target website/);
+});
+test("ATS adapter registry includes Greenhouse, Lever, Workday, SuccessFactors and Ashby", () => {
+  for (const provider of ["greenhouse", "lever", "workday", "successfactors", "ashby"]) {
+    assert.ok(adapters.includes('key: "' + provider + '"'));
+  }
+  assert.match(adapters, /applyKnownFields/);
+  assert.match(adapters, /visibleSafe/);
+  assert.match(adapters, /data-automation-id/);
 });
 test("portal agent refuses a host mismatch and skips human-only fields", () => {
   assert.match(agent, /if \(!hostMatches\(pkg\)\)/);
