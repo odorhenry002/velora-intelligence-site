@@ -57,6 +57,17 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         sendResponse({ ok: true, package: value });
         return;
       }
+      if (message?.type === "VELORA_SET_APPLICATION_TARGET") {
+        if (!String(sender.url || "").startsWith(chrome.runtime.getURL(""))) throw new Error("Only the extension popup can change the application target.");
+        const target = new URL(String(message.targetUrl || ""));
+        if (target.protocol !== "https:" || target.username || target.password) throw new Error("Only credential-free HTTPS application pages are accepted.");
+        const { [PACKAGE_KEY]: saved } = await chrome.storage.local.get(PACKAGE_KEY);
+        if (!saved || Date.now() - Number(saved.createdAt || 0) > MAX_AGE_MS) throw new Error("No active application package is available.");
+        const updated = { ...saved, sourceUrl: target.href, targetHost: target.hostname.toLowerCase(), targetConfirmedAt: Date.now() };
+        await chrome.storage.local.set({ [PACKAGE_KEY]: updated });
+        sendResponse({ ok: true, targetHost: updated.targetHost });
+        return;
+      }
       if (message?.type === "VELORA_CLEAR_APPLICATION_PACKAGE") {
         if (!String(sender.url || "").startsWith(chrome.runtime.getURL(""))) throw new Error("Only the extension popup can clear the saved package.");
         await chrome.storage.local.remove(PACKAGE_KEY);
