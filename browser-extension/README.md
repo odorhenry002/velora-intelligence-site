@@ -1,0 +1,47 @@
+# Velora Application Assistant (browser extension)
+
+Version 0.1.0 is the first browser-side execution component for the Velora Job Copilot.
+
+## What it does
+
+1. Receives one application package from the signed-in Velora Application Engine.
+2. Stores that package locally in Chrome for up to 24 hours.
+3. Lets the user grant host permission for an individual HTTPS employer/ATS website.
+4. Detects visible, labelled application fields and fills only fields with a supported, explicit value.
+5. Reports skipped fields and blockers in the extension popup and a temporary page banner.
+
+## Important current limits
+
+- This is a browser-side autofill foundation, not a claim of universal portal auto-submission.
+- Version 0.1.0 does not click Submit, apply to multiple jobs unattended, or run while the browser is closed.
+- It does not bypass CAPTCHA, MFA, login, legal declarations, consent, signatures, eligibility attestations, or sensitive demographic questions.
+- Required file uploads are reported as blockers. A tailored CV file-attachment pipeline is a separate implementation step.
+- The generic adapter only works on the exact HTTPS host (or a subdomain) of the application URL saved in Velora. It does not claim support for every Workday, SuccessFactors, Greenhouse, Lever, Ashby, LinkedIn, Indeed, Upwork, or Fiverr workflow.
+- Do not enable it on a website unless the website's terms and the user's account permissions allow the workflow.
+
+## Install in Chrome
+
+1. Download the Velora repository ZIP from GitHub and extract it.
+2. Open chrome://extensions.
+3. Turn on Developer mode.
+4. Choose Load unpacked and select the browser-extension folder.
+5. Sign in to Velora, open Application Engine, prepare an application, and choose Send to browser assistant.
+6. Open the exact official application URL. Click the extension icon and choose Enable on this website. Grant permission for that site only.
+7. Review the filled fields and complete any blockers. You remain responsible for the final submit action.
+
+## Data and privacy
+
+- No employer-site passwords, cookies, or portal credentials are read or stored by the extension.
+- The application package is held in chrome.storage.local on the user's device and expires after 24 hours.
+- Host access is granted per site by the user, not globally by default.
+- The extension reads only visible labelled form controls needed for supported fields; it skips password fields, checkboxes, radio buttons and file inputs.
+- Clear the package using the popup's Clear saved application button.
+
+## Roadmap to full automatic submissions
+
+The next implementation stages are:
+1. Add authenticated CV PDF retrieval and file attachment, with document ownership checks.
+2. Add tested ATS-specific form adapters (starting with Greenhouse and Lever, then Workday/SAP SuccessFactors and Ashby where permitted).
+3. Add multi-step form state tracking, server-side execution queue integration, per-domain rate limits and submission receipt capture.
+4. Add unattended cloud-browser execution only through an approved browser runtime and verified portal route. Do not treat a generic form fill as proof of submission.
+5. Enable final automatic submission only for a connector that has passed live tests, the user's account setting allows it, all required data is supported, and the site permits automation.
