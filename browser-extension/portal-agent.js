@@ -32,7 +32,13 @@
     if (/(portfolio|personal website|website url)/.test(label)) return p.portfolioUrl;
     if (/(cover letter|letter of motivation|motivation letter)/.test(label)) return p.coverLetter;
     if (/(why are you interested|why do you want|application message|message to the hiring|additional information|tell us about yourself)/.test(label)) return p.applicationText || p.coverLetter;
-    return "";
+    const confirmed = (Array.isArray(p.screeningAnswers) ? p.screeningAnswers : []).find(q => {
+      if (q?.answerStatus !== "user_confirmed" || !Array.isArray(q.evidenceRefs) || !q.evidenceRefs.length || !String(q.answer || "").trim()) return false;
+      const prompt = normal(q.prompt), key = normal(q.fieldKey);
+      return Boolean((prompt && (label === prompt || label.includes(prompt) || prompt.includes(label))) ||
+        (key && (label === key || label.includes(key) || key.includes(label))));
+    });
+    return confirmed ? String(confirmed.answer).slice(0, 12000) : "";
   };
   const setValue = (el, value) => {
     const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype :
