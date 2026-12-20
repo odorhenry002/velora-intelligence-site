@@ -20,6 +20,8 @@ const metadataMigration = read("backend/supabase/global-opportunity-metadata.sql
 const collectionPolicy = read("docs/GLOBAL_OPPORTUNITY_COLLECTION_POLICY.md");
 const actionCentre = read("action-control-centre.html");
 const commercialLifecycle = read("supabase/migrations/20261218210000_commercial_application_contract_lifecycle.sql");
+const submissionEvidence = read("supabase/migrations/20261220160000_evidence_backed_portal_submission_confirmation.sql");
+const applicationCommand = read("application-command-centre.html");
 
 check("one automatic Pages deployment workflow", () => {
   assert.match(deploy, /push:\s*\n\s*branches:\s*\[main\]/);
@@ -102,6 +104,17 @@ check("company applications require approval and submission evidence; contracts 
   assert.match(commercialLifecycle, /amount_received = 0 or \(payment_evidence_url is not null and received_at is not null\)/);
   assert.match(commercialLifecycle, /enable row level security/);
   assert.match(commercialLifecycle, /revoke all on public\.commercial_applications, public\.commercial_contracts from anon/);
+});
+
+
+check("portal submission confirmation requires human attestation and evidence", () => {
+  assert.match(submissionEvidence, /security invoker/i);
+  assert.match(submissionEvidence, /auth\.uid\(\)/);
+  assert.match(submissionEvidence, /v_handoff\.initiated_by = v_user_id/);
+  assert.match(submissionEvidence, /requires a submission reference or evidence URL/i);
+  assert.match(submissionEvidence, /before insert or update of status, submitted_at, submission_reference, submission_evidence_url/i);
+  assert.match(applicationCommand, /I personally submitted — record evidence/);
+  assert.match(applicationCommand, /velora_confirm_portal_submission/);
 });
 
 console.log("Velora source contract checks passed: " + checks.length);
