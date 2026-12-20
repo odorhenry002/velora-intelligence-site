@@ -38,7 +38,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const origin = new URL(sender.url || "").origin;
         if (!VELORA_ORIGINS.has(origin)) throw new Error("Only the signed-in Velora application page can send a package.");
         const value = cleanPackage(message.payload);
-        await chrome.storage.local.set({ [PACKAGE_KEY]: value });
+        await chrome.storage.local.set({ [PACKAGE_KEY]: value, ...(sender.tab?.id ? { veloraAgentConsoleTabId: sender.tab.id } : {}) });
         sendResponse({ ok: true, applicationId: value.applicationId, targetHost: value.targetHost });
         return;
       }
@@ -88,6 +88,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           blockers: Array.isArray(message.blockers) ? message.blockers.slice(0, 20).map(x => String(x).slice(0, 180)) : []
         };
         await chrome.storage.local.set({ veloraLastPortalReport: report });
+        const { veloraAgentConsoleTabId } = await chrome.storage.local.get("veloraAgentConsoleTabId");
+        if (Number.isInteger(veloraAgentConsoleTabId)) {
+          chrome.tabs.sendMessage(veloraAgentConsoleTabId, { type: "VELORA_AGENT_REPORT", report }).catch(() => {});
+        }
         sendResponse({ ok: true });
         return;
       }
