@@ -127,6 +127,7 @@ Deno.serve(async (req: Request) => {
 
   const supportingDocuments: Array<{documentType:string;title:string;fileName:string;mimeType:string;base64:string}> = [];
   const supportIds = Array.isArray(app.supporting_document_ids) ? app.supporting_document_ids.slice(0,4) : [];
+  let supportTotalBytes = 0;
   if (supportIds.length) {
     const { data: supportRows, error: supportError } = await db.from("application_documents")
       .select("id,user_id,document_type,title,storage_path,mime_type,file_size_bytes")
@@ -140,6 +141,8 @@ Deno.serve(async (req: Request) => {
       const { data: blob, error: downloadError } = await db.storage.from("velora-private-applications").download(d.storage_path);
       if (downloadError || !blob) return reply({ error: "Could not read a linked supporting document from the private vault." }, 500, origin);
       const bytes = new Uint8Array(await blob.arrayBuffer());
+      supportTotalBytes += bytes.length;
+      if (supportTotalBytes > 2 * 1024 * 1024) return reply({ error: "Linked supporting documents exceed the combined 2 MB browser-attachment limit." }, 413, origin);
       supportingDocuments.push({
         documentType: String(d.document_type || "supporting"),
         title: String(d.title || "Supporting document"),
