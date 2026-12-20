@@ -122,3 +122,11 @@ test("screening answers are supplied only when user-confirmed with evidence refe
   assert.match(agent, /q\?\.answerStatus !== "user_confirmed"/);
   assert.match(agent, /q\.evidenceRefs\.length/);
 });
+
+test("portal agent flags receipt-page candidates without self-certifying submission", () => {
+  assert.match(agent, /receiptPhrase/);
+  assert.match(agent, /receiptCandidate/);
+  assert.match(background, /receiptCandidate/);
+  assert.match(consolePage, /latestReport\.receiptCandidate/);
+  assert.match(consolePage, /Record detected receipt/);
+});
