@@ -61,7 +61,7 @@ test("portal agent refuses a host mismatch and skips human-only fields", () => {
   assert.match(agent, /if \(!hostMatches\(pkg\)\)/);
   assert.match(agent, /blockedLabel/);
   assert.match(agent, /captcha/i);
-  assert.match(agent, /one-time code/i);
+  assert.match(agent, /one time code|one-time-code/i);
   assert.match(agent, /signature/i);
 });
 test("portal agent never clicks a submit button or accepts legal declarations", () => {
