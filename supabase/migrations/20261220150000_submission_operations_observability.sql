@@ -21,7 +21,7 @@ select
   (select count(*) from public.velora_action_requests ar where ar.organization_id = o.id and ar.action_type = 'email' and ar.status = 'executed' and ar.result->>'provider_status' = 'accepted') as provider_accepted_unconfirmed,
   (select count(*) from public.velora_action_requests ar where ar.organization_id = o.id and ar.status = 'send_uncertain') +
   (select count(*) from public.velora_portal_submission_attempts pa where pa.organization_id = o.id and pa.status = 'unknown') as uncertain_submissions,
-  (select count(*) from public.velora_portal_submission_attempts pa where pa.organization_id = o.id and pa.status in ('unknown','awaiting_human')) as pending_reconciliation,
+  (select count(*) from public.velora_action_requests ar where ar.organization_id = o.id and ar.status = 'send_uncertain') + (select count(*) from public.velora_portal_submission_attempts pa where pa.organization_id = o.id and pa.status in ('unknown','awaiting_human')) as pending_reconciliation,
   (select count(*) from public.velora_action_requests ar where ar.organization_id = o.id and ar.status = 'failed') +
   (select count(*) from public.velora_portal_submission_attempts pa where pa.organization_id = o.id and pa.status = 'failed') as failed_submissions,
   (select count(*) from public.velora_portal_connectors pc where pc.organization_id = o.id) as connector_count,
