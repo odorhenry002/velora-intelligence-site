@@ -20,6 +20,12 @@ const metadataMigration = read("backend/supabase/global-opportunity-metadata.sql
 const collectionPolicy = read("docs/GLOBAL_OPPORTUNITY_COLLECTION_POLICY.md");
 const actionCentre = read("action-control-centre.html");
 const commercialLifecycle = read("supabase/migrations/20261218210000_commercial_application_contract_lifecycle.sql");
+const submissionEvidence = read("supabase/migrations/20261220160000_evidence_backed_portal_submission_confirmation.sql");
+const submissionHandoffGuard = read("supabase/migrations/20261220170000_require_completed_handoff_for_submitted.sql");
+const applicationCommand = read("application-command-centre.html");
+const workerSource = read("supabase/functions/velora-task-worker/index.ts");
+const workerLeaseMigration = read("supabase/migrations/20261220180000_worker_heartbeat_and_retry_jitter.sql");
+const workerRollback = read("docs/rollback/20261220180000_worker_heartbeat_and_retry_jitter.sql");
 
 check("one automatic Pages deployment workflow", () => {
   assert.match(deploy, /push:\s*\n\s*branches:\s*\[main\]/);
@@ -102,6 +108,32 @@ check("company applications require approval and submission evidence; contracts 
   assert.match(commercialLifecycle, /amount_received = 0 or \(payment_evidence_url is not null and received_at is not null\)/);
   assert.match(commercialLifecycle, /enable row level security/);
   assert.match(commercialLifecycle, /revoke all on public\.commercial_applications, public\.commercial_contracts from anon/);
+});
+
+
+check("portal submission confirmation requires human attestation and evidence", () => {
+  assert.match(submissionEvidence, /security invoker/i);
+  assert.match(submissionEvidence, /auth\.uid\(\)/);
+  assert.match(submissionEvidence, /and initiated_by = v_user_id/);
+  assert.match(submissionEvidence, /requires a submission reference or evidence URL/i);
+  assert.match(submissionEvidence, /before insert or update of status, submitted_at, submission_reference, submission_evidence_url/i);
+  assert.match(submissionHandoffGuard, /h\.state = 'completed'/);
+  assert.match(submissionHandoffGuard, /h\.evidence->>'confirmed_by' = auth\.uid\(\)::text/);
+  assert.match(applicationCommand, /I personally submitted — record evidence/);
+  assert.match(applicationCommand, /velora_confirm_portal_submission/);
+});
+
+
+check("automation worker heartbeats and jittered retries preserve existing queue ownership", () => {
+  assert.match(workerSource, /velora_worker_heartbeat_jobs/);
+  assert.match(workerSource, /setInterval/);
+  assert.match(workerSource, /clearInterval/);
+  assert.match(workerSource, /velora_worker_claim_jobs/);
+  assert.match(workerLeaseMigration, /p_lease_seconds|locked_at/);
+  assert.match(workerLeaseMigration, /random\(\)/);
+  assert.match(workerLeaseMigration, /locked_by = p_worker_id/);
+  assert.match(workerLeaseMigration, /grant execute .*service_role/i);
+  assert.match(workerRollback, /drop function if exists public\.velora_worker_heartbeat_jobs/);
 });
 
 console.log("Velora source contract checks passed: " + checks.length);

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Velora submission execution and reconciliation operations.">
+<title>Submission Operations | Velora Intelligence</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52;--warn:#ffd166;--danger:#ff9d9d}
+*{box-sizing:border-box}body{margin:0;padding:22px 14px 48px;font:15px/1.5 system-ui,Arial,sans-serif;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink)}
+main{width:min(1180px,100%);margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-weight:850;letter-spacing:.06em;color:var(--accent)}h1{font-size:clamp(2rem,5vw,3rem);margin:12px 0 4px}h2{font-size:1.15rem;margin:0 0 12px}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;margin:15px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.stat{font-size:1.7rem;font-weight:850;color:var(--accent)}.label{font-size:.88rem;color:var(--muted)}button,.btn{display:inline-block;padding:10px 14px;border:0;border-radius:8px;background:var(--accent);color:#062018;font:inherit;font-weight:750;cursor:pointer;text-decoration:none;margin:8px 7px 0 0}button.secondary,.btn.secondary{background:transparent;border:1px solid var(--line);color:var(--ink)}button:disabled{opacity:.55;cursor:wait}.status{padding:11px;background:#07111f;border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;margin-top:12px}.row{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--line);padding:10px 0}.row:first-child{border-top:0}.pill{border:1px solid var(--line);border-radius:20px;padding:2px 9px;font-size:.82rem}.warn{color:var(--warn)}.danger{color:var(--danger)}.good{color:var(--accent)}.small{font-size:.86rem}a{color:var(--accent)}.hidden{display:none}
+</style>
+</head>
+<body><main>
+<div class="top"><div class="brand">VELORA INTELLIGENCE</div><div><a class="btn secondary" href="./dashboard.html">Command Centre</a><button id="refresh" class="secondary">Refresh metrics</button><button id="signout" class="secondary">Sign out</button></div></div>
+<h1>Submission Operations</h1>
+<p class="muted">Live operational counts from existing Velora records. Prepared, provider-accepted and evidence-confirmed submissions are kept separate.</p>
+<div id="status" class="status">Checking your signed-in workspace…</div>
+<section class="panel"><h2>Opportunity and application lifecycle</h2><div class="grid">
+<div><div class="stat" id="discovered">—</div><div class="label">Discovered opportunities</div></div>
+<div><div class="stat" id="verified">—</div><div class="label">Source-verified opportunities</div></div>
+<div><div class="stat" id="prepared">—</div><div class="label">Applications prepared</div></div>
+<div><div class="stat" id="queued">—</div><div class="label">Applications queued</div></div>
+<div><div class="stat" id="review">—</div><div class="label">Awaiting review</div></div>
+<div><div class="stat" id="confirmed">—</div><div class="label">Evidence-confirmed submissions</div></div>
+</div></section>
+<section class="panel"><h2>Execution, reconciliation and safety</h2><div class="grid">
+<div><div class="stat" id="accepted">—</div><div class="label">Provider accepted, unconfirmed</div></div>
+<div><div class="stat" id="uncertain">—</div><div class="label">Uncertain submissions</div></div>
+<div><div class="stat" id="reconcile">—</div><div class="label">Pending reconciliation</div></div>
+<div><div class="stat" id="failed">—</div><div class="label">Failed attempts</div></div>
+<div><div class="stat" id="workers">—</div><div class="label">Running workers/jobs</div></div>
+<div><div class="stat" id="dead">—</div><div class="label">Dead-letter queue</div></div>
+<div><div class="stat" id="retry">—</div><div class="label">Retryable failed jobs</div></div>
+<div><div class="stat" id="waiting">—</div><div class="label">Waiting for human approval</div></div>
+</div></section>
+<section class="panel"><h2>Commercial execution</h2><div class="grid">
+<div><div class="stat" id="commercial">—</div><div class="label">Active commercial applications</div></div>
+<div><div class="stat" id="contracts">—</div><div class="label">Evidence-backed signed contracts</div></div>
+<div><div class="stat" id="revenue">—</div><div class="label">Reconciled payments (sum)</div></div>
+<div><div class="stat" id="connectors">—</div><div class="label">Enabled portal connectors</div></div>
+</div><p class="small muted">Revenue is counted only where payment evidence and a received timestamp exist. Contract count requires signed-document evidence and owner approval.</p></section>
+<section class="panel"><h2>Portal connector status</h2><div id="connector-list" class="small muted">Loading…</div></section>
+<section class="panel"><h2>Uncertain email sends</h2><p class="small muted">These are not retried automatically. The scheduled Gmail monitor reconciles a unique Sent-item match only; provider acceptance does not prove delivery or employer submission.</p><div id="uncertain-list" class="small muted">Loading…</div></section>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const db=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
+const $=id=>document.getElementById(id);let orgId=null,session=null;
+const fmt=n=>Number(n||0).toLocaleString();const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function status(message,error=false){$('status').textContent=message;$('status').className='status '+(error?'danger':'good')}
+async function load(){
+ const {data,error}=await db.auth.getSession();if(error)throw error;session=data.session;
+ if(!session){location.href='./auth.html?next='+encodeURIComponent('./submission-operations.html');return}
+ const {data:members,error:memberError}=await db.from('organization_members').select('organization_id,organizations(name)').eq('user_id',session.user.id).order('created_at',{ascending:true});
+ if(memberError)throw memberError;if(!members?.length)throw new Error('No workspace membership found.');
+ const chosen=members.find(x=>String(x.organizations?.name||'').trim().toUpperCase()==='VELORA INTELLIGENCE')||members[0];orgId=chosen.organization_id;
+ const {data:m,error:metricError}=await db.from('velora_submission_operations_v').select('*').eq('organization_id',orgId).maybeSingle();
+ if(metricError)throw new Error('Operations metrics migration is not available yet: '+metricError.message);
+ if(!m)throw new Error('No operations metrics are visible for this workspace.');
+ const pairs={discovered:m.discovered_opportunities,verified:m.verified_opportunities,prepared:m.applications_prepared,queued:m.applications_queued,review:m.applications_awaiting_review,confirmed:m.confirmed_submissions,accepted:m.provider_accepted_unconfirmed,uncertain:m.uncertain_submissions,reconcile:m.pending_reconciliation,failed:m.failed_submissions,workers:m.queue_running,dead:m.queue_dead_letter,retry:m.queue_retryable,waiting:m.queue_waiting_human,commercial:m.active_commercial_applications,contracts:m.signed_contracts,revenue:m.reconciled_revenue,connectors:m.enabled_connectors+' / '+m.connector_count};
+ for(const [id,value] of Object.entries(pairs))$(id).textContent=typeof value==='string'?value:fmt(value);
+ const {data:connectors,error:connectorError}=await db.from('velora_portal_connectors').select('provider_name,integration_status,integration_enabled,last_test_status,last_tested_at,verification_notes').eq('organization_id',orgId).order('provider_name').limit(100);
+ if(connectorError)throw connectorError;
+ $('connector-list').innerHTML=(connectors||[]).map(c=>'<div class="row"><span><strong>'+esc(c.provider_name)+'</strong><br><span class="muted">'+esc(c.verification_notes||'')+'</span></span><span class="pill '+(c.integration_enabled?'good':'warn')+'">'+esc(c.integration_status)+(c.integration_enabled?' · enabled':' · disabled')+'</span></div>').join('')||'No connectors registered.';
+ const {data:uncertain,error:uncertainError}=await db.from('velora_action_requests').select('id,title,recipient,subject,updated_at,result').eq('organization_id',orgId).eq('status','send_uncertain').order('updated_at',{ascending:false}).limit(20);
+ if(uncertainError)throw uncertainError;
+ $('uncertain-list').innerHTML=(uncertain||[]).map(a=>'<div class="row"><span><strong>'+esc(a.title||'Email action')+'</strong><br>'+esc(a.recipient||'No recipient')+' · '+esc(a.subject||'No subject')+'<br><span class="muted">'+esc(a.updated_at||'')+'</span></span><span class="pill warn">Do not retry</span></div>').join('')||'No uncertain email sends.';
+ status('Connected to '+(chosen.organizations?.name||'your workspace')+'. Metrics refreshed '+new Date().toLocaleString()+'.');
+}
+$('refresh').addEventListener('click',()=>load().catch(e=>status(e.message||String(e),true)));
+$('signout').addEventListener('click',async()=>{await db.auth.signOut();location.href='./auth.html'});
+db.auth.onAuthStateChange(()=>load().catch(e=>status(e.message||String(e),true)));
+load().catch(e=>status(e.message||String(e),true));
+</script></main></body></html>
