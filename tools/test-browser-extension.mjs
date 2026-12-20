@@ -24,6 +24,12 @@ test("only Velora origins can export an application package", () => {
   assert.match(bridge, /event\.source !== window/);
   assert.match(bridge, /event\.origin !== location\.origin/);
 });
+test("saved application data is readable only by the extension popup or the exact target host", () => {
+  assert.match(background, /fromPopup/);
+  assert.match(background, /senderHost === value\.targetHost/);
+  assert.match(background, /Only the extension popup can clear the saved package/);
+  assert.match(background, /Portal reports are accepted only from the saved application target website/);
+});
 test("portal agent refuses a host mismatch and skips human-only fields", () => {
   assert.match(agent, /if \(!hostMatches\(pkg\)\)/);
   assert.match(agent, /blockedLabel/);
