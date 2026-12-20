@@ -136,7 +136,7 @@
     if (fileInputs.some(input => input !== resumeInput && !input.required)) blockers.push("Additional document upload fields were not auto-filled. Review them manually.");
     const pageText = String(document.body?.innerText || "").slice(0, 50000);
     const receiptPhrase = pageText.match(/application (?:was )?submitted successfully|thank you for applying|your application has been received|submission (?:was )?received|successfully submitted/i);
-    const receiptReference = pageText.match(/(?:confirmation|application|reference)\\s*(?:number|id|reference)?\\s*[:#-]\\s*([A-Z0-9-]{5,})/i);
+    const receiptReference = pageText.match(/(?:confirmation|application|reference)\s*(?:number|id|reference)?\s*[:#-]\s*([A-Z0-9-]{5,})/i);
     const receiptPath = /confirmation|thank-you|success|submitted/i.test(location.pathname);
     const receiptCandidate = receiptPhrase && (receiptPath || receiptReference) ? {
       url: location.href,
