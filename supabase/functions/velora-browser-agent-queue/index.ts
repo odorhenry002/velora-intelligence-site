@@ -44,7 +44,13 @@ Deno.serve(async(req:Request)=>{
       body:JSON.stringify({organization_id:app.organization_id,application_id:app.id})
     });
     const applicationPackage=await packageResponse.json().catch(()=>({error:"Package generation failed."}));
-    if(!packageResponse.ok) return json({error:applicationPackage.error||"Could not build the tailored application package.",job_id:job.id,lease_held:true},packageResponse.status,origin);
+    if(!packageResponse.ok) {
+      await db.rpc("velora_report_browser_application_task",{
+        p_job_id:job.id,p_worker_id:workerId,p_outcome:"blocked",
+        p_report:{reason:applicationPackage.error||"Application package generation failed.",stage:"package_generation"}
+      });
+      return json({error:applicationPackage.error||"Could not build the tailored application package.",job_id:job.id,lease_released:true},packageResponse.status,origin);
+    }
     applicationPackage.sourceUrl=app.verified_submission_url;
     applicationPackage.targetHost=new URL(app.verified_submission_url).hostname.toLowerCase();
     applicationPackage.portalProvider=app.portal_provider||"generic";
