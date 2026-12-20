@@ -100,7 +100,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           host: String(message.host || "").slice(0, 255),
           filled: Number(message.filled || 0),
           skipped: Array.isArray(message.skipped) ? message.skipped.slice(0, 30).map(x => String(x).slice(0, 180)) : [],
-          blockers: Array.isArray(message.blockers) ? message.blockers.slice(0, 20).map(x => String(x).slice(0, 180)) : []
+          blockers: Array.isArray(message.blockers) ? message.blockers.slice(0, 20).map(x => String(x).slice(0, 180)) : [],
+          receiptCandidate: message.receiptCandidate && typeof message.receiptCandidate === "object" ? {
+            url: String(message.receiptCandidate.url || "").startsWith("https://") ? String(message.receiptCandidate.url).slice(0, 2048) : "",
+            reference: String(message.receiptCandidate.reference || "").slice(0, 120),
+            phrase: String(message.receiptCandidate.phrase || "").slice(0, 120)
+          } : null
         };
         await chrome.storage.local.set({ veloraLastPortalReport: report });
         const { veloraAgentConsoleTabId } = await chrome.storage.local.get("veloraAgentConsoleTabId");
