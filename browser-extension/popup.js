@@ -27,14 +27,14 @@ $("enable").addEventListener("click", async () => {
     }]).catch(async (error) => {
       if (!String(error.message).includes("Duplicate")) throw error;
     });
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["portal-agent.js"] });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["portal-adapters.js", "portal-agent.js"] });
     $("status").textContent = "Enabled on " + url.hostname + ". Reload the page if the form was not detected.";
   } catch (e) { $("status").textContent = e.message || "Could not enable this website."; }
 });
 $("fill").addEventListener("click", async () => {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["portal-agent.js"] });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["portal-adapters.js", "portal-agent.js"] });
     $("status").textContent = "Form scan started. Review the Velora banner on the page.";
   } catch (e) { $("status").textContent = e.message || "Could not scan this page."; }
 });
