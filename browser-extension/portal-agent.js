@@ -115,7 +115,13 @@
   }
 
   let rescanTimer = null;
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver(records => {
+    const relevant = records.some(record => Array.from(record.addedNodes).some(node => {
+      if (node.nodeType !== Node.ELEMENT_NODE) return false;
+      if (node.id === "velora-portal-assistant-banner") return false;
+      return !node.closest?.("#velora-portal-assistant-banner");
+    }));
+    if (!relevant) return;
     clearTimeout(rescanTimer);
     rescanTimer = setTimeout(run, 500);
   });
