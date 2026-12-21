@@ -52,3 +52,34 @@ jobs:
               exit 1
             fi
           done
+      - name: Verify Paystack browser origins and authentication gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase="https://gecptrxvdjwdtlktmmry.supabase.co"
+          for fn in "paystack-initialize" "paystack-verify"; do
+            endpoint="${supabase}/functions/v1/${fn}"
+            for origin in "https://velora-intelligence-site.vercel.app" "https://odorhenry002.github.io" "https://velora-intelligence-site.netlify.app"; do
+              headers="$(mktemp)"
+              curl -sS -D "${headers}" -o /dev/null -X OPTIONS \
+                -H "Origin: ${origin}" \
+                -H "Access-Control-Request-Method: POST" \
+                -H "Access-Control-Request-Headers: authorization, apikey, content-type" \
+                "${endpoint}"
+              allowed="$(grep -i '^access-control-allow-origin:' "${headers}" | tail -n 1 | sed 's/\r$//' | awk -F': ' '{print $2}')"
+              rm -f "${headers}"
+              echo "${fn} preflight ${origin} -> ${allowed}"
+              if [ "${allowed}" != "${origin}" ]; then
+                echo "CORS allowlist mismatch for ${fn} and ${origin}"
+                exit 1
+              fi
+            done
+            code="$(curl -sS -o /dev/null -w "%{http_code}" -X POST \
+              -H "Origin: https://velora-intelligence-site.vercel.app" \
+              -H "Content-Type: application/json" -d '{}' "${endpoint}")"
+            echo "${fn} unauthenticated POST -> HTTP ${code}"
+            if [ "${code}" != "401" ]; then
+              echo "Expected unauthenticated checkout/verification request to be rejected with HTTP 401"
+              exit 1
+            fi
+          done
