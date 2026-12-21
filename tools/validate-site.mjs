@@ -61,7 +61,7 @@ for (const file of htmlFiles) {
     fs.writeFileSync(tmp, js);
     const check = spawnSync(process.execPath, ["--check", tmp], { encoding: "utf8" });
     fs.rmSync(tmp, { force: true });
-    if (check.status !== 0) errors.push(`${rel}: inline JavaScript syntax error: ${(check.stderr || check.stdout).trim().split("\n").slice(0,3).join(" ")}`);
+    if (check.status !== 0) errors.push(`${rel}: inline JavaScript syntax error: ${(check.stderr || check.stdout).trim().split("\n").slice(-1)[0]}`);
   }
 }
 const secretPatterns = [
