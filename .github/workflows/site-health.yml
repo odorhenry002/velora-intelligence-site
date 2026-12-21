@@ -3,8 +3,12 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "17 */6 * * *"
+  workflow_run:
+    workflows: ["Deploy Velora site to GitHub Pages"]
+    types: [completed]
 jobs:
   validate-and-check:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
