@@ -38,3 +38,17 @@ jobs:
               exit 1
             fi
           done
+          vercel="https://velora-intelligence-site.vercel.app"
+          for path in "/" "/auth.html" "/dashboard.html" "/opportunity-desk.html" "/global-command-dashboard.html" "/global-sector-revenue-engine.html" "/global-sales-prospecting.html" "/global-business-development-network.html" "/commercial-sales-pipeline.html" "/customer-billing-invoice-builder.html" "/submission-operations.html"; do
+            code="000"
+            for attempt in 1 2 3 4; do
+              code="$(curl -L -sS -o /dev/null -w "%{http_code}" --connect-timeout 10 --max-time 30 "${vercel}${path}" || true)"
+              if [ "${code}" -ge 200 ] && [ "${code}" -lt 400 ]; then break; fi
+              sleep 3
+            done
+            echo "Vercel ${path} -> HTTP ${code}"
+            if [ "${code}" -lt 200 ] || [ "${code}" -ge 400 ]; then
+              echo "Vercel production health check failed for ${path} after 4 attempts"
+              exit 1
+            fi
+          done
