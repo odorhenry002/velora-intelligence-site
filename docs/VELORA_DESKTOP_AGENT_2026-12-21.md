@@ -31,7 +31,7 @@ Project: gecptrxvdjwdtlktmmry
 - The three existing browser/submission Edge Functions were verified active with JWT checks enabled.
 - The dedicated GitHub Actions workflow and existing source-validation workflow were triggered by pull request #7.
 - GitHub Actions failed before job steps were available. The job records expose no logs URL and no steps, so npm install, TypeScript compilation and unit tests have not been verified as executed. This is an infrastructure/runner blocker, not evidence that the source tests passed.
-- A real authenticated desktop run has not yet been performed. The owner must run setup.ps1 on Windows, complete email OTP login and keep the laptop online.
+- A real authenticated desktop run has not yet been performed. The owner must run setup.ps1 on Windows, complete email and hidden password login and keep the laptop online.
 - No live employer portal adapter has been marked verified.
 - No external application has been submitted by this change.
 - No final submit button is clicked; auto-submit remains disabled.
