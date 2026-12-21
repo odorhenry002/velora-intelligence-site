@@ -54,7 +54,7 @@ From the extracted repository, open PowerShell in desktop-agent/ and run:
     .\setup.ps1
     npm start
 
-The setup prompts for the public Supabase publishable key. Never enter a service-role or secret key. The agent then prompts for the Velora account email and one-time code.
+The setup prompts for the public Supabase publishable key. Never enter a service-role or secret key. The agent prompts for the Velora account email and password; password input is hidden.
 
 ## Related PR
 
