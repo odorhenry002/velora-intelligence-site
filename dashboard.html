@@ -117,7 +117,8 @@ async function start(){
   message('Connected. Your workspace data is loaded from Supabase.',false);
  }catch(err){message(err.message||'Workspace could not be loaded.',true);}
 }
-document.getElementById('refresh-daily').addEventListener('click',async()=>{const b=document.getElementById('refresh-daily');b.disabled=true;try{await loadDailyResults();message('Daily results refreshed.',false)}catch(e){message('Daily results could not refresh: '+e.message,true)}finally{b.disabled=false}});\ndocument.getElementById('signout').addEventListener('click',async()=>{const {error}=await supabase.auth.signOut();if(error)message(error.message,true);else location.href='./auth.html';});
+document.getElementById('refresh-daily').addEventListener('click',async()=>{const b=document.getElementById('refresh-daily');b.disabled=true;try{await loadDailyResults();message('Daily results refreshed.',false)}catch(e){message('Daily results could not refresh: '+e.message,true)}finally{b.disabled=false}});
+document.getElementById('signout').addEventListener('click',async()=>{const {error}=await supabase.auth.signOut();if(error)message(error.message,true);else location.href='./auth.html';});
 start();
 </script>
 </body></html>
