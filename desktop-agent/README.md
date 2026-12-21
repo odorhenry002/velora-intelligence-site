@@ -4,7 +4,7 @@ Windows Playwright worker for Velora's existing authenticated browser-applicatio
 
 ## Current release
 
-- Signs into the existing Supabase account using an email one-time code. The session stays in memory and is not written to disk.
+- Signs into the existing Supabase account using an email and hidden password. The session stays in memory and is not written to disk.
 - Claims one eligible application at a time through the existing velora-browser-agent-queue Edge Function.
 - Opens the verified HTTPS application URL in a persistent local Chromium profile.
 - Includes starter selectors for Greenhouse, Lever, Workday, SAP SuccessFactors and Ashby, plus conservative generic labelled-field matching.
@@ -25,7 +25,7 @@ This is a safe first desktop execution slice. It does not claim that every provi
 
 4. Enter the public Supabase publishable key when prompted. It is the same public key used by the Velora website. Never enter a service-role or secret key.
 5. Start with npm start.
-6. Enter your Velora account email and the one-time code sent to that email.
+6. Enter your Velora account email and the Velora password when prompted (input is hidden).
 7. Keep the laptop awake and online while the agent is running.
 
 ## Local data and privacy
