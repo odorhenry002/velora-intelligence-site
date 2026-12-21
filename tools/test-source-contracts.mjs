@@ -51,9 +51,16 @@ check("Gmail OAuth callback consumes state once and encrypts refresh tokens", ()
   assert.match(oauthCallback, /odorhenry56@gmail\.com/);
 });
 
-check("Paystack initialization returns to the current Pages site", () => {
+check("Paystack initialization and verification allow the deployed origins", () => {
+  for (const source of [paystackInit, paystackVerify]) {
+    assert.match(source, /allowedOrigins = new Set/);
+    assert.match(source, /https:\/\/velora-intelligence-site\.vercel\.app/);
+    assert.match(source, /https:\/\/velora-intelligence-site\.netlify\.app/);
+    assert.match(source, /corsHeadersFor\(req\)/);
+    assert.match(source, /Origin not allowed/);
+  }
+  assert.match(paystackInit, /requestOrigin === "https:\/\/odorhenry002\.github\.io" \? "\/velora-intelligence-site" : ""/);
   assert.match(paystackInit, /callback_url:\s*origin\s*\+\s*"\/payment-return\.html"/);
-  assert.match(paystackInit, /odorhenry002\.github\.io\/velora-intelligence-site/);
 });
 
 check("Paystack verification checks user, reference, live domain, amount and currency", () => {

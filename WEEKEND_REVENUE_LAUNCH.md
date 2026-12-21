@@ -7,7 +7,7 @@
 | Offer | Current price | What must be agreed before checkout |
 |---|---:|---|
 | Business Research Report | ₦25,000 | The business question, geography, research depth, source expectations and report format |
-| Supplier Research Package | ₦50,000 | Product/category, target country or region, shortlist size, supplier evidence requested and exclusions |
+| Supplier Research Package | ₦50,000 | First paid pilot: one category or live tender, up to five supplier/partner candidates across up to two countries, evidence-linked comparison, risk/gap checklist and next-step brief. Scope and delivery date confirmed before payment |
 | Procurement Support Package | ₦75,000 | RFQ scope, buyer specification, quote-comparison inputs, required documents and decision deadline |
 
 Do not promise a delivery date or scope until capacity and requirements have been checked. Do not describe a supplier as verified unless verification checks have actually been completed. These packages do not include contacting suppliers, submitting tenders, placing orders, signing contracts or making payments on a customer's behalf.
