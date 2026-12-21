@@ -19,24 +19,34 @@ const serviceKey =
   secretKeys.default ||
   "";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://odorhenry002.github.io",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
+const allowedOrigins = new Set([
+  "https://odorhenry002.github.io",
+  "https://velora-intelligence-site.vercel.app",
+  "https://velora-intelligence-site.netlify.app",
+]);
+const corsHeadersFor = (req: Request) => {
+  const origin = req.headers.get("Origin") || "";
+  return {
+    "Access-Control-Allow-Origin": allowedOrigins.has(origin) ? origin : "https://velora-intelligence-site.vercel.app",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
 };
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-
 Deno.serve(async (req: Request) => {
+  const corsHeaders = corsHeadersFor(req);
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
 
   try {
+    const requestOrigin = req.headers.get("Origin") || "https://velora-intelligence-site.vercel.app";
+    if (!allowedOrigins.has(requestOrigin)) return json({ error: "Origin not allowed." }, 403);
     const authorization = req.headers.get("Authorization") || "";
     if (!authorization.startsWith("Bearer ")) {
       return json({ error: "Sign in to verify this order." }, 401);
