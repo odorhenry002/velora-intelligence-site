@@ -33,8 +33,9 @@ header{position:sticky;top:0;z-index:5;background:#07111fee;backdrop-filter:blur
 <div class="metric"><strong id="activity">—</strong><span>Recent activity records</span></div>
 </div>
 <p class="small muted">*Submitted count is based only on application records with a real submission timestamp or submission evidence. It is not the number of drafts.</p>
-<nav class="tabs" aria-label="Mobile app sections"><button class="active" data-tab="approvals">Approvals</button><button data-tab="work">Jobs & work</button><button data-tab="dealsTab">Deals & income</button><button data-tab="activityTab">Activity</button></nav>
+<nav class="tabs" aria-label="Mobile app sections"><button class="active" data-tab="approvals">Approvals</button><button data-tab="submissionsTab">Submissions</button><button data-tab="work">Jobs & work</button><button data-tab="dealsTab">Deals & income</button><button data-tab="activityTab">Activity</button></nav>
 <section id="approvals" class="panel tab active"><div class="row"><h2>Approval inbox</h2><span class="pill" id="approvalCount">0 pending</span></div><p class="small muted">Approving a task releases it for internal processing only. It does not submit an application, sign a contract, send a message or transfer money.</p><div id="approvalList" class="muted">Loading approvals…</div></section>
+<section id="submissionsTab" class="panel tab"><div class="row"><h2>Submission operations</h2><button id="syncSubmissions" class="secondary" type="button">Sync queue</button></div><p class="small muted">Live counters from the authenticated Velora submission operations view. Sync prepares and reconciles internal cases only; it does not send an application.</p><div class="grid"><div class="metric"><strong id="subDiscovered">—</strong><span>Discovered</span></div><div class="metric"><strong id="subVerified">—</strong><span>Source verified</span></div><div class="metric"><strong id="subPrepared">—</strong><span>Prepared</span></div><div class="metric"><strong id="subQueued">—</strong><span>Queue waiting</span></div><div class="metric"><strong id="subReview">—</strong><span>Awaiting review</span></div><div class="metric"><strong id="subConfirmed">—</strong><span>Confirmed submissions</span></div><div class="metric"><strong id="subUncertain">—</strong><span>Uncertain / reconcile</span></div><div class="metric"><strong id="subDead">—</strong><span>Dead-letter tasks</span></div><div class="metric"><strong id="subConnectors">—</strong><span>Enabled connectors</span></div><div class="metric"><strong id="subRevenue">—</strong><span>Reconciled revenue</span></div></div><div id="submissionStatus" class="status" role="status">Submission queue has not been loaded yet.</div><h2 style="margin-top:18px">Recent portal attempts</h2><div id="submissionAttempts" class="muted">Loading submission attempts…</div><div class="notice small" style="margin-top:14px">Automatic submission remains disabled until a portal adapter has passed a real end-to-end test. CAPTCHA, MFA, signatures, legal declarations, payments and binding commitments remain owner checkpoints.</div></section>
 <section id="work" class="panel tab"><h2>Jobs & opportunities</h2><div id="jobList" class="muted">Loading work records…</div><div class="actions"><a href="./global-opportunity-sweep.html">Open opportunity sweep →</a><a href="./global-income-command-centre.html">Income command centre →</a></div></section>
 <section id="dealsTab" class="panel tab"><h2>Commercial pipeline</h2><div id="dealList" class="muted">Loading deals…</div><h2 style="margin-top:18px">Recent revenue ledger</h2><div id="revenueList" class="muted">Loading revenue…</div><div class="actions"><a href="./commercial-sales-pipeline.html">Sales pipeline →</a><a href="./store-revenue-delivery-control.html">Revenue & delivery →</a></div></section>
 <section id="activityTab" class="panel tab"><h2>Operations activity</h2><div id="activityList" class="muted">Loading activity…</div><div class="actions"><a href="./platform-execution-log.html">Execution log →</a><a href="./global-command-dashboard.html">Full command dashboard →</a></div></section>
@@ -66,7 +67,7 @@ async function refreshAll(){
  count('automation_jobs'),count('operations_activity_events')
  ]);
  [['opportunities',op],['applications',apps],['pending',waiting],['deals',deals],['prospects',prospects],['revenue',revenue],['automation',auto],['activity',activity]].forEach(([id,v])=>msg(id,fmt(v)));
- await Promise.all([loadApprovals(),loadWork(),loadDeals(),loadRevenue(),loadActivity()]);
+ await Promise.all([loadApprovals(),loadWork(),loadDeals(),loadRevenue(),loadActivity(),loadSubmissionOperations()]);
  msg('connection','Live data refreshed · '+new Date().toLocaleTimeString());
  }catch(e){msg('connection','Workspace data error · '+(e.message||'Unknown error'));}finally{$('refresh').disabled=false;}
 }
@@ -83,6 +84,24 @@ async function decide(id,approve){
  catch(e){msg('connection','Approval failed · '+(e.message||'Unknown error'));await loadApprovals();}
 }
 $('approvalList').addEventListener('click',e=>{const b=e.target.closest('[data-approve]');if(b)decide(b.dataset.approve,b.dataset.choice==='yes');});
+async function loadSubmissionOperations(){
+ const {data,error}=await db.from('velora_submission_operations_v').select('*').eq('organization_id',orgId).maybeSingle();
+ if(error){msg('submissionStatus','Submission operations view unavailable: '+error.message);return;}
+ if(!data){msg('submissionStatus','No submission operations summary exists for this workspace.');return;}
+ const fields={subDiscovered:data.discovered_opportunities,subVerified:data.verified_opportunities,subPrepared:data.applications_prepared,subQueued:data.queue_queued,subReview:data.applications_awaiting_review,subConfirmed:data.confirmed_submissions,subUncertain:Number(data.uncertain_submissions||0)+Number(data.pending_reconciliation||0),subDead:data.queue_dead_letter,subConnectors:String(data.enabled_connectors||0)+' / '+String(data.connector_count||0),subRevenue:String(data.reconciled_revenue||0)};
+ Object.entries(fields).forEach(([id,value])=>msg(id,fmt(value)));
+ msg('submissionStatus','Live queue summary · '+Number(data.queue_running||0)+' running · '+Number(data.queue_waiting_human||0)+' waiting for owner · '+Number(data.queue_retryable||0)+' retryable. Queued or prepared records are not portal submissions.');
+ const {data:attempts,error:attemptError}=await db.from('velora_portal_submission_attempts').select('id,attempt_mode,status,external_reference,confirmation_url,error_summary,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(8);
+ if(attemptError){msg('submissionAttempts','Attempt history unavailable: '+attemptError.message);return;}
+ $('submissionAttempts').innerHTML=attempts?.length?attempts.map(v=>item(v.status,(v.attempt_mode||'')+' · '+new Date(v.created_at).toLocaleString()+' · '+(v.external_reference||'No provider reference'),v.status,v.confirmation_url)).join(''):'No portal submission attempts recorded.';
+}
+async function syncSubmissionQueue(){
+ const b=$('syncSubmissions');b.disabled=true;msg('submissionStatus','Synchronising verified submission cases…');
+ try{const {data,error}=await db.functions.invoke('velora-submission-agent-queue',{body:{action:'sync'}});if(error)throw error;if(data?.error)throw new Error(data.error);msg('submissionStatus','Queue synchronisation completed. Internal cases updated: '+JSON.stringify(data.sync??data)+' · No applications were submitted.');await loadSubmissionOperations();}
+ catch(e){msg('submissionStatus','Queue sync failed: '+(e.message||'Unknown error'));}
+ finally{b.disabled=false;}
+}
+$('syncSubmissions').addEventListener('click',syncSubmissionQueue);
 async function loadWork(){
  const [jobs,apps]=await Promise.all([
  db.from('opportunities').select('id,title,category,organisation,country,status,deadline,source_url,source_verification_status,eligibility_status').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(12),
