@@ -47,7 +47,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const supabase=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
 const statusNode=document.getElementById('status');
 const app=document.getElementById('app');
-let orgId=null, clients=[], projects=[], tasks=[], payments=[];\nconst localDayRange=()=>{const n=new Date(),a=new Date(n.getFullYear(),n.getMonth(),n.getDate()),b=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);return {start:a.toISOString(),end:b.toISOString()};};
+let orgId=null, clients=[], projects=[], tasks=[], payments=[];
+const localDayRange=()=>{const n=new Date(),a=new Date(n.getFullYear(),n.getMonth(),n.getDate()),b=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);return {start:a.toISOString(),end:b.toISOString()};};
 function message(s,isError){statusNode.textContent=s;statusNode.classList.toggle('error',!!isError);}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function formObject(form){return Object.fromEntries(new FormData(form).entries());}
