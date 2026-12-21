@@ -1,9 +1,11 @@
 {
   "name": "velora-desktop-agent",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
