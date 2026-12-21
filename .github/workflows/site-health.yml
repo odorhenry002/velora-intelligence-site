@@ -1,5 +1,7 @@
 name: Velora website health check
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "17 */6 * * *"
@@ -20,7 +22,8 @@ jobs:
           node-version: "20"
       - name: Validate HTML links, IDs, inline JavaScript and secret literals
         run: node tools/validate-site.mjs
-      - name: Check deployed Velora pages
+      - name: Check GitHub Pages
+        if: ${{ github.event_name != 'push' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -38,6 +41,10 @@ jobs:
               exit 1
             fi
           done
+      - name: Check Vercel production pages
+        shell: bash
+        run: |
+          set -euo pipefail
           vercel="https://velora-intelligence-site.vercel.app"
           for path in "/" "/auth.html" "/dashboard.html" "/opportunity-desk.html" "/global-command-dashboard.html" "/global-sector-revenue-engine.html" "/global-sales-prospecting.html" "/global-business-development-network.html" "/commercial-sales-pipeline.html" "/customer-billing-invoice-builder.html" "/submission-operations.html" "/procurement-intelligence-pilot.html"; do
             code="000"
