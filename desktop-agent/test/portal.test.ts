@@ -7,7 +7,7 @@ test("accepts a subdomain of the verified target",()=>assert.equal(targetHostMat
 test("matches host names case-insensitively",()=>assert.equal(targetHostMatches("https://JOBS.Example.com/apply","example.com"),true));
 test("rejects HTTP, credentials and unrelated lookalike hosts",()=>{
   assert.equal(targetHostMatches("http://example.com/apply","example.com"),false);
-  assert.equal(targetHostMatches("https://user:pass@example.com/apply","example.com"),true);
+  assert.equal(targetHostMatches("https://user:pass@example.com/apply","example.com"),false);
   assert.equal(targetHostMatches("https://example.com.evil.test/apply","example.com"),false);
   assert.equal(targetHostMatches("https://example.com/apply",""),false);
 });
