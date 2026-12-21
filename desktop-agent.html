@@ -18,7 +18,7 @@
 <div class="step"><strong>1. Download the current Velora project</strong><br><a class="btn" href="https://github.com/odorhenry002/velora-intelligence-site/archive/refs/heads/main.zip" target="_blank" rel="noopener">Download Velora ZIP</a><br>Extract the ZIP on your Windows laptop.</div>
 <div class="step"><strong>2. Open the agent folder</strong><br>Open the extracted repository folder, then open <code>desktop-agent</code>. Right-click inside the folder and choose Open in Terminal or Open PowerShell here.</div>
 <div class="step"><strong>3. Run the installer</strong><br>Run <code>Set-ExecutionPolicy -Scope Process Bypass</code>, then <code>.\setup.ps1</code>. The setup checks Node.js 20+, installs dependencies and Chromium, and runs the included tests. It asks for the public Supabase publishable key; never enter a service-role or secret key.</div>
-<div class="step"><strong>4. Start the agent</strong><br>Run <code>npm start</code>. Enter your Velora account email and the one-time sign-in code sent to your email. The login session stays in memory.</div>
+<div class="step"><strong>4. Start the agent</strong><br>Run <code>npm start</code>. Enter your Velora account email and the Velora password (input is hidden). The login session stays in memory.</div>
 <div class="step"><strong>5. Keep the laptop available</strong><br>Leave the laptop powered on, awake and connected to the internet. The agent checks the existing application queue, opens eligible official HTTPS application pages and fills supported fields.</div>
 <div class="step"><strong>6. Review each application</strong><br>Review the open browser page, complete any required human-only steps yourself, and perform final submission yourself. The current agent does not click Submit.</div>
 </section>
