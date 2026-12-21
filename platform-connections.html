@@ -1,20 +1,100 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Platform Connections | Velora Intelligence</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Velora central account and platform connection centre."><title>Account & Connection Centre | Velora Intelligence</title>
 <style>
-:root{color-scheme:dark;--bg:#081321;--panel:#112238;--line:#29415b;--ink:#eef5ff;--muted:#aabbd0;--accent:#63e6be;--warn:#ffd28a}*{box-sizing:border-box}body{margin:0;padding:22px 14px 48px;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink);font:15px/1.55 system-ui,Arial,sans-serif}main{max-width:1050px;margin:auto}a{color:var(--accent)}.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-weight:850;letter-spacing:.07em;color:var(--accent)}h1{font-size:clamp(2rem,5vw,3rem);margin:24px 0 4px}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.platform{border:1px solid var(--line);border-radius:12px;padding:16px}.status{font-size:.82rem;color:var(--warn);font-weight:700}.btn{display:inline-block;padding:9px 12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;margin:6px 6px 0 0}.primary{background:var(--accent);color:#062018;border-color:var(--accent);font-weight:750}.small{font-size:.9rem}.list{padding-left:20px}
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52;--warn:#ffd28a;--danger:#ff9d9d;--ok:#80e2a8}*{box-sizing:border-box}body{margin:0;padding:20px 14px 48px;font:15px/1.5 system-ui,Arial,sans-serif;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink)}main{width:min(1120px,100%);margin:auto}a{color:var(--accent)}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.brand{font-weight:850;letter-spacing:.07em;color:var(--accent)}h1{font-size:clamp(2rem,5vw,3rem);margin:22px 0 4px}h2{font-size:1.18rem;margin:0 0 10px}.muted{color:var(--muted)}.small{font-size:.88rem}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:14px}.platform{border:1px solid var(--line);border-radius:12px;padding:16px;background:#0b192a}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:3px 9px;font-size:.8rem;color:var(--warn)}.pill.ok{color:var(--ok)}.pill.bad{color:var(--danger)}button,.btn{display:inline-block;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:inherit;text-decoration:none;cursor:pointer;margin:7px 6px 0 0}button.primary,.btn.primary{background:var(--accent);color:#062018;border-color:var(--accent);font-weight:750}button:disabled{opacity:.45;cursor:not-allowed}.status{padding:12px;background:#07111f;border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;margin-top:12px}.error{color:var(--danger)}.success{color:var(--ok)}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stat{padding:12px;background:#0b192a;border:1px solid var(--line);border-radius:10px}.stat strong{display:block;font-size:1.4rem;color:var(--accent)}.list{padding-left:20px}.hidden{display:none}code{overflow-wrap:anywhere}
 </style></head><body><main>
-<div class="top"><div class="brand">VELORA INTELLIGENCE</div><div><a class="btn" href="./application-engine.html">Application Engine</a><a class="btn" href="./opportunity-desk.html">Opportunity Desk</a><a class="btn" href="./dashboard.html">Command Centre</a></div></div>
-<h1>Global Platform Connections</h1>
-<p class="muted">Connector readiness for global employment, freelance and gig marketplaces. Velora retains individual listings without CV-fit scoring, profile-based ranking or exclusion. A platform connection is not considered live until its owner-authorized credentials work and a test action is verified.</p>
-<div class="panel"><strong>Current verified position</strong><p class="small">The existing eight public discovery feeds remain the active job-import layer. Upwork, Fiverr, LinkedIn and Indeed are not currently authenticated production connectors. This page does not pretend that a marketplace is connected or that an application has been sent.</p><p class="small">The founder must authorize each account connection and, where required, obtain platform approval and provide credentials through a secure secret store. Never paste API secrets into GitHub, chat, browser code or public configuration.</p></div>
-<div class="grid">
-<section class="platform"><h2>Upwork</h2><div class="status">NOT CONNECTED — API KEY APPROVAL REQUIRED</div><p class="small">Upwork documents OAuth 2.0 and APIs for search, proposals and contracts. Personal/internal API access is reviewed and has eligibility requirements; Upwork currently states a $25,000 lifetime earnings/spend threshold, verified payment method and identity checks among its requirements. Commercial use of the API is not supported under the current help guidance. Proposal submission consumes Connects and may require rate, screening answers and KYC confirmations.</p><a class="btn primary" href="https://support.upwork.com/hc/en-us/articles/115015857647-How-to-request-an-API-key-from-Upwork" target="_blank" rel="noopener noreferrer">Review API access requirements</a><a class="btn" href="https://www.upwork.com/developer/" target="_blank" rel="noopener noreferrer">Upwork Developer Space</a></section>
-<section class="platform"><h2>Fiverr</h2><div class="status">NOT CONNECTED — APP REVIEW REQUIRED</div><p class="small">Fiverr's public REST API requires Fiverr to approve/register the app and issue client credentials and scopes. The published API covers buyer/seller resources, gigs and orders; it is not evidence of a general job-board proposal-submission API. Velora can connect supported account/order operations after approval, while gig discovery and client enquiries need separately permitted workflows.</p><a class="btn primary" href="https://www.fiverr.com/docs/get-access" target="_blank" rel="noopener noreferrer">Request Fiverr API access</a><a class="btn" href="https://www.fiverr.com/docs" target="_blank" rel="noopener noreferrer">Fiverr API reference</a></section>
-<section class="platform"><h2>LinkedIn</h2><div class="status">NOT CONNECTED — PARTNER ACCESS GATED</div><p class="small">LinkedIn's Job Posting APIs are for authorized posting partners, not a public candidate-side API for applying to every job. LinkedIn directs new Job Posting API applicants to Apply Connect. Candidate job application submission must use approved partner routes where available; otherwise the original LinkedIn application page remains the handoff.</p><a class="btn primary" href="https://learn.microsoft.com/en-us/linkedin/talent/job-postings/api/overview" target="_blank" rel="noopener noreferrer">Review LinkedIn partner access</a><a class="btn" href="https://www.linkedin.com/jobs/" target="_blank" rel="noopener noreferrer">LinkedIn Jobs</a></section>
-<section class="platform"><h2>Indeed</h2><div class="status">NOT CONNECTED — PARTNER ONBOARDING REQUIRED</div><p class="small">Indeed's current APIs and Indeed Apply are partner integrations mainly designed for employers, ATSs and agencies to publish jobs and receive candidate applications. Partner Console credentials and applicable developer agreements are required. These docs do not grant Velora an unrestricted API to submit a job seeker to every third-party listing.</p><a class="btn primary" href="https://docs.indeed.com/getstarted/integrate-and-call-apis" target="_blank" rel="noopener noreferrer">Indeed partner onboarding</a><a class="btn" href="https://docs.indeed.com/indeed-apply" target="_blank" rel="noopener noreferrer">Indeed Apply documentation</a></section>
-<section class="platform"><h2>Direct employer ATS portals</h2><div class="status">PARTIAL — LINK-OUT / PREPARATION</div><p class="small">Greenhouse, Lever, Workday, Ashby and employer career sites may expose different application forms or approved integrations. There is no universal candidate submission API. Velora should use an official integration when one is available and otherwise open the employer's application page with a prepared, honest application pack.</p><a class="btn" href="https://boards.greenhouse.io/" target="_blank" rel="noopener noreferrer">Greenhouse boards</a><a class="btn" href="https://jobs.lever.co/" target="_blank" rel="noopener noreferrer">Lever jobs</a></section>
-<section class="platform"><h2>Other freelance marketplaces</h2><div class="status">DISCOVERY / MANUAL ROUTES</div><p class="small">Freelancer.com, PeoplePerHour, Guru, Toptal, Contra and specialist talent networks should be added as separate adapters only after their current developer terms, API access and application actions are verified. No password scraping, CAPTCHA bypass or unapproved bot submissions.</p><a class="btn" href="https://www.freelancer.com/" target="_blank" rel="noopener noreferrer">Freelancer</a><a class="btn" href="https://www.peopleperhour.com/" target="_blank" rel="noopener noreferrer">PeoplePerHour</a><a class="btn" href="https://www.guru.com/" target="_blank" rel="noopener noreferrer">Guru</a><a class="btn" href="https://contra.com/" target="_blank" rel="noopener noreferrer">Contra</a></section>
-</div>
-<div class="panel"><h2>What must happen before a connector is marked live</h2><ol class="list"><li>Obtain official API/partner approval where required.</li><li>Complete owner-authorized OAuth consent; keep tokens and secrets server-side in Supabase Vault or an equivalent secret manager.</li><li>Verify the platform's permitted read/search and application/proposal scopes separately.</li><li>Import individual opportunities without CV matching, fit scoring, applicant-profile ranking or profile-based exclusion.</li><li>Prepare truthful drafts for all imported listings. Employer requirements are shown as facts to verify.</li><li>Use permitted submission routes only. Pause for CAPTCHA/MFA, fees/Connects, legal declarations, identity attestations, rates or binding terms requiring founder approval.</li><li>Store portal response, confirmation reference, timestamp and evidence before recording Submitted.</li><li>Monitor responses, interviews, offers, contract signatures, delivery and payment in the same pipeline.</li></ol></div>
-<div class="panel"><h2>Batch application preparation</h2><p class="small">Open the Application Engine and use <strong>Create next 25 preparation records</strong> to create up to 25 preparation records per batch from the imported global inventory. This does not send applications. Prepare each record with AI and review the employer's official portal before submission.</p><a class="btn primary" href="./application-engine.html">Open batch application runner</a></div>
-</main></body></html>
+<div class="top"><div class="brand">VELORA INTELLIGENCE</div><div class="row"><a class="btn" href="./dashboard.html">Command Centre</a><a class="btn" href="./opportunity-desk.html">Opportunity Desk</a><a class="btn" href="./application-engine.html">Application Engine</a><a class="btn" href="./submission-operations.html">Submission Monitoring</a><button id="signout">Sign out</button></div></div>
+<h1>Account & Connection Centre</h1><p class="muted">One place to register platform accounts, track account verification, authorise supported integrations, test/revoke connections and monitor platform permissions. Velora never asks you to paste passwords, OTPs or API secrets into this page or ChatGPT.</p>
+<div id="status" class="status">Checking secure sign-in…</div>
+<section id="workspace" class="hidden">
+<div class="panel"><div class="row" style="justify-content:space-between"><div><h2 id="workspace-name">Your workspace</h2><div class="small muted">Account records are workspace-scoped. Account verification you mark is recorded as your confirmation unless the platform provides independent verification evidence.</div></div><button id="refresh" class="primary">Refresh status</button></div><div class="stats" style="margin-top:14px"><div class="stat"><strong id="total">0</strong><span class="small muted">Platforms tracked</span></div><div class="stat"><strong id="created">0</strong><span class="small muted">Accounts created</span></div><div class="stat"><strong id="connected">0</strong><span class="small muted">Velora connections</span></div><div class="stat"><strong id="pending">0</strong><span class="small muted">Needs attention</span></div></div></div>
+<div class="panel"><h2>Account registry</h2><p class="small muted">Use the official registration/login links. Once you finish registration, mark the account created. After you complete the platform's own verification, mark it verified. This does not connect Velora; that is a separate authorisation step.</p><div id="platforms" class="grid"></div></div>
+<div class="panel"><h2>Connection and permission rules</h2><ul class="list small"><li>OAuth/API connection is available only when a platform's official integration is approved and its server-side client credentials are configured.</li><li>Review the requested permissions on the platform's own consent screen. Velora records the granted scopes separately.</li><li>Tokens are stored server-side in Supabase Vault. They are not returned to the browser.</li><li>Discovery, application preparation and submission are separate capabilities. A discovery permission never implies permission to submit.</li><li>Automatic submission remains disabled unless a platform adapter, submission route, account authority and required approval have all been verified.</li><li>Every submission must have a verifiable receipt/reference before Velora records it as submitted.</li></ul></div>
+<div class="panel"><h2>Recent connection events</h2><div id="events" class="small muted">No events loaded.</div></div>
+</section></main>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const supabase=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg');
+const $=id=>document.getElementById(id), statusNode=$('status');
+let orgId=null, records=[];
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function message(s,error=false){statusNode.textContent=s;statusNode.className='status'+(error?' error':'');}
+function pill(s,ok=false,bad=false){return '<span class="pill '+(ok?'ok':bad?'bad':'')+'">'+esc(s)+'</span>';}
+function links(r){return '<div class="row">'+(r.account_creation_url?'<a class="btn primary" href="'+esc(r.account_creation_url)+'" target="_blank" rel="noopener noreferrer">Create account</a>':'')+(r.login_url?'<a class="btn" href="'+esc(r.login_url)+'" target="_blank" rel="noopener noreferrer">Login</a>':'')+(r.official_homepage_url?'<a class="btn" href="'+esc(r.official_homepage_url)+'" target="_blank" rel="noopener noreferrer">Official site</a>':'')+'</div>';}
+function render(){
+ $('total').textContent=records.length;
+ $('created').textContent=records.filter(r=>['created','created_unverified','activation_pending','active'].includes(r.account_status)).length;
+ $('connected').textContent=records.filter(r=>r.connection_status==='connected').length;
+ $('pending').textContent=records.filter(r=>!['active','connected'].includes(r.account_status)||!['connected','unsupported'].includes(r.connection_status)).length;
+ $('platforms').innerHTML=records.map(r=>{
+  const meta=r.metadata||{}, oauth=meta.oauth_supported===true, connected=r.connection_status==='connected';
+  const accountLabel=({not_created:'Not created',creation_started:'Registration started',created_unverified:'Created — verification not confirmed',created:'Created',activation_pending:'Activation pending',active:'Verified / active',status_unconfirmed:'Status unconfirmed'})[r.account_status]||r.account_status;
+  const connLabel=({disconnected:'Velora disconnected',connection_pending:'Authorisation pending',connected:'Velora connected',reconnect_required:'Reconnect required',revoked:'Access revoked',blocked:'Blocked',unsupported:'Not supported'})[r.connection_status]||r.connection_status;
+  const scopes=(r.granted_scopes||[]).length?'<p class="small"><strong>Granted permissions:</strong> '+esc(r.granted_scopes.join(', '))+'</p>':'<p class="small muted">No Velora permissions granted.</p>';
+  const notes=meta.integration_note||r.onboarding_notes||'';
+  const oauthButton=oauth?'<button class="primary" data-action="connect" data-provider="'+esc(r.provider_key)+'">Connect Velora</button>':'<button disabled title="Official OAuth/API access has not been approved and configured">OAuth/API not configured</button>';
+  return '<article class="platform"><div class="row" style="justify-content:space-between"><h2>'+esc(r.platform_name)+'</h2>'+pill(connLabel,connected,r.connection_status==='blocked'||r.connection_status==='reconnect_required')+'</div><p class="small">'+pill('Account: '+accountLabel,r.account_status==='active',r.account_status==='activation_pending')+'</p><p class="small muted">'+esc((r.country_codes||[]).join(', ')||'Global')+' · '+esc(r.platform_category)+'</p>'+links(r)+<\/div>'.replace('<\/div>','')+
+  '<div class="small muted" style="margin-top:9px">'+esc(notes)+'</div>'+scopes+
+  '<div class="row"><button data-action="created" data-provider="'+esc(r.provider_key)+'">Mark account created</button><button data-action="verified" data-provider="'+esc(r.provider_key)+'">I verified this account</button></div>'+
+  '<div class="row">'+oauthButton+(connected?'<button data-action="test" data-provider="'+esc(r.provider_key)+'">Test connection</button><button data-action="revoke" data-provider="'+esc(r.provider_key)+'">Revoke Velora access</button>':'')+'</div>'+
+  '<p class="small muted">Last connection check: '+esc(r.last_connection_check_at?new Date(r.last_connection_check_at).toLocaleString():'Not tested')+'</p>'+(r.last_error?'<p class="small error">'+esc(r.last_error)+'</p>':'')+'</article>';
+ }).join('')||'<p>No platforms registered yet.</p>';
+}
+async function load(){
+ const {data,error}=await supabase.from('velora_account_centre_v').select('*').eq('organization_id',orgId).order('platform_name');
+ if(error)throw error;records=data||[];render();
+ const {data:ev,error:ee}=await supabase.from('velora_platform_connection_events').select('provider_key,event_type,outcome,error_code,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(20);
+ if(ee)throw ee;
+ $('events').innerHTML=(ev||[]).map(e=>'<div style="padding:7px 0;border-top:1px solid #263b52"><strong>'+esc(e.provider_key)+'</strong> · '+esc(e.event_type)+' · '+esc(e.outcome)+' · '+esc(e.created_at?new Date(e.created_at).toLocaleString():'')+(e.error_code?' · '+esc(e.error_code):'')+'</div>').join('')||'No connection events yet.';
+}
+async function callConnection(action,provider){
+ const {data:{session}}=await supabase.auth.getSession();if(!session)throw new Error('Sign in again.');
+ const {data,error}=await supabase.functions.invoke('velora-platform-connection',{body:{action,provider_key:provider,organization_id:orgId}});
+ if(error)throw new Error(error.message||'Connection request failed.');
+ if(data?.error)throw new Error(data.error);
+ return data;
+}
+$('platforms').addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-action]');if(!b)return;
+ const action=b.dataset.action,provider=b.dataset.provider;b.disabled=true;
+ try{
+  if(action==='created'||action==='verified'){
+   const r=records.find(x=>x.provider_key===provider);if(!r)throw new Error('Platform record not found.');
+   const verified=action==='verified';
+   const metadata={...(r.metadata||{}),user_reported_account_created:true};
+   if(verified){metadata.user_reported_verified=true;metadata.user_reported_verified_at=new Date().toISOString();metadata.verification_method='user_attested_not_independently_checked';}
+   else {metadata.user_reported_verified=false;metadata.user_reported_created_at=new Date().toISOString();}
+   const {error}=await supabase.from('velora_platform_account_registry').update({account_status:verified?'active':'created_unverified',metadata,updated_at:new Date().toISOString()}).eq('id',r.id);
+   if(error)throw error;
+   message(verified?'Your confirmation is recorded. Velora labels this as user-attested, not independently verified.':'Account creation recorded. Velora remains disconnected.',false);
+  }else if(action==='connect'){
+   const data=await callConnection('start',provider);
+   if(!data.authorization_url)throw new Error('Provider did not return an authorisation URL.');
+   message('Opening the official provider permission screen. Review the requested scopes before approving.',false);
+   location.href=data.authorization_url;return;
+  }else if(action==='test'){
+   const data=await callConnection('test',provider);message(data.connected?'Connection test passed for '+provider+'.':'Connection test failed.',false);
+  }else if(action==='revoke'){
+   if(!confirm('Revoke Velora\'s stored access for '+provider+'?'))return;
+   const data=await callConnection('revoke',provider);message(data.notice||'Velora access revoked.',false);
+  }
+  await load();
+ }catch(err){message(err.message||'Action failed.',true);await load().catch(()=>{});}
+ finally{b.disabled=false;}
+});
+$('refresh').addEventListener('click',()=>load().then(()=>message('Account and connection statuses refreshed.')).catch(e=>message(e.message,true)));
+$('signout').addEventListener('click',async()=>{const {error}=await supabase.auth.signOut();if(error)message(error.message,true);else location.href='./auth.html';});
+async function start(){
+ try{
+  const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;if(!session){message('Sign in to your Velora workspace to manage platform accounts.',true);return;}
+  const {data:members,error:me}=await supabase.from('organization_members').select('organization_id,role').eq('user_id',session.user.id).order('created_at',{ascending:true}).limit(1);
+  if(me)throw me;if(!members?.length)throw new Error('No workspace membership found for this account.');
+  orgId=members[0].organization_id;
+  const {data:org,error:oe}=await supabase.from('organizations').select('name').eq('id',orgId).single();if(oe)throw oe;
+  $('workspace-name').textContent=org.name+' · Account Centre';$('workspace').classList.remove('hidden');
+  await load();message('Connected to your Velora workspace. Account records loaded from the live registry.');
+  const p=new URLSearchParams(location.search);if(p.get('connection'))message('OAuth result: '+p.get('connection')+'. Refreshing registry…');if(p.get('connection'))await load();
+ }catch(e){message(e.message||'Could not load the Account Centre.',true);}
+}
+start();
+</script></body></html>
