@@ -42,7 +42,7 @@ The Playwright browser profile and screenshots are stored under the current Wind
 
 ## Current limitations
 
-- Remote Android pause/resume controls are not wired in this first release. The Android PWA remains the monitoring and approval workspace. Remote controls need a new owner-scoped agent-control record and tested RLS policies.
+- The Android PWA includes owner-scoped status, heartbeat and pause/resume controls backed by the RLS-protected desktop-agent status table. Pause is checked between application tasks; it does not interrupt an open portal page.
 - Multi-step forms are not auto-advanced. The agent fills the current page and pauses for owner review.
 - Provider host detection is not proof of adapter verification. Employer-specific forms need controlled live tests.
 - No automatic final submission. The user personally completes declarations and final submission.
