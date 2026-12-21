@@ -30,7 +30,8 @@ for (const file of htmlFiles) {
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, "utf8");
   const rel = path.relative(root, file);
-  for (const m of html.matchAll(/\b(?:href|src|action)\s*=\s*["']([^"']+)["']/gi)) {
+  const markupOnly = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+  for (const m of markupOnly.matchAll(/\b(?:href|src|action)\s*=\s*["']([^"']+)["']/gi)) {
     const raw = m[1].replaceAll("&amp;", "&").trim();
     if (!raw || /^(https?:|mailto:|tel:|javascript:|data:|blob:|\/\/)/i.test(raw) || raw.startsWith("#")) continue;
     let u;
@@ -60,7 +61,7 @@ for (const file of htmlFiles) {
     fs.writeFileSync(tmp, js);
     const check = spawnSync(process.execPath, ["--check", tmp], { encoding: "utf8" });
     fs.rmSync(tmp, { force: true });
-    if (check.status !== 0) errors.push(`${rel}: inline JavaScript syntax error: ${(check.stderr || check.stdout).trim().split("\n").slice(0,3).join(" ")}`);
+    if (check.status !== 0) errors.push(`${rel}: inline JavaScript syntax error: ${(check.stderr || check.stdout).trim().split("\n").slice(0,5).join(" | ")}`);
   }
 }
 const secretPatterns = [
