@@ -63,7 +63,7 @@ $('platforms').addEventListener('click',async e=>{
    const verified=action==='verified',started=action==='started';
    const metadata={...(r.metadata||{})};if(started){metadata.registration_started_at=new Date().toISOString();metadata.registration_state='started';}else{metadata.user_reported_account_created=true;}
    if(verified){metadata.user_reported_verified=true;metadata.user_reported_verified_at=new Date().toISOString();metadata.verification_method='user_attested_not_independently_checked';}
-   else {metadata.user_reported_verified=false;metadata.user_reported_created_at=new Date().toISOString();}
+   else if(!started){metadata.user_reported_verified=false;metadata.user_reported_created_at=new Date().toISOString();}
    const {error}=await supabase.from('velora_platform_account_registry').update({account_status:started?'creation_started':verified?'active':'created_unverified',metadata,updated_at:new Date().toISOString()}).eq('id',r.id);
    if(error)throw error;
    message(started?'Registration started has been recorded.':verified?'Your confirmation is recorded. Velora labels this as user-attested, not independently verified.':'Account creation recorded. Velora remains disconnected.',false);
