@@ -28,3 +28,5 @@ jobs:
         run: node --test tools/test-submission-reconciler.mjs
       - name: Test browser assistant permissions and submission safety
         run: node --test tools/test-browser-extension.mjs
+      - name: Test safe application message extraction
+        run: node --test tools/test-application-package.mjs
