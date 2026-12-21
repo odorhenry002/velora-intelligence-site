@@ -7,8 +7,8 @@ async function readHidden(prompt:string):Promise<string>{
   output.write(prompt);
   return await new Promise((resolve,reject)=>{
     let value="";
-    const finish=(error?:Error)=>{input.removeListener("data",onData);input.setRawMode(false);input.pause();output.write("\\n");if(error)reject(error);else resolve(value);};
-    const onData=(chunk:Buffer|string)=>{for(const ch of chunk.toString("utf8")){if(ch==="\\u0003"){finish(new Error("Sign-in cancelled."));return;}if(ch==="\\r"||ch==="\\n"){finish();return;}if(ch==="\\u007f"||ch==="\\b"){value=value.slice(0,-1);continue;}value+=ch;}};
+    const finish=(error?:Error)=>{input.removeListener("data",onData);input.setRawMode(false);input.pause();output.write("\n");if(error)reject(error);else resolve(value);};
+    const onData=(chunk:Buffer|string)=>{for(const ch of chunk.toString("utf8")){if(ch==="\u0003"){finish(new Error("Sign-in cancelled."));return;}if(ch==="\r"||ch==="\n"){finish();return;}if(ch==="\u007f"||ch==="\b"){value=value.slice(0,-1);continue;}value+=ch;}};
     input.setRawMode(true);input.resume();input.on("data",onData);
   });
 }
