@@ -1,0 +1,7 @@
+{
+  "name":"velora-desktop-agent","version":"0.1.0","private":true,"type":"module",
+  "engines":{"node":">=20"},
+  "scripts":{"build":"tsc --noEmit","test":"tsx --test test/*.test.ts","start":"tsx src/agent.ts","health":"tsx src/health.ts"},
+  "dependencies":{"@supabase/supabase-js":"2.49.1","dotenv":"16.4.7","playwright":"1.51.0"},
+  "devDependencies":{"@types/node":"22.13.10","tsx":"4.19.3","typescript":"5.8.2"}
+}
