@@ -68,6 +68,15 @@ async function handleClaimed(db:SupabaseClient,id:string,context:BrowserContext,
       console.log("Application "+p.applicationId+" held: portal adapter is not verified.");
       return true;
     }
+    const kind=(p.applicationType||"job").toLowerCase();
+    if(kind==="job"&&!p.cvBase64){
+      await queue(db,name,{action:"report",worker_id:id,job_id:job,outcome:"blocked",report:{
+        stage:"document_validation",reason:"The tailored CV PDF is missing. No employer portal was opened.",
+        application_type:kind,final_submit_clicked:false
+      }});
+      console.log("Application "+p.applicationId+" held: tailored CV package is missing.");
+      return true;
+    }
     const u=new URL(p.sourceUrl);
     if(u.protocol!=="https:"||u.username||u.password||!(u.hostname===p.targetHost||u.hostname.endsWith("."+p.targetHost))){
       throw new Error("Official URL does not match the verified HTTPS host.");
