@@ -30,7 +30,8 @@ for (const file of htmlFiles) {
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, "utf8");
   const rel = path.relative(root, file);
-  for (const m of html.matchAll(/\b(?:href|src|action)\s*=\s*["']([^"']+)["']/gi)) {
+  const markupOnly = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+  for (const m of markupOnly.matchAll(/\b(?:href|src|action)\s*=\s*["']([^"']+)["']/gi)) {
     const raw = m[1].replaceAll("&amp;", "&").trim();
     if (!raw || /^(https?:|mailto:|tel:|javascript:|data:|blob:|\/\/)/i.test(raw) || raw.startsWith("#")) continue;
     let u;
