@@ -9,20 +9,31 @@ const _secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPAB
 
 
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://odorhenry002.github.io",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+const allowedOrigins = new Set([
+  "https://odorhenry002.github.io",
+  "https://velora-intelligence-site.vercel.app",
+  "https://velora-intelligence-site.netlify.app",
+]);
+const corsHeadersFor = (req: Request) => {
+  const origin = req.headers.get("Origin") || "";
+  return {
+    "Access-Control-Allow-Origin": allowedOrigins.has(origin) ? origin : "https://velora-intelligence-site.vercel.app",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
 };
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeadersFor(req) });
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
-    status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    status, headers: { ...corsHeadersFor(req), "Content-Type": "application/json" },
   });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
+    const requestOrigin = req.headers.get("Origin") || "https://velora-intelligence-site.vercel.app";
+    if (!allowedOrigins.has(requestOrigin)) return json({ error: "Origin not allowed." }, 403);
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) return json({ error: "Please sign in before checkout." }, 401);
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -69,7 +80,7 @@ Deno.serve(async (req) => {
     }).select("id").single();
     if (orderError || !order) throw new Error("Could not create a secure order. Please try again.");
 
-    const origin = "https://odorhenry002.github.io/velora-intelligence-site";
+    const origin = requestOrigin + (requestOrigin === "https://odorhenry002.github.io" ? "/velora-intelligence-site" : "");
     const paystackResponse = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
       headers: { Authorization: "Bearer " + paystackKey, "Content-Type": "application/json" },
