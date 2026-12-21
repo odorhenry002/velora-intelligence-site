@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
+import { extractApplicationMessage } from "./core.mjs";
 
 const allowedOrigins = new Set([
   "https://odorhenry002.github.io",
@@ -181,7 +182,7 @@ Deno.serve(async (req: Request) => {
       phone: profile?.phone || "",
       location: profile?.location || "",
       coverLetter: app.cover_letter_draft,
-      applicationText: app.application_draft,
+      applicationText: extractApplicationMessage(String(app.application_draft || "")),
       cvFileName: role + "_Tailored_CV.pdf",
       cvMimeType: "application/pdf",
       cvBase64: toBase64(pdf),
