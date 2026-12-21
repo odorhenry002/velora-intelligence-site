@@ -89,7 +89,7 @@ async function loadSubmissionOperations(){
  if(error){msg('submissionStatus','Submission operations view unavailable: '+error.message);return;}
  if(!data){msg('submissionStatus','No submission operations summary exists for this workspace.');return;}
  const fields={subDiscovered:data.discovered_opportunities,subVerified:data.verified_opportunities,subPrepared:data.applications_prepared,subQueued:data.queue_queued,subReview:data.applications_awaiting_review,subConfirmed:data.confirmed_submissions,subUncertain:Number(data.uncertain_submissions||0)+Number(data.pending_reconciliation||0),subDead:data.queue_dead_letter,subConnectors:String(data.enabled_connectors||0)+' / '+String(data.connector_count||0),subRevenue:String(data.reconciled_revenue||0)};
- Object.entries(fields).forEach(([id,value])=>msg(id,fmt(value)));
+ Object.entries(fields).forEach(([id,value])=>msg(id,typeof value==='string'?value:fmt(value)));
  msg('submissionStatus','Live queue summary · '+Number(data.queue_running||0)+' running · '+Number(data.queue_waiting_human||0)+' waiting for owner · '+Number(data.queue_retryable||0)+' retryable. Queued or prepared records are not portal submissions.');
  const {data:attempts,error:attemptError}=await db.from('velora_portal_submission_attempts').select('id,attempt_mode,status,external_reference,confirmation_url,error_summary,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(8);
  if(attemptError){msg('submissionAttempts','Attempt history unavailable: '+attemptError.message);return;}
