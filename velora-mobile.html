@@ -14,7 +14,7 @@ header{position:sticky;top:0;z-index:5;background:#07111fee;backdrop-filter:blur
 </style>
 </head>
 <body>
-<header><div><div class="brand">VELORA / MOBILE</div><div class="small muted" id="connection">Secure workspace · Connecting</div></div><a href="./desktop-agent.html" style="color:#63e6be;font-weight:750;text-decoration:none">Desktop Chrome ↗</a><button id="install" class="secondary hidden" type="button">Install app</button></header>
+<header><div><div class="brand">VELORA / MOBILE</div><div class="small muted" id="connection">Secure workspace · Connecting</div></div><a href="./desktop-agent.html" style="color:#63e6be;font-weight:750;text-decoration:none">Desktop Agent ↗</a><button id="install" class="secondary hidden" type="button">Install app</button></header>
 <main>
 <section id="login" class="panel">
 <p class="brand">OWNER ACCESS</p><h1>Your Velora command app</h1><p class="muted">Sign in with the same Velora workspace account you use on the website. This app uses your existing secure account and organisation permissions.</p>
@@ -33,9 +33,10 @@ header{position:sticky;top:0;z-index:5;background:#07111fee;backdrop-filter:blur
 <div class="metric"><strong id="activity">—</strong><span>Recent activity records</span></div>
 </div>
 <p class="small muted">*Submitted count is based only on application records with a real submission timestamp or submission evidence. It is not the number of drafts.</p>
-<nav class="tabs" aria-label="Mobile app sections"><button class="active" data-tab="approvals">Approvals</button><button data-tab="work">Jobs & work</button><button data-tab="dealsTab">Deals & income</button><button data-tab="activityTab">Activity</button></nav>
+<nav class="tabs" aria-label="Mobile app sections"><button class="active" data-tab="approvals">Approvals</button><button data-tab="work">Jobs & work</button><button data-tab="desktopTab">Desktop agent</button><button data-tab="dealsTab">Deals & income</button><button data-tab="activityTab">Activity</button></nav>
 <section id="approvals" class="panel tab active"><div class="row"><h2>Approval inbox</h2><span class="pill" id="approvalCount">0 pending</span></div><p class="small muted">Approving a task releases it for internal processing only. It does not submit an application, sign a contract, send a message or transfer money.</p><div id="approvalList" class="muted">Loading approvals…</div></section>
 <section id="work" class="panel tab"><h2>Jobs & opportunities</h2><div id="jobList" class="muted">Loading work records…</div><div class="actions"><a href="./global-opportunity-sweep.html">Open opportunity sweep →</a><a href="./global-income-command-centre.html">Income command centre →</a></div></section>
+<section id="desktopTab" class="panel tab"><h2>Windows desktop agent</h2><p class="small muted">Monitor the Playwright worker running on your Windows laptop. Pause takes effect between application tasks; it does not interrupt a portal form already open.</p><div class="status" id="desktopStatus" role="status">Checking desktop agent…</div><p class="small muted" id="desktopDetails">Start the Windows agent from the desktop-agent setup page.</p><div class="actions"><button id="desktopPause" class="secondary" type="button" disabled>Pause agent</button><button id="desktopResume" type="button" disabled>Resume agent</button><a href="./desktop-agent.html">Setup instructions →</a></div><p class="small muted">The laptop must remain powered on and connected. The agent never clicks final Submit or bypasses human checkpoints.</p></section>
 <section id="dealsTab" class="panel tab"><h2>Commercial pipeline</h2><div id="dealList" class="muted">Loading deals…</div><h2 style="margin-top:18px">Recent revenue ledger</h2><div id="revenueList" class="muted">Loading revenue…</div><div class="actions"><a href="./commercial-sales-pipeline.html">Sales pipeline →</a><a href="./store-revenue-delivery-control.html">Revenue & delivery →</a></div></section>
 <section id="activityTab" class="panel tab"><h2>Operations activity</h2><div id="activityList" class="muted">Loading activity…</div><div class="actions"><a href="./platform-execution-log.html">Execution log →</a><a href="./global-command-dashboard.html">Full command dashboard →</a></div></section>
 <div class="notice small">Security and control: the app uses your signed-in Supabase session and existing row-level security. Keep your password private. Do not share screenshots containing confidential customer or deal information.</div>
@@ -66,7 +67,7 @@ async function refreshAll(){
  count('automation_jobs'),count('operations_activity_events')
  ]);
  [['opportunities',op],['applications',apps],['pending',waiting],['deals',deals],['prospects',prospects],['revenue',revenue],['automation',auto],['activity',activity]].forEach(([id,v])=>msg(id,fmt(v)));
- await Promise.all([loadApprovals(),loadWork(),loadDeals(),loadRevenue(),loadActivity()]);
+ await Promise.all([loadApprovals(),loadWork(),loadDeals(),loadRevenue(),loadActivity(),loadDesktopAgent()]);
  msg('connection','Live data refreshed · '+new Date().toLocaleTimeString());
  }catch(e){msg('connection','Workspace data error · '+(e.message||'Unknown error'));}finally{$('refresh').disabled=false;}
 }
@@ -95,6 +96,27 @@ async function loadWork(){
 }
 async function loadDeals(){const [d,p]=await Promise.all([db.from('commercial_deals').select('id,title,counterparty_name,country,estimated_value,currency_code,stage,verification_status,source_url').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(10),db.from('global_sales_prospects').select('id,company_name,country,estimated_deal_value,currency_code,lead_status,verification_status,source_url').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(10)]);if(d.error||p.error){msg('dealList','Pipeline unavailable: '+[d.error,p.error].filter(Boolean).map(x=>x.message).join(' · '));return;}const x=(d.data||[]).map(v=>item(v.title,(v.counterparty_name||'Counterparty unknown')+' · '+(v.country||'')+' · '+(v.currency_code||'')+' '+fmt(v.estimated_value),v.stage+' / '+v.verification_status,v.source_url));const y=(p.data||[]).map(v=>item(v.company_name,(v.country||'')+' · '+(v.currency_code||'')+' '+fmt(v.estimated_deal_value),v.lead_status+' / '+v.verification_status,v.source_url));$('dealList').innerHTML=x.concat(y).join('')||'No deals or sales prospects recorded yet.';}
 async function loadRevenue(){const {data,error}=await db.from('global_revenue_ledger').select('id,title,counterparty_name,amount,currency_code,status,entry_type,event_date,evidence_url').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(12);if(error){msg('revenueList','Revenue ledger unavailable: '+error.message);return;}$('revenueList').innerHTML=data?.length?data.map(v=>item(v.title,(v.counterparty_name||'')+' · '+(v.currency_code||'')+' '+fmt(v.amount)+' · '+(v.event_date||''),v.status+' / '+v.entry_type,v.evidence_url)).join(''):'No revenue ledger entries. Pending orders, proposed deal values and unsigned contracts are not collected revenue.';}
+async function loadDesktopAgent(){
+ const status=$('desktopStatus'),details=$('desktopDetails'),pauseButton=$('desktopPause'),resumeButton=$('desktopResume');
+ if(!session?.user?.id){msg('desktopStatus','Sign in to view your desktop agent.');pauseButton.disabled=true;resumeButton.disabled=true;return;}
+ const {data,error}=await db.from('velora_desktop_agent_status').select('worker_id,agent_version,state,pause_requested,last_seen_at,last_error').eq('user_id',session.user.id).maybeSingle();
+ if(error){msg('desktopStatus','Desktop agent status unavailable · '+error.message);pauseButton.disabled=true;resumeButton.disabled=true;return;}
+ if(!data){msg('desktopStatus','Not connected · Start the agent on your Windows laptop.');details.textContent='No authenticated desktop worker has checked in yet.';pauseButton.disabled=true;resumeButton.disabled=true;return;}
+ const age=data.last_seen_at?Date.now()-Date.parse(data.last_seen_at):Infinity,online=age<90000&&data.state!=='offline';
+ msg('desktopStatus',online?(data.pause_requested?'Pause requested · waiting for the current task to finish':data.state==='paused'?'Paused':'Online'):'Offline · Last heartbeat is stale');
+ details.textContent='Worker '+data.worker_id+' · Version '+data.agent_version+' · Last heartbeat '+(data.last_seen_at?new Date(data.last_seen_at).toLocaleString():'unknown')+(data.last_error?' · Last error: '+data.last_error:'');
+ pauseButton.disabled=!online||data.pause_requested===true;resumeButton.disabled=!online||data.pause_requested!==true;
+}
+async function setDesktopPause(paused){
+ $('desktopPause').disabled=true;$('desktopResume').disabled=true;
+ try{
+  const {data,error}=await db.from('velora_desktop_agent_status').update({pause_requested:paused,updated_at:new Date().toISOString()}).eq('user_id',session.user.id).select('user_id').maybeSingle();
+  if(error)throw error;if(!data)throw new Error('Start the desktop agent on the Windows laptop first.');
+  await loadDesktopAgent();msg('connection',paused?'Desktop agent pause requested.':'Desktop agent resume requested.');
+ }catch(e){msg('connection','Desktop agent control failed · '+(e.message||'Unknown error'));await loadDesktopAgent();}
+}
+$('desktopPause').addEventListener('click',()=>setDesktopPause(true));
+$('desktopResume').addEventListener('click',()=>setDesktopPause(false));
 async function loadActivity(){const {data,error}=await db.from('operations_activity_events').select('id,entity_label,action,previous_status,current_status,occurred_at').eq('organization_id',orgId).order('occurred_at',{ascending:false}).limit(15);if(error){msg('activityList','Activity unavailable: '+error.message);return;}$('activityList').innerHTML=data?.length?data.map(v=>item(v.entity_label,v.action+' · '+(v.previous_status||'')+' → '+(v.current_status||'')+' · '+new Date(v.occurred_at).toLocaleString(),'Activity')).join(''):'No activity events found.';}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('signIn').disabled=true;msg('loginStatus','Signing in…');try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;session=data.session;showSession(session);await chooseOrg();await refreshAll();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshAll();},60000);}catch(e){msg('loginStatus',e.message||'Sign in failed');}finally{$('signIn').disabled=false;}});
 $('refresh').addEventListener('click',refreshAll);

@@ -3,33 +3,43 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07111f">
-<title>Velora Desktop Agent Access</title>
+<title>Velora Desktop Agent Setup</title>
 <style>
 :root{color-scheme:dark;--bg:#07111f;--panel:#10243a;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#29405a}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink);font:16px/1.6 system-ui,Arial,sans-serif}.wrap{max-width:900px;margin:auto;padding:24px}.brand{color:var(--accent);font-weight:850;letter-spacing:.12em}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}h1{font-size:clamp(2rem,6vw,3.3rem);line-height:1.1}h2{font-size:1.25rem}.muted{color:var(--muted)}a{color:var(--accent)}.btn{display:inline-block;background:var(--accent);color:#06251e;text-decoration:none;padding:11px 15px;border-radius:9px;font-weight:800;margin:8px 8px 0 0}.step{padding:12px 0;border-top:1px solid var(--line)}.step:first-child{border-top:0}.warn{border-left:3px solid #ffd27a;padding:12px;background:#29271f;border-radius:8px}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink);font:16px/1.6 system-ui,Arial,sans-serif}.wrap{max-width:900px;margin:auto;padding:24px}.brand{color:var(--accent);font-weight:850;letter-spacing:.12em}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}h1{font-size:clamp(2rem,6vw,3.3rem);line-height:1.1}h2{font-size:1.25rem}.muted{color:var(--muted)}a{color:var(--accent)}.btn{display:inline-block;background:var(--accent);color:#06251e;text-decoration:none;padding:11px 15px;border-radius:9px;font-weight:800;margin:8px 8px 0 0}.step{padding:12px 0;border-top:1px solid var(--line)}.step:first-child{border-top:0}.warn{border-left:3px solid #ffd27a;padding:12px;background:#29271f;border-radius:8px}code{background:#07111f;padding:3px 6px;border-radius:5px}
 </style>
 </head>
 <body><main class="wrap">
 <div class="brand">VELORA INTELLIGENCE / DESKTOP AGENT</div>
-<h1>Open your desktop Chrome from your phone</h1>
-<p class="muted">Velora's application extension runs in desktop Chrome. Android Chrome cannot host this Manifest V3 extension. This page gives you a supported way to reach the Windows desktop from Android so you can operate the installed Velora extension remotely.</p>
+<h1>Run Velora's browser agent on Windows</h1>
+<p class="muted">Your Android phone does not need to install a Chrome extension. The Windows desktop agent uses Playwright and Velora's existing authenticated browser-application queue. The phone remains your mobile command workspace.</p>
 <section class="panel">
-<h2>Set up remote desktop access once</h2>
-<div class="step"><strong>1. On your Windows laptop</strong><br>Open <a href="https://remotedesktop.google.com/access/" target="_blank" rel="noopener">Google Chrome Remote Desktop</a> in desktop Chrome. Sign in to your Google account, choose remote access setup, install the host component when prompted, name the computer and set a strong PIN.</div>
-<div class="step"><strong>2. Install the Velora Chrome extension on Windows</strong><br>Download the <a href="https://github.com/odorhenry002/velora-intelligence-site/archive/refs/heads/main.zip" target="_blank" rel="noopener">current Velora repository ZIP</a>, extract it, open <code>chrome://extensions</code>, enable Developer mode, choose Load unpacked and select the <code>browser-extension</code> folder.</div>
-<div class="step"><strong>3. On your Android phone</strong><br>Install the official <a href="https://play.google.com/store/apps/details?id=com.google.chromeremotedesktop" target="_blank" rel="noopener">Chrome Remote Desktop Android app</a>. Sign in to the same Google account, select your Windows computer and enter your PIN.</div>
-<div class="step"><strong>4. Use Velora on the remote desktop</strong><br>In the remote session, open Velora in desktop Chrome, sign in, prepare or claim an application in the Submission Hub, then use the Velora extension on the official employer portal. The extension still runs on the Windows computer; your phone is controlling that computer's screen.</div>
-<div class="step"><strong>5. Keep the phone command app available</strong><br>Open <a href="./velora-mobile.html">Velora Mobile Command</a> on Android and use your existing Velora account for opportunity monitoring and approvals. Add it to your home screen from the browser menu.</div>
+<h2>Recommended: install the Windows desktop agent</h2>
+<div class="step"><strong>1. Download the current Velora project</strong><br><a class="btn" href="https://github.com/odorhenry002/velora-intelligence-site/archive/refs/heads/main.zip" target="_blank" rel="noopener">Download Velora ZIP</a><br>Extract the ZIP on your Windows laptop.</div>
+<div class="step"><strong>2. Open the agent folder</strong><br>Open the extracted repository folder, then open <code>desktop-agent</code>. Right-click inside the folder and choose Open in Terminal or Open PowerShell here.</div>
+<div class="step"><strong>3. Run the installer</strong><br>Run <code>Set-ExecutionPolicy -Scope Process Bypass</code>, then <code>.\setup.ps1</code>. The setup checks Node.js 20+, installs dependencies and Chromium, and runs the included tests. It asks for the public Supabase publishable key; never enter a service-role or secret key.</div>
+<div class="step"><strong>4. Start the agent</strong><br>Run <code>npm start</code>. Enter your Velora account email and the Velora password (input is hidden). The login session stays in memory.</div>
+<div class="step"><strong>5. Keep the laptop available</strong><br>Leave the laptop powered on, awake and connected to the internet. The agent checks the existing application queue, opens eligible official HTTPS application pages and fills supported fields.</div>
+<div class="step"><strong>6. Review each application</strong><br>Review the open browser page, complete any required human-only steps yourself, and perform final submission yourself. The current agent does not click Submit.</div>
+</section>
+<section class="panel">
+<h2>Use the Android command app</h2>
+<p>Open <a href="./velora-mobile.html">Velora Mobile Command</a> and sign in with your existing Velora account. It remains the mobile workspace for monitoring opportunities, applications, approvals, deals and revenue.</p>
+<p class="muted">The mobile dashboard now displays the authenticated desktop-agent heartbeat and provides pause/resume controls. The dashboard reports Offline until the Windows agent signs in and checks in.</p>
+<a class="btn" href="./velora-mobile.html">Open Velora Mobile</a>
+<a class="btn" href="https://github.com/odorhenry002/velora-intelligence-site/tree/main/desktop-agent" target="_blank" rel="noopener">View desktop agent source</a>
 </section>
 <section class="panel warn">
-<strong>Important limits and safety</strong>
+<strong>Security and current limits</strong>
 <ul>
-<li>This is remote desktop access, not a native Android Chrome extension and not yet a direct phone-to-extension pairing protocol built into Velora.</li>
-<li>The Windows computer must be powered on, connected to the internet and available for remote access. Desktop Chrome must be running for the extension to interact with portals.</li>
-<li>Never share your remote-access PIN or leave an unattended session open on a shared device.</li>
-<li>The extension currently fills supported fields and attaches selected documents; it does not click the final Submit button. CAPTCHA, MFA, declarations, signatures, consent and fees require your direct action.</li>
-<li>Automatic final submission remains disabled until a portal workflow is live-tested, its terms permit automation, the route and adapter are verified, and the account has explicitly enabled that route.</li>
+<li>The desktop browser profile and portal cookies stay on the Windows laptop. Protect the Windows account and do not share the profile folder.</li>
+<li>Never share your Velora login code, password, remote access PIN or API secret.</li>
+<li>The agent uses the existing queue; it does not create a competing application queue.</li>
+<li>It only fills supported visible fields and attaches matching documents. Multi-step navigation and final submission remain under your control.</li>
+<li>It does not bypass CAPTCHA, MFA, login, consent, signatures, legal declarations, fees or anti-bot restrictions.</li>
+<li>Provider selectors are starter adapters, not proof of live validation for every employer form.</li>
+<li>No application is considered submitted without genuine portal receipt evidence.</li>
 </ul>
 </section>
-<p><a href="./velora-mobile.html">← Back to Velora Mobile</a> · <a href="./submission-hub.html">Unified Submission Hub</a> · <a href="./browser-assistant.html">Extension installation guide</a></p>
+<p><a href="./velora-mobile.html">← Back to Velora Mobile</a> · <a href="./submission-hub.html">Unified Submission Hub</a> · <a href="./browser-assistant.html">Legacy extension guide</a></p>
 </main></body></html>

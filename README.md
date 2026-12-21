@@ -24,6 +24,10 @@ Velora's task worker supports a broad work catalogue across technology, creative
 
 The [Velora Master Platform Blueprint](docs/VELORA_MASTER_PLATFORM_BLUEPRINT.md) is the canonical specification for the 17 sector engines, shared operating lifecycle, integration targets, architecture, existing assets, corrections and acceptance gates.
 
+## Windows Desktop Agent
+
+The [desktop agent implementation record](docs/VELORA_DESKTOP_AGENT_2026-12-21.md) records the live Supabase checks and current release gates. The Windows Playwright agent in [desktop-agent](desktop-agent/README.md) is the supported desktop execution alternative for users whose Android browser cannot run a desktop Chrome extension. It uses the existing authenticated browser-application queue, opens only verified HTTPS routes, fills supported fields and attaches linked documents where safe. The Android PWA provides owner-scoped desktop-agent heartbeat and pause/resume controls through the RLS-protected desktop-agent status table. The agent does not click final Submit, bypass human checkpoints, or claim that a form was submitted without portal evidence. Provider adapters remain unverified until controlled employer-specific tests pass.
+
 ## Personal Job Copilot
 
 - [Open Velora Job Copilot](https://odorhenry002.github.io/velora-intelligence-site/job-copilot.html) — responsive, installable PWA shell for global opportunity tracking, application limits and automation preferences.

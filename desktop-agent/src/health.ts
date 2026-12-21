@@ -1,0 +1,13 @@
+import "dotenv/config";
+import {existsSync} from "node:fs";
+import {join} from "node:path";
+import {homedir} from "node:os";
+const root=join(process.env.LOCALAPPDATA||join(homedir(),"AppData","Local"),"Velora","DesktopAgent");
+const missing=["SUPABASE_URL","SUPABASE_PUBLISHABLE_KEY"].filter(k=>!process.env[k]||process.env[k]?.includes("PASTE_THE_PUBLIC"));
+console.log("Velora Desktop Agent local health");
+console.log("Configuration: "+(missing.length?"INCOMPLETE":"present"));
+if(missing.length)console.log("Missing: "+missing.join(", "));
+console.log("Local browser profile: "+(existsSync(join(root,"BrowserProfile"))?"present":"created on first run"));
+console.log("Worker identity: "+(existsSync(join(root,"worker-id.txt"))?"present":"created on first run"));
+console.log("Portal session data is not sent to Supabase.");
+if(missing.length)process.exitCode=1;
