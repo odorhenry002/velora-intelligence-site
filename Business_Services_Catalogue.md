@@ -13,6 +13,15 @@ Velora Intelligence is developing practical digital and research support for bus
 - Information retrieval and source verification.
 
 ## 3. Procurement support
+### Supplier & Tender Intelligence Sprint — first paid pilot
+- One defined product/service category or live tender.
+- Up to five supplier or partner candidates across up to two countries.
+- Evidence-linked comparison matrix, source register, capability signals, risk flags and unresolved qualification questions.
+- If the buyer supplies the complete tender pack, a requirement-to-evidence checklist and a concise bid/no-bid research note.
+- Published pilot price: NGN 50,000 through the existing Supplier Research Package. Confirm scope and delivery date in writing before payment.
+- Desk research only. No supplier outreach, physical inspection, certification audit, legal opinion, bid writing/filing, negotiation, order placement or guarantee of eligibility or award.
+- Each candidate is labelled as company-stated, source-corroborated or unverified; missing evidence is never presented as verified.
+
 - Supplier shortlist research.
 - RFQ preparation support and quotation comparison templates.
 - Purchase request and procurement tracker setup.
