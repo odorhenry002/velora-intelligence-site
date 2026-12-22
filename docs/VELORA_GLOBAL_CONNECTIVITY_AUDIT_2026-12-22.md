@@ -6,7 +6,7 @@ This audit covers the live GitHub repository, Supabase project and Vercel produc
 
 - Repository: `odorhenry002/velora-intelligence-site`, default branch `main`.
 - Supabase project: `gecptrxvdjwdtlktmmry`.
-- Production: `https://velora-intelligence-site.vercel.app`.
+- Production: `https://velora-intelligence-site.vercel.app`.\n- Latest audited commit: `dab0a5a6256ebf84542a5192e712182578c344ed`; matching Vercel production deployment: READY.
 - Repository tree inspected: 290 tracked files.
 - Public database inventory inspected: more than 130 application, commercial, sector and operations tables/views.
 - Provider account registry: 20 rows. Gmail is the only verified live user-authorised external connection; the other 19 are disconnected, approval-gated or discovery-only.
