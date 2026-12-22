@@ -10,8 +10,9 @@ async function refresh() {
   $("report").textContent = report?.report
     ? "Last page: " + report.report.host + "\nFields filled: " + report.report.filled + "\nSubmission: " + (report.report.submissionState || "not attempted") + "\nBlockers: " + ((report.report.blockers || []).join("; ") || "None reported")
     : "No page report yet.";
-  const attempted = await chrome.storage.local.get("veloraSubmissionAttemptedForApplicationId");
-  $("submit").disabled = !p || attempted.veloraSubmissionAttemptedForApplicationId === p.applicationId;
+  const attempted = await chrome.storage.local.get(["veloraSubmissionAttemptedForApplicationId", "veloraSubmissionAttemptLocks"]);
+  const locks = attempted.veloraSubmissionAttemptLocks || {};
+  $("submit").disabled = !p || attempted.veloraSubmissionAttemptedForApplicationId === p.applicationId || Boolean(locks[p.applicationId]);
 }
 
 $("target").addEventListener("click", async () => {
@@ -75,7 +76,7 @@ $("submit").addEventListener("click", async () => {
 
 $("clear").addEventListener("click", async () => {
   await chrome.runtime.sendMessage({ type: "VELORA_CLEAR_APPLICATION_PACKAGE" });
-  $("status").textContent = "Saved application package and one-time attempt lock cleared from this browser.";
+  $("status").textContent = "Saved application package cleared. The one-time submission lock is retained to prevent duplicate attempts.";
   await refresh();
 });
 
