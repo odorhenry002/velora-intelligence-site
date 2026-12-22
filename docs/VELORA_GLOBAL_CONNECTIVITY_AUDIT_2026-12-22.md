@@ -9,11 +9,11 @@ This is an audit of the live repository, Supabase project and connected producti
 - Production: `https://velora-intelligence-site.vercel.app`.
 - Repository tree inspected: 290 tracked files.
 - Public database inventory inspected: more than 130 application, commercial, sector and operations tables/views.
-- Existing provider account registry: 9 rows after adding the verified Gmail account (8 procurement/supplier records remain disconnected).
+- Existing provider account registry: 13 rows after the update — 8 procurement/supplier providers, Gmail, Upwork, Fiverr, Shopify and Paystack. Gmail is the only provider with a verified live user connection; the other 12 remain disconnected or discovery-only.
 - Portal connectors: 14 records; every connector remains `manual_fallback` and disabled.
 - Existing global revenue channels: 12 records; only some are enabled and those still require permission/verification review.
 - Revenue pipeline: 8,632 records. Revenue ledger: 0 records. These pipeline rows are not cash receipts.
-- Service offers: 3 records, all still drafts and requiring human approval. Sales prospects: 12 records.
+- Store catalogue: 3 published services — Business Research Report (₦25,000), Procurement Support Package (₦75,000), Supplier Research Package (₦50,000); 3 other digital products remain unpublished.\n- Paystack orders: 10 pending orders totalling ₦250,000. No paid order was identified; pending orders are not revenue. Paystack initialisation, verification and webhook code exists, but live credentials and a successful transaction are not verified.\n- Separate service-offer pipeline: 3 records, all still drafts and requiring human approval. Sales prospects: 12 records.
 
 ## Verified working integration: Google Gmail
 
@@ -30,7 +30,7 @@ The existing Gmail integration is a real provider integration, not a directory e
 ### Changes made
 
 1. Added Gmail to `velora_platform_account_registry` using its existing encrypted OAuth connection and evidence from actual Gmail operations.
-2. Added searchable provider and category filters to the existing Account & Connection Centre.
+2. Added searchable provider and category filters to the existing Account & Connection Centre.\n3. Added Upwork, Fiverr, Shopify and Paystack with official account/developer links and truthful approval/credential states. Upwork's API is approval-gated and its published eligibility requirements include USD 25,000 lifetime earnings/spend; Fiverr requires a manual API application and OAuth 2.0 with mandatory PKCE; Shopify Admin API access is scope-controlled.\n4. Added an owner-controlled Developer Access Centre and RLS-protected `velora_provider_access_requests` table. A Fiverr Public API access request is prepared as a draft; it has not been submitted.\n5. Added regression tests and production health-check coverage for the new workflow.
 3. Added API-status and permission-review labels to provider cards.
 4. Routed Gmail management to the existing Gmail OAuth and tracked-thread workflow rather than the generic provider OAuth dispatcher.
 5. Added the Vercel production origin to the Gmail OAuth-start CORS allowlist.
@@ -69,7 +69,7 @@ Public-source discovery is not platform-account authorisation and does not grant
 
 The eight existing procurement/supplier accounts (AusTender, CanadaBuys/SAP Business Network, Grants.gov, TED, UK Contracts Finder, UK Find a Tender, UNGM and World Bank vendor/eProcure) remain disconnected from Velora. Some have user-reported registrations or public discovery routes, but no provider-specific third-party OAuth/API submission permission has been established.
 
-No provider is marked connected merely because a registration link, public API or portal is listed.
+No provider is marked connected merely because a registration link, public API or portal is listed. The current registry is searchable but is not yet comprehensive across every global category.
 
 ## Security and operational blockers
 
@@ -89,7 +89,7 @@ These findings predate this connectivity update. No blanket policy or privilege 
 - Prospects: 12.
 - No confirmed customer order, invoice payment or commission receipt was identified in this audit.
 
-The existing Gmail channel can now be used for individually approved, evidence-backed outreach. Quotes, contracts, scope, financial commitments and payment acceptance remain human-controlled.
+The existing Gmail channel can now be used for individually approved, evidence-backed outreach. Quotes, contracts, scope, financial commitments and payment acceptance remain human-controlled. The Fiverr API access request is in `draft` status in the Developer Access Centre; it has not been submitted.
 
 ## Next integration priorities
 
