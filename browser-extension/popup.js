@@ -4,11 +4,11 @@ async function refresh() {
   const data = await chrome.runtime.sendMessage({ type: "VELORA_GET_APPLICATION_PACKAGE" });
   const p = data?.package;
   $("package").textContent = p
-    ? "Prepared: " + (p.roleTitle || "Application") + "\\nTarget: " + p.targetHost + "\\nExpires after 24 hours."
+    ? "Prepared: " + (p.roleTitle || "Application") + "\nTarget: " + p.targetHost + "\nExpires after 24 hours."
     : "No application package saved. Open Velora Application Engine and choose “Send to browser assistant”.";
   const report = await chrome.runtime.sendMessage({ type: "VELORA_GET_PORTAL_REPORT" });
   $("report").textContent = report?.report
-    ? "Last page: " + report.report.host + "\\nFields filled: " + report.report.filled + "\\nSubmission: " + (report.report.submissionState || "not attempted") + "\\nBlockers: " + ((report.report.blockers || []).join("; ") || "None reported")
+    ? "Last page: " + report.report.host + "\nFields filled: " + report.report.filled + "\nSubmission: " + (report.report.submissionState || "not attempted") + "\nBlockers: " + ((report.report.blockers || []).join("; ") || "None reported")
     : "No page report yet.";
   const attempted = await chrome.storage.local.get("veloraSubmissionAttemptedForApplicationId");
   $("submit").disabled = !p || attempted.veloraSubmissionAttemptedForApplicationId === p.applicationId;
@@ -65,11 +65,7 @@ $("submit").addEventListener("click", async () => {
     if (current.protocol !== "https:" || !(current.hostname === p.targetHost || current.hostname.endsWith("." + p.targetHost))) {
       throw new Error("Open the saved official application form on " + p.targetHost + " first.");
     }
-    if (!confirm("FINAL SUBMISSION\\n\\nRole: " + (p.roleTitle || "Application") + "\\nWebsite: " + current.hostname + "\\n\\nI have reviewed every field and attachment and authorize one submission attempt now. Continue?")) return;
-    const attemptKey = "veloraSubmissionAttemptedForApplicationId";
-    const previous = await chrome.storage.local.get(attemptKey);
-    if (previous[attemptKey] === p.applicationId) throw new Error("A submission attempt has already been made for this application. Do not retry.");
-    await chrome.storage.local.set({ [attemptKey]: p.applicationId });
+    if (!confirm("FINAL SUBMISSION\n\nRole: " + (p.roleTitle || "Application") + "\nWebsite: " + current.hostname + "\n\nI have reviewed every field and attachment and authorize one submission attempt now. Continue?")) return;
     $("submit").disabled = true;
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["portal-submit.js"] });
     $("status").textContent = "One submission attempt was dispatched. Wait for the portal result. If uncertain, do not retry.";
