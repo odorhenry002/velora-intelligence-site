@@ -1,7 +1,8 @@
 (() => {
   const allowed = new Set([
     "https://odorhenry002.github.io",
-    "https://velora-intelligence-site.netlify.app"
+    "https://velora-intelligence-site.netlify.app",
+    "https://velora-intelligence-site.vercel.app"
   ]);
   if (!allowed.has(location.origin)) return;
   chrome.runtime.onMessage.addListener((message) => {
