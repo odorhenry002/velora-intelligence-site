@@ -268,7 +268,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       try {
         const origin = new URL(sender.url || "").origin;
         if (!VELORA_ORIGINS.has(origin)) throw new Error("Queue session can only be supplied by a signed-in Velora page.");
-        if (!message.session?.access_token || !Number.isFinite(Number(message.session.expires_at))) throw new Error("A valid short-lived Supabase session is required.");
+        if (!message.session) { await chrome.storage.session.remove(QUEUE_SESSION_KEY); await chrome.storage.local.set({ veloraWorkerPresence: { state: "waiting_for_sign_in", last_seen_at: new Date().toISOString() } }); sendResponse({ ok: true, signed_out: true }); return; }
+        if (!message.session.access_token || !Number.isFinite(Number(message.session.expires_at))) throw new Error("A valid short-lived Supabase session is required.");
         await chrome.storage.session.set({ [QUEUE_SESSION_KEY]: { access_token: message.session.access_token, expires_at: Number(message.session.expires_at) } });
         chrome.alarms.create("velora-queue-poll", { periodInMinutes: 1 });
         await pollVeloraQueue();
