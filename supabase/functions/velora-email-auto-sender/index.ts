@@ -142,8 +142,8 @@ export default { fetch: withSupabase({auth:"secret:velora_scheduler"}, async(req
   const {data:org}=await db.from("organizations").select("id,owner_id").eq("id",ORG_ID).maybeSingle();
   if(!org||org.owner_id!==OWNER_ID) return reply(403,{error:"Workspace owner verification failed."});
   const {data:policy,error:policyError}=await db.from("velora_communication_policies").select("*").eq("organization_id",ORG_ID).maybeSingle();
-  if(policyError||!policy?.email_enabled||!policy?.auto_send_enabled||policy?.auto_negotiate_enabled) {
-    return reply(200,{ok:true,skipped:true,reason:"Job-application email sending is disabled by the workspace email policy.",sent:0,policy_found:!!policy,policy_error:policyError?.message||null,policy_flags:policy?{email_enabled:policy.email_enabled,auto_send_enabled:policy.auto_send_enabled,auto_negotiate_enabled:policy.auto_negotiate_enabled}:null});
+  if(policyError||!policy?.email_enabled||!policy?.auto_send_enabled||policy?.auto_negotiate_enabled||policy?.approval_required_for_external_messages) {
+    return reply(200,{ok:true,skipped:true,reason:"Automatic external email is disabled or requires per-message approval under the workspace communication policy.",sent:0,policy_found:!!policy,policy_error:policyError?.message||null,policy_flags:policy?{email_enabled:policy.email_enabled,auto_send_enabled:policy.auto_send_enabled,auto_negotiate_enabled:policy.auto_negotiate_enabled}:null});
   }
   const cap=Math.min(Math.max(Number(policy.max_auto_emails_per_day)||0,0),50);
   if(cap<1) return reply(200,{ok:true,skipped:true,reason:"Daily automatic email limit is zero.",sent:0});
