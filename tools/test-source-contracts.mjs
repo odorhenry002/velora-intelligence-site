@@ -17,6 +17,7 @@ const gmailPkceMigration = read("supabase/migrations/20261222130000_gmail_oauth_
 const emailSender = read("supabase/functions/velora-email-auto-sender/index.ts");
 const emailReplyMonitor = read("supabase/functions/velora-email-reply-monitor/index.ts");
 const gmailDisconnect = read("supabase/functions/velora-google-oauth-disconnect/index.ts");
+const paystackHealth = read("supabase/functions/velora-paystack-health-check/index.ts");
 const platformRegistry = read("platform-connections.html");
 const developerAccess = read("developer-access-centre.html");
 const providerAccessMigration = read("supabase/migrations/20261222120000_velora_provider_access_requests.sql");
@@ -107,6 +108,17 @@ check("provider developer access requests are owner-controlled, receipt-backed a
   assert.match(developerAccess, /provider receipt\/reference is required/i);
   assert.match(developerAccess, /has not been sent/i);
   assert.match(platformRegistry, /developer-access-centre\.html/);
+});
+
+check("Paystack connection test is owner-authenticated and read-only", () => {
+  assert.match(paystackHealth, /auth\.getUser/);
+  assert.match(paystackHealth, /organization\.owner_id !== userData\.user\.id/);
+  assert.match(paystackHealth, /api\.paystack\.co\/transaction\/totals/);
+  assert.match(paystackHealth, /method:\s*"GET"/);
+  assert.match(paystackHealth, /write_operation_performed:\s*false/);
+  assert.doesNotMatch(paystackHealth, /transaction\/initialize/);
+  assert.match(platformRegistry, /Test Paystack API \(no charge\)/);
+  assert.match(supabaseConfig, /\[functions\.velora-paystack-health-check\]\s+verify_jwt = true/);
 });
 
 check("Paystack initialization and verification allow the deployed origins", () => {
