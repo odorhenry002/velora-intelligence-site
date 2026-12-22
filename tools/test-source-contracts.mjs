@@ -15,6 +15,8 @@ const oauthStart = read("supabase/functions/velora-google-oauth-start/index.ts")
 const oauthCallback = read("supabase/functions/velora-google-oauth-callback/index.ts");
 const gmailPkceMigration = read("supabase/migrations/20261222130000_gmail_oauth_pkce.sql");
 const emailSender = read("supabase/functions/velora-email-auto-sender/index.ts");
+const emailReplyMonitor = read("supabase/functions/velora-email-reply-monitor/index.ts");
+const gmailDisconnect = read("supabase/functions/velora-google-oauth-disconnect/index.ts");
 const platformRegistry = read("platform-connections.html");
 const developerAccess = read("developer-access-centre.html");
 const providerAccessMigration = read("supabase/migrations/20261222120000_velora_provider_access_requests.sql");
@@ -67,6 +69,21 @@ check("Gmail OAuth supports the Vercel production origin and returns to the prod
   assert.match(oauthCallback, /https:\/\/velora-intelligence-site\.vercel\.app\/action-control-centre\.html/);
   assert.match(supabaseConfig, /\[functions\.velora-google-oauth-start\]\s+verify_jwt = true/);
   assert.match(supabaseConfig, /\[functions\.velora-google-oauth-callback\]\s+verify_jwt = false/);
+});
+
+check("Gmail refresh-token rotation is encrypted and owner-controlled revocation deletes local credentials only after Google confirms", () => {
+  for (const source of [emailSender, emailReplyMonitor]) {
+    assert.match(source, /data\.refresh_token/);
+    assert.match(source, /refresh_token_ciphertext/);
+    assert.match(source, /rotated refresh token could not be securely stored/);
+  }
+  assert.match(gmailDisconnect, /auth\.getUser/);
+  assert.match(gmailDisconnect, /organization\.owner_id !== userData\.user\.id/);
+  assert.match(gmailDisconnect, /oauth2\.googleapis\.com\/revoke/);
+  assert.match(gmailDisconnect, /local_credentials_deleted/);
+  assert.match(supabaseConfig, /\[functions\.velora-google-oauth-disconnect\]\s+verify_jwt = true/);
+  assert.match(actionCentre, /disconnect-gmail/);
+  assert.match(actionCentre, /velora-google-oauth-disconnect/);
 });
 
 check("automatic email sender enforces per-message approval and the Account Centre exposes a searchable provider registry", () => {
