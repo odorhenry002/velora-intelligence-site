@@ -57,6 +57,8 @@
         return reportStop("The browser reports required or invalid fields. Complete and review them before submission.");
       }
       if (control.dataset.veloraSubmitAttempted === "1") return reportStop("This submit control has already been used in this page session.");
+      const lock = await chrome.runtime.sendMessage({ type: "VELORA_LOCK_SUBMISSION_ATTEMPT" });
+      if (!lock?.ok) return reportStop(lock?.error || "A one-time submission lock could not be acquired.");
       control.dataset.veloraSubmitAttempted = "1";
       const beforeUrl = location.href;
       control.click();
