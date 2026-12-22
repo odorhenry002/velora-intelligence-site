@@ -32,3 +32,6 @@ verify_jwt = false
 
 [functions.velora-google-oauth-disconnect]
 verify_jwt = true
+
+[functions.velora-email-reply-monitor]
+verify_jwt = false
