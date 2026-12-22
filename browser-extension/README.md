@@ -1,6 +1,6 @@
 # Velora Application Assistant (browser extension)
 
-Version 0.1.0 is the first browser-side execution component for the Velora Job Copilot.
+Version 0.3.0 adds a guarded, one-time, user-authorized submission action to the existing browser-side execution component.
 
 ## What it does
 
@@ -8,7 +8,7 @@ Version 0.1.0 is the first browser-side execution component for the Velora Job C
 2. Stores that package locally in Chrome for up to 24 hours.
 3. Lets the user grant host permission for an individual HTTPS employer/ATS website.
 4. Detects visible, labelled application fields and fills only fields with a supported, explicit value.
-5. Reports skipped fields and blockers in the extension popup and a temporary page banner.
+5. Reports skipped fields and blockers in the extension popup and a temporary page banner.\n6. Offers a separate **Submit reviewed application once** action after the user reviews the form and confirms the exact role and host.\n7. Stops before submission when CAPTCHA, MFA, invalid required fields, legal/consent declarations, or ambiguous submit controls are detected; reports a portal confirmation when one is visible.
 
 ## Important current limits
 
@@ -29,7 +29,7 @@ Version 0.1.0 is the first browser-side execution component for the Velora Job C
 6. Open the original listing and follow its Apply link to the actual employer/ATS application form.
 7. On the actual application form, click the extension icon and choose Use this site for this application. Confirm only if it is the official employer application page.
 8. Choose Enable on this website and grant permission for that site only.
-9. Review the filled fields and attached tailored CV, complete any blockers, and submit yourself.
+9. Review every filled field and attachment. Resolve any CAPTCHA, MFA, required upload, legal declaration or consent checkpoint yourself.\n10. If the form is complete and the site permits assisted submission, open the extension popup and choose **Submit reviewed application once**. Confirm the displayed role and website.\n11. Wait for a portal confirmation. If no confirmation is detected, do not click again; check the portal's application history and confirmation email.
 
 ## Data and privacy
 
