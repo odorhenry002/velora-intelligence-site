@@ -20,3 +20,12 @@ verify_jwt = false
 
 [functions.velora-task-worker]
 verify_jwt = false
+
+[functions.velora-google-oauth-start]
+verify_jwt = true
+
+[functions.velora-google-oauth-callback]
+verify_jwt = false
+
+[functions.velora-email-auto-sender]
+verify_jwt = false
