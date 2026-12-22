@@ -1,6 +1,7 @@
 const VELORA_ORIGINS = new Set([
   "https://odorhenry002.github.io",
-  "https://velora-intelligence-site.netlify.app"
+  "https://velora-intelligence-site.netlify.app",
+  "https://velora-intelligence-site.vercel.app"
 ]);
 const PACKAGE_KEY = "veloraApplicationPackage";
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
