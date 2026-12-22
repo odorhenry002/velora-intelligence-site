@@ -8,7 +8,7 @@ Version 0.3.0 adds a guarded, one-time, user-authorized submission action to the
 2. Stores that package locally in Chrome for up to 24 hours.
 3. Lets the user grant host permission for an individual HTTPS employer/ATS website.
 4. Detects visible, labelled application fields and fills only fields with a supported, explicit value.
-5. Reports skipped fields and blockers in the extension popup and a temporary page banner.\n6. Offers a separate **Submit reviewed application once** action after the user reviews the form and confirms the exact role and host.\n7. Stops before submission when CAPTCHA, MFA, invalid required fields, legal/consent declarations, or ambiguous submit controls are detected; reports a portal confirmation when one is visible.
+5. Reports skipped fields and blockers in the extension popup and a temporary page banner.\n6. Offers a separate **Submit reviewed application once** action after the user reviews the form and confirms the exact role and host.\n7. Stops before submission when CAPTCHA, MFA, invalid required fields, legal/consent declarations, or ambiguous submit controls are detected; reports a portal confirmation when one is visible.\n6. Offers a separate **Submit reviewed application once** action after the user reviews the form and confirms the exact role and host.\n7. Stops before submission when CAPTCHA, MFA, invalid required fields, legal/consent declarations, or ambiguous submit controls are detected; reports a portal confirmation when one is visible.
 
 ## Important current limits
 
