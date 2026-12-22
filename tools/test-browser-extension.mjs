@@ -155,7 +155,7 @@ test("one-time submission lock is persistent per application and cannot be clear
   assert.match(background, /veloraSubmissionAttemptLocks/);
   assert.match(background, /locked_before_click/);
   assert.match(background, /saved official application tab/);
-  assert.doesNotMatch(background, /remove\\(\\[PACKAGE_KEY, "veloraSubmissionAttemptedForApplicationId"/);
+  assert.ok(!background.includes('remove([PACKAGE_KEY, "veloraSubmissionAttemptedForApplicationId"'));
   assert.match(popup, /Boolean\\(locks\\[p\\.applicationId\\]\\)/);
 });
 test("extension release includes the production Vercel origin", () => {
