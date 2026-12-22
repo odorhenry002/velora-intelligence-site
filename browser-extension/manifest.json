@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Velora Application Assistant",
-  "version": "0.2.0",
-  "description": "Securely transfers a prepared Velora application to an employer form and fills supported fields in your browser.",
+  "version": "0.3.0",
+  "description": "Transfers, fills and supports a single user-authorized application submission on a confirmed HTTPS employer form.",
   "permissions": [
     "storage",
     "activeTab",
@@ -10,7 +10,8 @@
   ],
   "host_permissions": [
     "https://odorhenry002.github.io/velora-intelligence-site/*",
-    "https://velora-intelligence-site.netlify.app/*"
+    "https://velora-intelligence-site.netlify.app/*",
+    "https://velora-intelligence-site.vercel.app/*"
   ],
   "optional_host_permissions": [
     "https://*/*"
@@ -26,7 +27,8 @@
     {
       "matches": [
         "https://odorhenry002.github.io/velora-intelligence-site/*",
-        "https://velora-intelligence-site.netlify.app/*"
+        "https://velora-intelligence-site.netlify.app/*",
+        "https://velora-intelligence-site.vercel.app/*"
       ],
       "js": [
         "portal-adapters.js",
