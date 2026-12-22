@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Velora Application Assistant",
-  "version": "0.3.0",
-  "description": "Transfers, fills and supports a single user-authorized application submission on a confirmed HTTPS employer form.",
+  "version": "0.4.1",
+  "description": "Securely transfers prepared applications, fills supported fields and supports a guarded one-time user-authorized submission attempt.",
   "permissions": [
     "storage",
     "activeTab",
