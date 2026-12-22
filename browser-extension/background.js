@@ -132,7 +132,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             phrase: String(message.receiptCandidate.phrase || "").slice(0, 120)
           } : null
         };
-        await chrome.storage.local.set({ veloraLastPortalReport: report });
+        await chrome.storage.local.set({ veloraLastPortalReport: report });\n        await reportQueueTaskFromPortal(report).catch(error => chrome.storage.local.set({ veloraWorkerPresence: { state: "error", last_error: String(error?.message || error).slice(0, 500), last_seen_at: new Date().toISOString() } }));
         const { veloraAgentConsoleTabId } = await chrome.storage.local.get("veloraAgentConsoleTabId");
         if (Number.isInteger(veloraAgentConsoleTabId)) {
           chrome.tabs.sendMessage(veloraAgentConsoleTabId, { type: "VELORA_AGENT_REPORT", report }).catch(() => {});
@@ -151,4 +151,146 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
   })();
   return true;
+});
+
+// Authenticated queue worker. The short-lived user access token is supplied by
+// the signed-in Velora page and kept in chrome.storage.session, never in source.
+const QUEUE_SESSION_KEY = "veloraQueueSession";
+const WORKER_ID_KEY = "veloraQueueWorkerId";
+const ACTIVE_TASK_KEY = "veloraActiveQueueTask";
+const QUEUE_URL = "https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/velora-browser-agent-queue";
+const QUEUE_ANON_KEY = "sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM";
+const WORKER_VERSION = "0.5.0";
+let queueBusy = false;
+
+async function getWorkerId() {
+  const saved = await chrome.storage.local.get(WORKER_ID_KEY);
+  if (saved[WORKER_ID_KEY]) return saved[WORKER_ID_KEY];
+  const id = "velora-extension-" + crypto.randomUUID();
+  await chrome.storage.local.set({ [WORKER_ID_KEY]: id });
+  return id;
+}
+async function queueSession() {
+  const saved = await chrome.storage.session.get(QUEUE_SESSION_KEY);
+  const session = saved[QUEUE_SESSION_KEY];
+  if (!session?.access_token || Number(session.expires_at || 0) * 1000 < Date.now() + 60000) return null;
+  return session;
+}
+async function queueRequest(action, extra = {}) {
+  const session = await queueSession();
+  if (!session) throw new Error("Velora sign-in session expired; open the Browser Execution Console and sign in again.");
+  const workerId = await getWorkerId();
+  const response = await fetch(QUEUE_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": QUEUE_ANON_KEY,
+      "Authorization": "Bearer " + session.access_token
+    },
+    body: JSON.stringify({ action, worker_id: workerId, ...extra })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.error) throw new Error(data.error || ("Queue request failed (" + response.status + ")."));
+  return data;
+}
+async function registerQueueWorker() {
+  const workerId = await getWorkerId();
+  const data = await queueRequest("register_worker", { agent_version: WORKER_VERSION });
+  await chrome.storage.local.set({ veloraWorkerPresence: { worker_id: workerId, state: "online", last_seen_at: new Date().toISOString(), result: data } });
+}
+async function pollVeloraQueue() {
+  if (queueBusy) return;
+  queueBusy = true;
+  try {
+    const session = await queueSession();
+    if (!session) {
+      await chrome.storage.local.set({ veloraWorkerPresence: { state: "waiting_for_sign_in", last_seen_at: new Date().toISOString() } });
+      return;
+    }
+    await registerQueueWorker();
+    const saved = await chrome.storage.local.get(ACTIVE_TASK_KEY);
+    const active = saved[ACTIVE_TASK_KEY];
+    if (active?.job_id) {
+      await queueRequest("heartbeat", { job_id: active.job_id });
+      await chrome.storage.local.set({ veloraWorkerPresence: { worker_id: active.worker_id, state: "working", job_id: active.job_id, last_seen_at: new Date().toISOString() } });
+      return;
+    }
+    const claimed = await queueRequest("claim", { limit: 1 });
+    if (!claimed.claimed) {
+      await chrome.storage.local.set({ veloraWorkerPresence: { worker_id: await getWorkerId(), state: "online_idle", last_seen_at: new Date().toISOString(), message: claimed.message || "" } });
+      return;
+    }
+    const pkg = cleanPackage(claimed.package);
+    const task = { job_id: claimed.job_id, worker_id: claimed.worker_id, application_id: claimed.application_id, claimed_at: new Date().toISOString() };
+    await chrome.storage.local.set({
+      [PACKAGE_KEY]: pkg,
+      [ACTIVE_TASK_KEY]: task,
+      veloraAgentConsoleTabId: null,
+      veloraWorkerPresence: { ...task, state: "task_claimed", last_seen_at: new Date().toISOString() }
+    });
+  } catch (error) {
+    await chrome.storage.local.set({ veloraWorkerPresence: { state: "error", last_seen_at: new Date().toISOString(), last_error: String(error?.message || error).slice(0, 500) } });
+  } finally {
+    queueBusy = false;
+  }
+}
+async function reportQueueTaskFromPortal(report) {
+  const saved = await chrome.storage.local.get(ACTIVE_TASK_KEY);
+  const active = saved[ACTIVE_TASK_KEY];
+  if (!active?.job_id) return;
+  let outcome = "filled";
+  if (report.submissionAttempted === true) outcome = "submission_unknown";
+  else if ((report.blockers || []).length) outcome = "blocked";
+  const result = await queueRequest("report", {
+    job_id: active.job_id,
+    outcome,
+    report: {
+      host: report.host || "",
+      filled: Number(report.filled || 0),
+      skipped: (report.skipped || []).slice(0, 30),
+      blockers: (report.blockers || []).slice(0, 20),
+      submission_attempted: report.submissionAttempted === true,
+      submission_state: report.submissionState || "",
+      receipt_candidate_observed: Boolean(report.receiptCandidate),
+      receipt_requires_manual_verification: Boolean(report.receiptCandidate),
+      reported_at: new Date().toISOString()
+    }
+  });
+  await chrome.storage.local.remove(ACTIVE_TASK_KEY);
+  await chrome.storage.local.set({ veloraWorkerPresence: { state: outcome === "filled" ? "online_idle" : "paused", last_seen_at: new Date().toISOString(), last_report: result } });
+}
+chrome.runtime.onInstalled.addListener(() => { chrome.alarms.create("velora-queue-poll", { periodInMinutes: 1 }); });
+chrome.runtime.onStartup.addListener(() => { chrome.alarms.create("velora-queue-poll", { periodInMinutes: 1 }); });
+chrome.alarms.onAlarm.addListener(alarm => { if (alarm.name === "velora-queue-poll") pollVeloraQueue(); });
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type === "VELORA_SET_QUEUE_SESSION") {
+    (async () => {
+      try {
+        const origin = new URL(sender.url || "").origin;
+        if (!VELORA_ORIGINS.has(origin)) throw new Error("Queue session can only be supplied by a signed-in Velora page.");
+        if (!message.session?.access_token || !Number.isFinite(Number(message.session.expires_at))) throw new Error("A valid short-lived Supabase session is required.");
+        await chrome.storage.session.set({ [QUEUE_SESSION_KEY]: { access_token: message.session.access_token, expires_at: Number(message.session.expires_at) } });
+        chrome.alarms.create("velora-queue-poll", { periodInMinutes: 1 });
+        await pollVeloraQueue();
+        sendResponse({ ok: true, worker_id: await getWorkerId() });
+      } catch (error) { sendResponse({ ok: false, error: error?.message || "Could not sync queue session." }); }
+    })();
+    return true;
+  }
+  if (message?.type === "VELORA_GET_WORKER_STATUS") {
+    (async () => {
+      const data = await chrome.storage.local.get(["veloraWorkerPresence", WORKER_ID_KEY, ACTIVE_TASK_KEY]);
+      sendResponse({ ok: true, worker_id: data[WORKER_ID_KEY] || null, presence: data.veloraWorkerPresence || { state: "not_registered" }, active_task: data[ACTIVE_TASK_KEY] || null });
+    })();
+    return true;
+  }
+  if (message?.type === "VELORA_OPEN_ACTIVE_TASK") {
+    (async () => {
+      const data = await chrome.storage.local.get(PACKAGE_KEY);
+      if (!data[PACKAGE_KEY]?.sourceUrl) { sendResponse({ ok: false, error: "No queued application is ready to open." }); return; }
+      await chrome.tabs.create({ url: data[PACKAGE_KEY].sourceUrl, active: true });
+      sendResponse({ ok: true });
+    })();
+    return true;
+  }
 });
