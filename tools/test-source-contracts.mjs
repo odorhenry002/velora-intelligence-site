@@ -45,7 +45,7 @@ check("one automatic Pages deployment workflow", () => {
 
 check("Gmail OAuth start authenticates and enforces workspace ownership", () => {
   assert.match(oauthStart, /auth\.getUser\(\)/);
-  assert.match(oauthStart, /org\\.owner_id !== userData\\.user\\.id/);
+  assert.match(oauthStart, /organization\.owner_id !== userData\.user\.id/);
   assert.match(oauthStart, /SUPABASE_SECRET_KEYS/);
   assert.match(oauthStart, /SUPABASE_PUBLISHABLE_KEYS/);
   assert.match(oauthStart, /expected_email:\s*"odorhenry56@gmail\.com"/);
@@ -112,7 +112,7 @@ check("provider developer access requests are owner-controlled, receipt-backed a
 
 check("Paystack connection test is owner-authenticated and read-only", () => {
   assert.match(paystackHealth, /auth\.getUser/);
-  assert.match(paystackHealth, /org\\.owner_id !== userData\\.user\\.id/);
+  assert.match(paystackHealth, /org\.owner_id !== userData\.user\.id/);
   assert.match(paystackHealth, /api\.paystack\.co\/transaction\/totals/);
   assert.match(paystackHealth, /method:\s*"GET"/);
   assert.match(paystackHealth, /write_operation_performed:\s*false/);
