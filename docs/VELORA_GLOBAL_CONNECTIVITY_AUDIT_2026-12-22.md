@@ -70,7 +70,7 @@ The current 20 records are:
 
 API availability is not the same as Velora authorisation:
 - Fiverr's official API requires a manual developer-access application and OAuth 2.0 with mandatory PKCE. A request is prepared as a draft in the Developer Access Centre; it has not been submitted.
-- Upwork API access is approval-gated. Its published eligibility requirements include verified identity/payment and at least USD 25,000 lifetime earnings or spend; this account's eligibility has not been established.
+- Upwork API access is approval-gated, requires at least USD 25,000 lifetime earnings/spend plus other account checks, and is limited to personal/internal use; Upwork states commercial API use is not supported. Do not use it as Velora's multi-user commercial connector. Fiverr refresh tokens are replaced on every refresh, so any future adapter must atomically store the replacement before another API call.
 - LinkedIn product permissions and enterprise programs require provider approval for most APIs.
 - HubSpot offers scoped public-app OAuth and recommends its newer OAuth v3 token endpoints.
 - Shopify Admin API access is scope-controlled.
