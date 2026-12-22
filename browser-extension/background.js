@@ -86,24 +86,29 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       if (message?.type === "VELORA_CLEAR_APPLICATION_PACKAGE") {
         if (!String(sender.url || "").startsWith(chrome.runtime.getURL(""))) throw new Error("Only the extension popup can clear the saved package.");
-        await chrome.storage.local.remove([PACKAGE_KEY, "veloraSubmissionAttemptedForApplicationId", "veloraLastPortalReport"]);
+        await chrome.storage.local.remove([PACKAGE_KEY, "veloraLastPortalReport"]);
         sendResponse({ ok: true });
         return;
       }
       if (message?.type === "VELORA_LOCK_SUBMISSION_ATTEMPT") {
         const { [PACKAGE_KEY]: saved } = await chrome.storage.local.get(PACKAGE_KEY);
         const senderHost = (() => { try { return new URL(sender.url || "").hostname.toLowerCase(); } catch { return ""; } })();
-        if (!saved || !(senderHost === saved.targetHost || senderHost.endsWith("." + saved.targetHost))) {
-          throw new Error("Only the saved application target website can request a submission lock.");
+        if (!saved || Date.now() - Number(saved.createdAt || 0) > MAX_AGE_MS) throw new Error("No active application package is available.");
+        if (!sender.tab?.id || !(senderHost === saved.targetHost || senderHost.endsWith("." + saved.targetHost))) {
+          throw new Error("Only the saved official application tab can request a submission lock.");
         }
-        const key = "veloraSubmissionAttemptedForApplicationId";
-        const { [key]: attempted } = await chrome.storage.local.get(key);
-        if (attempted === saved.applicationId) {
-          sendResponse({ ok: false, error: "A submission attempt was already made for this application. Do not retry." });
-          return;
+        if (!saved.applicationId) throw new Error("This application has no stable ID; submission is blocked to prevent duplicates.");
+        const legacyKey = "veloraSubmissionAttemptedForApplicationId";
+        const { [legacyKey]: legacyAttempt, veloraSubmissionAttemptLocks = {} } = await chrome.storage.local.get([legacyKey, "veloraSubmissionAttemptLocks"]);
+        if (veloraSubmissionAttemptLocks[saved.applicationId] || legacyAttempt === saved.applicationId) {
+          throw new Error("A submission attempt is already locked for this application. Do not retry.");
         }
-        await chrome.storage.local.set({ [key]: saved.applicationId });
-        sendResponse({ ok: true });
+        const lock = { applicationId: saved.applicationId, host: senderHost, lockedAt: new Date().toISOString(), state: "locked_before_click" };
+        await chrome.storage.local.set({
+          [legacyKey]: saved.applicationId,
+          veloraSubmissionAttemptLocks: { ...veloraSubmissionAttemptLocks, [saved.applicationId]: lock }
+        });
+        sendResponse({ ok: true, lock });
         return;
       }
       if (message?.type === "VELORA_PORTAL_REPORT") {
