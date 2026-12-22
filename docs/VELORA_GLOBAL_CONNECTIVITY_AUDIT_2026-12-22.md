@@ -19,7 +19,7 @@ This is an audit of the live repository, Supabase project and connected producti
 
 The existing Gmail integration is a real provider integration, not a directory entry.
 
-- OAuth account: `odorhenry56@gmail.com`.
+- OAuth account: `odorhenry56@gmail.com`. The Gmail authorization-code flow now uses PKCE S256 with a short-lived, one-time verifier stored alongside hashed OAuth state; the callback validates and consumes state once before token exchange.
 - Scopes granted: Gmail read-only, Gmail send, email identity and OpenID.
 - Refresh-token material is stored encrypted server-side in `velora_gmail_connections`; no token or secret is stored in this repository.
 - Gmail Sent search independently confirmed two business-outreach messages accepted by Gmail on 20 December 2026, plus one internal diagnostic message.
