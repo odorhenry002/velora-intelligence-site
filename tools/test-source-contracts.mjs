@@ -114,7 +114,7 @@ check("provider developer access requests are owner-controlled, receipt-backed a
 
 check("Paystack connection test is owner-authenticated and read-only", () => {
   assert.match(paystackHealth, /auth\.getUser/);
-  assert.match(paystackHealth, /org\.owner_id !== userData\.user\.id/);
+  assert.match(paystackHealth, /organization\.owner_id !== userData\.user\.id/);
   assert.match(paystackHealth, /api\.paystack\.co\/transaction\/totals/);
   assert.match(paystackHealth, /method:\s*"GET"/);
   assert.match(paystackHealth, /write_operation_performed:\s*false/);
