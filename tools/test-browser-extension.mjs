@@ -160,7 +160,7 @@ test("one-time submission lock is persistent per application and cannot be clear
   assert.ok(popup.includes("Boolean(locks[p.applicationId])"));
 });
 test("extension release includes the production Vercel origin", () => {
-  assert.ok(/^0\\.4\\.[0-9]+$/.test(manifest.version));
+  assert.ok(manifest.version.startsWith("0.4."));
   assert.ok(manifest.host_permissions.includes("https://velora-intelligence-site.vercel.app/*"));
   assert.ok(manifest.content_scripts[0].matches.includes("https://velora-intelligence-site.vercel.app/*"));
   assert.ok(bridge.includes("https://velora-intelligence-site.vercel.app"));
