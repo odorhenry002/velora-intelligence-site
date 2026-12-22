@@ -1,5 +1,7 @@
 # Velora Application Assistant (browser extension)
 
+**Version 0.4.2**
+
 Version 0.4.1 hardens the persistent one-time submission lock and supports the live Velora Vercel origin.
 
 ## What it does
@@ -8,7 +10,11 @@ Version 0.4.1 hardens the persistent one-time submission lock and supports the l
 2. Stores that package locally in Chrome for up to 24 hours.
 3. Lets the user grant host permission for an individual HTTPS employer/ATS website.
 4. Detects visible, labelled application fields and fills only fields with a supported, explicit value.
-5. Reports skipped fields and blockers in the extension popup and a temporary page banner.\n6. Offers a separate **Submit reviewed application once** action after the user reviews the form and confirms the exact role and host.\n7. Stops before submission when CAPTCHA, MFA, invalid required fields, legal/consent declarations, or ambiguous submit controls are detected; reports a portal confirmation when one is visible.\n6. Offers a separate **Submit reviewed application once** action after the user reviews the form and confirms the exact role and host.\n7. Stops before submission when CAPTCHA, MFA, invalid required fields, legal/consent declarations, or ambiguous submit controls are detected; reports a portal confirmation when one is visible.
+5. Reports skipped fields and blockers in the extension popup and a temporary page banner.
+6. Offers a separate **Submit reviewed application once** action after the user reviews the form and confirms the exact role and host.
+7. Stops before submission when CAPTCHA, MFA, invalid required fields, legal/consent declarations, or ambiguous submit controls are detected; reports a portal confirmation when one is visible.
+6. Offers a separate **Submit reviewed application once** action after the user reviews the form and confirms the exact role and host.
+7. Stops before submission when CAPTCHA, MFA, invalid required fields, legal/consent declarations, or ambiguous submit controls are detected; reports a portal confirmation when one is visible.
 
 ## Important current limits
 
@@ -29,7 +35,9 @@ Version 0.4.1 hardens the persistent one-time submission lock and supports the l
 6. Open the original listing and follow its Apply link to the actual employer/ATS application form.
 7. On the actual application form, click the extension icon and choose Use this site for this application. Confirm only if it is the official employer application page.
 8. Choose Enable on this website and grant permission for that site only.
-9. Review every filled field and attachment. Resolve any CAPTCHA, MFA, required upload, legal declaration or consent checkpoint yourself.\n10. If the form is complete and the site permits assisted submission, open the extension popup and choose **Submit reviewed application once**. Confirm the displayed role and website.\n11. Wait for a portal confirmation. If no confirmation is detected, do not click again; check the portal's application history and confirmation email.
+9. Review every filled field and attachment. Resolve any CAPTCHA, MFA, required upload, legal declaration or consent checkpoint yourself.
+10. If the form is complete and the site permits assisted submission, open the extension popup and choose **Submit reviewed application once**. Confirm the displayed role and website.
+11. Wait for a portal confirmation. If no confirmation is detected, do not click again; check the portal's application history and confirmation email.
 
 ## Data and privacy
 
@@ -39,11 +47,6 @@ Version 0.4.1 hardens the persistent one-time submission lock and supports the l
 - The extension reads only visible labelled form controls needed for supported fields; it skips password fields, checkboxes, radio buttons and file inputs.
 - Clear the package using the popup's Clear saved application button. The per-application submission lock is retained after clearing so the same application cannot be submitted twice.
 
-## Roadmap to full automatic submissions
+## Current boundary
 
-The next implementation stages are:
-1. Add authenticated CV PDF retrieval and file attachment, with document ownership checks.
-2. Add tested ATS-specific form adapters (starting with Greenhouse and Lever, then Workday/SAP SuccessFactors and Ashby where permitted).
-3. Add multi-step form state tracking, server-side execution queue integration, per-domain rate limits and submission receipt capture.
-4. Add unattended cloud-browser execution only through an approved browser runtime and verified portal route. Do not treat a generic form fill as proof of submission.
-5. Enable final automatic submission only for a connector that has passed live tests, the user's account setting allows it, all required data is supported, and the site permits automation.
+This release enables one user-authorized submit attempt on the current saved HTTPS host. It does not bypass platform controls, solve CAPTCHA, complete legal declarations, create accounts, or run a global background browser. Portal success is not inferred from a button click; a provider-issued confirmation/reference must be captured and reconciled in the Velora Submission Hub. ATS adapters still need live certification per provider and employer form.
