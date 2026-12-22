@@ -13,6 +13,9 @@ const deploy = read(".github/workflows/deploy-pages.yml");
 const legacy = read(".github/workflows/static.yml");
 const oauthStart = read("supabase/functions/velora-google-oauth-start/index.ts");
 const oauthCallback = read("supabase/functions/velora-google-oauth-callback/index.ts");
+const emailSender = read("supabase/functions/velora-email-auto-sender/index.ts");
+const platformRegistry = read("platform-connections.html");
+const supabaseConfig = read("supabase/config.toml");
 const paystackInit = read("supabase/functions/paystack-initialize/index.ts");
 const paystackVerify = read("supabase/functions/paystack-verify/index.ts");
 const rlsMigration = read("supabase/migrations/20261218180000_restrict_workspace_rpc_and_split_owner_policies.sql");
@@ -49,6 +52,24 @@ check("Gmail OAuth callback consumes state once and encrypts refresh tokens", ()
   assert.match(oauthCallback, /gmail\.send/);
   assert.match(oauthCallback, /gmail\.readonly/);
   assert.match(oauthCallback, /odorhenry56@gmail\.com/);
+});
+
+check("Gmail OAuth supports the Vercel production origin and returns to the production Action Centre", () => {
+  assert.match(oauthStart, /https:\/\/velora-intelligence-site\.vercel\.app/);
+  assert.match(oauthCallback, /VELORA_ACTION_CENTRE_URL/);
+  assert.match(oauthCallback, /https:\/\/velora-intelligence-site\.vercel\.app\/action-control-centre\.html/);
+  assert.match(supabaseConfig, /\[functions\.velora-google-oauth-start\]\s+verify_jwt = true/);
+  assert.match(supabaseConfig, /\[functions\.velora-google-oauth-callback\]\s+verify_jwt = false/);
+});
+
+check("automatic email sender enforces per-message approval and the Account Centre exposes a searchable provider registry", () => {
+  assert.match(emailSender, /approval_required_for_external_messages/);
+  assert.match(emailSender, /Automatic external email is disabled or requires per-message approval/);
+  assert.match(platformRegistry, /id="platform-search"/);
+  assert.match(platformRegistry, /id="platform-category"/);
+  assert.match(platformRegistry, /apiStatus/);
+  assert.match(platformRegistry, /google_gmail/);
+  assert.match(supabaseConfig, /\[functions\.velora-email-auto-sender\]\s+verify_jwt = false/);
 });
 
 check("Paystack initialization and verification allow the deployed origins", () => {
