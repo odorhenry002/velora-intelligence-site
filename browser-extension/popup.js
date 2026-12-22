@@ -1,15 +1,19 @@
 const $ = (id) => document.getElementById(id);
+
 async function refresh() {
   const data = await chrome.runtime.sendMessage({ type: "VELORA_GET_APPLICATION_PACKAGE" });
   const p = data?.package;
   $("package").textContent = p
-    ? "Prepared: " + (p.roleTitle || "Application") + "\nTarget: " + p.targetHost + "\nExpires after 24 hours."
+    ? "Prepared: " + (p.roleTitle || "Application") + "\\nTarget: " + p.targetHost + "\\nExpires after 24 hours."
     : "No application package saved. Open Velora Application Engine and choose “Send to browser assistant”.";
   const report = await chrome.runtime.sendMessage({ type: "VELORA_GET_PORTAL_REPORT" });
   $("report").textContent = report?.report
-    ? "Last page: " + report.report.host + "\nFields filled: " + report.report.filled + "\nBlockers: " + (report.report.blockers.join("; ") || "None reported")
+    ? "Last page: " + report.report.host + "\\nFields filled: " + report.report.filled + "\\nSubmission: " + (report.report.submissionState || "not attempted") + "\\nBlockers: " + ((report.report.blockers || []).join("; ") || "None reported")
     : "No page report yet.";
+  const attempted = await chrome.storage.local.get("veloraSubmissionAttemptedForApplicationId");
+  $("submit").disabled = !p || attempted.veloraSubmissionAttemptedForApplicationId === p.applicationId;
 }
+
 $("target").addEventListener("click", async () => {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -17,10 +21,11 @@ $("target").addEventListener("click", async () => {
     if (url.protocol !== "https:") throw new Error("Only HTTPS application pages are supported.");
     const result = await chrome.runtime.sendMessage({ type: "VELORA_SET_APPLICATION_TARGET", targetUrl: url.href });
     if (!result?.ok) throw new Error(result?.error || "Could not confirm this application host.");
-    $("status").textContent = "Application target confirmed: " + result.targetHost + ". Now enable the extension on this website.";
+    $("status").textContent = "Application target confirmed: " + result.targetHost + ". Now enable this website.";
     await refresh();
   } catch (e) { $("status").textContent = e.message || "Could not confirm this application target."; }
 });
+
 $("enable").addEventListener("click", async () => {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -35,13 +40,14 @@ $("enable").addEventListener("click", async () => {
       js: ["portal-agent.js"],
       runAt: "document_idle",
       persistAcrossSessions: true
-    }]).catch(async (error) => {
-      if (!String(error.message).includes("Duplicate")) throw error;
+    }]).catch((error) => {
+      if (!String(error.message).toLowerCase().includes("duplicate")) throw error;
     });
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["portal-adapters.js", "portal-agent.js"] });
-    $("status").textContent = "Enabled on " + url.hostname + ". Reload the page if the form was not detected.";
+    $("status").textContent = "Enabled on " + url.hostname + ". Review the filled fields and attachments.";
   } catch (e) { $("status").textContent = e.message || "Could not enable this website."; }
 });
+
 $("fill").addEventListener("click", async () => {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -49,9 +55,32 @@ $("fill").addEventListener("click", async () => {
     $("status").textContent = "Form scan started. Review the Velora banner on the page.";
   } catch (e) { $("status").textContent = e.message || "Could not scan this page."; }
 });
-$("submit").addEventListener("click", async () => {\n  try {\n    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });\n    const p = (await chrome.runtime.sendMessage({ type: "VELORA_GET_APPLICATION_PACKAGE" }))?.package;\n    if (!p) throw new Error("No active application package.");\n    const current = new URL(tab.url);\n    if (current.protocol !== "https:" || !(current.hostname === p.targetHost || current.hostname.endsWith("." + p.targetHost))) throw new Error("Open the verified application form on " + p.targetHost + " first.");\n    if (!confirm("FINAL SUBMISSION\\n\\nRole: " + (p.roleTitle || "Application") + "\\nWebsite: " + current.hostname + "\\n\\nI have reviewed every field and attachment and authorize one submission attempt now. Continue?")) return;\n    await chrome.storage.local.set({ veloraSubmissionAttemptedForApplicationId: p.applicationId });\n    $("submit").disabled = true;\n    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["portal-submit.js"] });\n    $("status").textContent = "Submission action dispatched once. Wait for the portal confirmation and check the page report. If the result is uncertain, do not retry.";\n    await refresh();\n  } catch (e) { $("status").textContent = e.message || "Could not start the submission attempt."; }\n});\n$("clear").addEventListener("click", async () => {
+
+$("submit").addEventListener("click", async () => {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const p = (await chrome.runtime.sendMessage({ type: "VELORA_GET_APPLICATION_PACKAGE" }))?.package;
+    if (!p) throw new Error("No active application package.");
+    const current = new URL(tab.url);
+    if (current.protocol !== "https:" || !(current.hostname === p.targetHost || current.hostname.endsWith("." + p.targetHost))) {
+      throw new Error("Open the saved official application form on " + p.targetHost + " first.");
+    }
+    if (!confirm("FINAL SUBMISSION\\n\\nRole: " + (p.roleTitle || "Application") + "\\nWebsite: " + current.hostname + "\\n\\nI have reviewed every field and attachment and authorize one submission attempt now. Continue?")) return;
+    const attemptKey = "veloraSubmissionAttemptedForApplicationId";
+    const previous = await chrome.storage.local.get(attemptKey);
+    if (previous[attemptKey] === p.applicationId) throw new Error("A submission attempt has already been made for this application. Do not retry.");
+    await chrome.storage.local.set({ [attemptKey]: p.applicationId });
+    $("submit").disabled = true;
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["portal-submit.js"] });
+    $("status").textContent = "One submission attempt was dispatched. Wait for the portal result. If uncertain, do not retry.";
+    await refresh();
+  } catch (e) { $("status").textContent = e.message || "Could not start the submission attempt."; }
+});
+
+$("clear").addEventListener("click", async () => {
   await chrome.runtime.sendMessage({ type: "VELORA_CLEAR_APPLICATION_PACKAGE" });
-  $("status").textContent = "Saved application package cleared from this browser.";
+  $("status").textContent = "Saved application package and one-time attempt lock cleared from this browser.";
   await refresh();
 });
+
 refresh();
