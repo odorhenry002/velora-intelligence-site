@@ -149,3 +149,18 @@ test("unified submission cases normalize jobs, grants, tenders, freelance and su
  assert.match(hub, /Suppliers/);
  assert.match(hub, /VELORA_EXPORT_APPLICATION_TO_EXTENSION/);
 });
+
+test("one-time submission lock is persistent per application and cannot be cleared with the package", () => {
+  assert.match(background, /VELORA_LOCK_SUBMISSION_ATTEMPT/);
+  assert.match(background, /veloraSubmissionAttemptLocks/);
+  assert.match(background, /locked_before_click/);
+  assert.match(background, /saved official application tab/);
+  assert.doesNotMatch(background, /remove\\(\\[PACKAGE_KEY, "veloraSubmissionAttemptedForApplicationId"/);
+  assert.match(popup, /Boolean\\(locks\\[p\\.applicationId\\]\\)/);
+});
+test("extension release includes the production Vercel origin", () => {
+  assert.ok(manifest.version === "0.4.1");
+  assert.ok(manifest.host_permissions.includes("https://velora-intelligence-site.vercel.app/*"));
+  assert.ok(manifest.content_scripts[0].matches.includes("https://velora-intelligence-site.vercel.app/*"));
+  assert.match(bridge, /velora-intelligence-site\\.vercel\\.app/);
+});
