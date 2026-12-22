@@ -48,6 +48,7 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
   if (stateError || !pending) return new Response("OAuth state is invalid, expired, or already used. Return to Velora and start again.", { status: 400 });
   if (String(pending.expected_email || "").toLowerCase() !== EXPECTED_GMAIL_ACCOUNT) return new Response("OAuth state is not authorised for the configured Gmail account.", { status: 403 });
+  if (!pending.code_verifier || String(pending.code_verifier).length < 43 || String(pending.code_verifier).length > 128) return new Response("OAuth PKCE verifier is missing or invalid. Return to Velora and restart authorisation.", { status: 400 });
 
   // Atomically consume the one-time state before exchanging the authorization code.
   const { data: claimed, error: claimError } = await db.from("velora_google_oauth_states")
@@ -64,7 +65,7 @@ Deno.serve(async (req: Request) => {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       code, client_id: googleClientId, client_secret: googleClientSecret,
-      redirect_uri: callback, grant_type: "authorization_code"
+      redirect_uri: callback, grant_type: "authorization_code", code_verifier: String(pending.code_verifier)
     })
   });
   const tokenData = await tokenResponse.json();
