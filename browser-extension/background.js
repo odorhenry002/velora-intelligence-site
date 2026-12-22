@@ -85,7 +85,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       if (message?.type === "VELORA_CLEAR_APPLICATION_PACKAGE") {
         if (!String(sender.url || "").startsWith(chrome.runtime.getURL(""))) throw new Error("Only the extension popup can clear the saved package.");
-        await chrome.storage.local.remove(PACKAGE_KEY);
+        await chrome.storage.local.remove([PACKAGE_KEY, "veloraSubmissionAttemptedForApplicationId", "veloraLastPortalReport"]);
         sendResponse({ ok: true });
         return;
       }
@@ -101,6 +101,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           filled: Number(message.filled || 0),
           skipped: Array.isArray(message.skipped) ? message.skipped.slice(0, 30).map(x => String(x).slice(0, 180)) : [],
           blockers: Array.isArray(message.blockers) ? message.blockers.slice(0, 20).map(x => String(x).slice(0, 180)) : [],
+          submissionAttempted: message.submissionAttempted === true,
+          submissionState: String(message.submissionState || "").slice(0, 80),
+          submissionButton: String(message.submissionButton || "").slice(0, 120),
           receiptCandidate: message.receiptCandidate && typeof message.receiptCandidate === "object" ? {
             url: String(message.receiptCandidate.url || "").startsWith("https://") ? String(message.receiptCandidate.url).slice(0, 2048) : "",
             reference: String(message.receiptCandidate.reference || "").slice(0, 120),
