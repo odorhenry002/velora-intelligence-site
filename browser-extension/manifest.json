@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Velora Application Assistant",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Securely transfers prepared applications, fills supported fields and supports a guarded one-time user-authorized submission attempt.",
   "permissions": [
     "storage",
