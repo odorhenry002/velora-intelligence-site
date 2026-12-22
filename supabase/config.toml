@@ -35,3 +35,6 @@ verify_jwt = true
 
 [functions.velora-email-reply-monitor]
 verify_jwt = false
+
+[functions.velora-paystack-health-check]
+verify_jwt = true
