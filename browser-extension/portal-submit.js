@@ -4,10 +4,7 @@
   const send = (data) => chrome.runtime.sendMessage({ type: "VELORA_PORTAL_REPORT", host: location.hostname, ...data });
   const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const visible = (el) => !!el && !el.disabled && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
-  const labelOf = (el) => norm([
-    el.innerText, el.value, el.getAttribute("aria-label"), el.getAttribute("title"),
-    el.getAttribute("name"), el.id
-  ].filter(Boolean).join(" "));
+  const labelOf = (el) => norm(el.innerText || el.value || el.getAttribute("aria-label") || el.getAttribute("title") || "");
   const reportStop = async (reason) => {
     await send({ submissionAttempted: false, submissionState: "blocked_before_click", blockers: [reason] });
     window.__veloraSubmitAttemptRunning = false;
