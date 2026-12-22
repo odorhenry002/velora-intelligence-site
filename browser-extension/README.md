@@ -2,7 +2,7 @@
 
 **Version 0.4.2**
 
-Version 0.4.1 hardens the persistent one-time submission lock and supports the live Velora Vercel origin.
+Version 0.4.2 includes the persistent per-application submission lock and the live Velora Vercel origin.
 
 ## What it does
 
@@ -13,13 +13,11 @@ Version 0.4.1 hardens the persistent one-time submission lock and supports the l
 5. Reports skipped fields and blockers in the extension popup and a temporary page banner.
 6. Offers a separate **Submit reviewed application once** action after the user reviews the form and confirms the exact role and host.
 7. Stops before submission when CAPTCHA, MFA, invalid required fields, legal/consent declarations, or ambiguous submit controls are detected; reports a portal confirmation when one is visible.
-6. Offers a separate **Submit reviewed application once** action after the user reviews the form and confirms the exact role and host.
-7. Stops before submission when CAPTCHA, MFA, invalid required fields, legal/consent declarations, or ambiguous submit controls are detected; reports a portal confirmation when one is visible.
 
 ## Important current limits
 
 - This is a browser-side autofill foundation, not a claim of universal portal auto-submission.
-- Version 0.1.0 does not click Submit, apply to multiple jobs unattended, or run while the browser is closed.
+- It does not apply to multiple jobs unattended or run while the browser is closed.
 - It does not bypass CAPTCHA, MFA, login, legal declarations, consent, signatures, eligibility attestations, or sensitive demographic questions.
 - A role-tailored CV PDF is fetched from the authenticated Velora package endpoint and attached to clearly labelled resume/CV fields when the browser allows it. Other required uploads remain blockers.
 - The generic adapter only works on the exact HTTPS host (or a subdomain) of the application URL saved in Velora. Starter field selectors are included for Greenhouse, Lever, Workday, SAP SuccessFactors and Ashby, but they are not yet live-validated against employer-specific forms. No provider is marked verified.
