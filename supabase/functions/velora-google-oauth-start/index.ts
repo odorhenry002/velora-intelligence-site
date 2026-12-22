@@ -66,6 +66,9 @@ Deno.serve(async (req: Request) => {
 
   const stateBytes = crypto.getRandomValues(new Uint8Array(32));
   const state = b64(stateBytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  const codeVerifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const challengeDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(codeVerifier));
+  const codeChallenge = b64url(new Uint8Array(challengeDigest));
   const { error: insertError } = await db.from("velora_google_oauth_states").insert({
     state_hash: await sha(state),
     user_id: userData.user.id,
