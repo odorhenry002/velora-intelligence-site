@@ -160,7 +160,7 @@ test("one-time submission lock is persistent per application and cannot be clear
   assert.ok(popup.includes("Boolean(locks[p.applicationId])"));
 });
 test("extension release includes the production Vercel origin", () => {
-  assert.ok(manifest.version.startsWith("0.4."));
+  assert.equal(manifest.version, "0.5.0");
   assert.ok(manifest.host_permissions.includes("https://velora-intelligence-site.vercel.app/*"));
   assert.ok(manifest.content_scripts[0].matches.includes("https://velora-intelligence-site.vercel.app/*"));
   assert.ok(bridge.includes("https://velora-intelligence-site.vercel.app"));
@@ -178,4 +178,18 @@ test("final portal submission is separate, one-time, user-authorized and host-bo
   assert.match(submitter, /outcome uncertain/i);
   assert.match(submitter, /portal_confirmation_detected/);
   assert.doesNotMatch(agent, /\\.click\\(\\)/);
+});
+
+
+test("authenticated queue worker uses alarms, short-lived session sync, heartbeats and receipt-safe outcomes", () => {
+  assert.ok(manifest.permissions.includes("alarms"));
+  assert.match(background, /VELORA_SET_QUEUE_SESSION/);
+  assert.match(background, /velora-queue-poll/);
+  assert.match(background, /queueRequest\("heartbeat"/);
+  assert.match(background, /submission_unknown/);
+  assert.match(bridge, /VELORA_QUEUE_SESSION/);
+  assert.match(queueEndpoint, /register_worker/);
+  assert.match(queueEndpoint, /https:\/\/velora-intelligence-site\.vercel\.app/);
+  assert.match(queueEndpoint, /pause_requested/);
+  assert.match(consolePage, /syncExtensionSession/);
 });

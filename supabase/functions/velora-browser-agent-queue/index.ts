@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const origins = new Set(["https://odorhenry002.github.io","https://velora-intelligence-site.netlify.app"]);
+const origins = new Set(["https://odorhenry002.github.io","https://velora-intelligence-site.netlify.app","https://velora-intelligence-site.vercel.app"]);
 const headers = (origin:string) => ({
   "Access-Control-Allow-Origin": origins.has(origin) ? origin : "https://odorhenry002.github.io",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -28,7 +28,17 @@ Deno.serve(async(req:Request)=>{
   const workerId=String(body.worker_id||"").slice(0,120);
   if(workerId.length<8) return json({error:"A stable worker_id is required."},400,origin);
 
+  if(action==="register_worker"){
+    const workerVersion=String(body.agent_version||"0.5.0").slice(0,40);
+    const now=new Date().toISOString();
+    const {data:presence,error:presenceError}=await db.from("velora_desktop_agent_status").upsert({user_id:who.user.id,worker_id:workerId,agent_version:workerVersion,state:"online",last_seen_at:now,last_error:null,updated_at:now},{onConflict:"user_id"}).select("user_id,worker_id,agent_version,state,pause_requested,last_seen_at").single();
+    if(presenceError)return json({error:presenceError.message},403,origin);
+    return json({ok:true,worker:presence},200,origin);
+  }
+
   if(action==="claim"){
+    const {data:workerState}=await db.from("velora_desktop_agent_status").select("pause_requested").eq("user_id",who.user.id).maybeSingle();
+    if(workerState?.pause_requested===true)return json({ok:true,claimed:false,message:"Browser worker is paused in the Velora control centre."},200,origin);
     const {data:jobs,error}=await db.rpc("velora_claim_browser_application_tasks",{p_worker_id:workerId,p_limit:1});
     if(error) return json({error:error.message||"Could not claim application work."},error.code==="42501"?403:500,origin);
     if(!jobs?.length) return json({ok:true,claimed:false,message:"No eligible, verified application routes are ready in the queue."},200,origin);
