@@ -14,7 +14,8 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm";
 const URL="https://gecptrxvdjwdtlktmmry.supabase.co", KEY="sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM";
 const db=createClient(URL,KEY);
-function syncExtensionSession(s){\n  window.postMessage({type:"VELORA_QUEUE_SESSION",session:s?{access_token:s.access_token,expires_at:s.expires_at}:null},location.origin);
+function syncExtensionSession(s){
+  window.postMessage({type:"VELORA_QUEUE_SESSION",session:s?{access_token:s.access_token,expires_at:s.expires_at}:null},location.origin);
 }
 db.auth.onAuthStateChange((_event,s)=>{syncExtensionSession(s);});
 const $=id=>document.getElementById(id);
