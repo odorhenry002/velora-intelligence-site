@@ -45,7 +45,7 @@ check("one automatic Pages deployment workflow", () => {
 
 check("Gmail OAuth start authenticates and enforces workspace ownership", () => {
   assert.match(oauthStart, /auth\.getUser\(\)/);
-  assert.match(oauthStart, /organization\.owner_id !== userData\.user\.id/);
+  assert.match(oauthStart, /organization\.owner_id\s*!==\s*userData\.user\.id/);
   assert.match(oauthStart, /SUPABASE_SECRET_KEYS/);
   assert.match(oauthStart, /SUPABASE_PUBLISHABLE_KEYS/);
   assert.match(oauthStart, /expected_email:\s*"odorhenry56@gmail\.com"/);
@@ -79,7 +79,7 @@ check("Gmail refresh-token rotation is encrypted and owner-controlled revocation
     assert.match(source, /rotated refresh token could not be securely stored/);
   }
   assert.match(gmailDisconnect, /auth\.getUser/);
-  assert.match(gmailDisconnect, /org\.owner_id !== userData\.user\.id/);
+  assert.match(gmailDisconnect, /org\.owner_id\s*!==\s*userData\.user\.id/);
   assert.match(gmailDisconnect, /oauth2\.googleapis\.com\/revoke/);
   assert.match(gmailDisconnect, /local_credentials_deleted/);
   assert.match(supabaseConfig, /\[functions\.velora-google-oauth-disconnect\]\s+verify_jwt = true/);
