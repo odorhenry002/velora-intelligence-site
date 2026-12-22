@@ -46,7 +46,7 @@ async function sendToBrowserAssistant(id,button){
    window.postMessage({type:'VELORA_EXPORT_APPLICATION_TO_EXTENSION',payload},location.origin);
   });
   if(!result.ok)throw new Error(result.error||'Browser Assistant could not save this application.');
-  msg('Tailored CV PDF and application pack saved in your browser for '+result.targetHost+'. Open the official portal, enable the extension on that site, then review every field. Final submission is not automated in this version.');
+  msg('Tailored CV PDF and application pack saved in your browser for '+result.targetHost+'. Open the official portal, enable the extension on that site, review every field and attachment, then use Submit reviewed application once if the form is complete and the site permits assisted submission.');
  }catch(e){msg(e.message||'Could not export the application package.',true);}
  finally{button.disabled=false;}
 }
