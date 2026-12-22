@@ -15,6 +15,8 @@ const oauthStart = read("supabase/functions/velora-google-oauth-start/index.ts")
 const oauthCallback = read("supabase/functions/velora-google-oauth-callback/index.ts");
 const emailSender = read("supabase/functions/velora-email-auto-sender/index.ts");
 const platformRegistry = read("platform-connections.html");
+const developerAccess = read("developer-access-centre.html");
+const providerAccessMigration = read("supabase/migrations/20261222120000_velora_provider_access_requests.sql");
 const supabaseConfig = read("supabase/config.toml");
 const paystackInit = read("supabase/functions/paystack-initialize/index.ts");
 const paystackVerify = read("supabase/functions/paystack-verify/index.ts");
@@ -70,6 +72,18 @@ check("automatic email sender enforces per-message approval and the Account Cent
   assert.match(platformRegistry, /apiStatus/);
   assert.match(platformRegistry, /google_gmail/);
   assert.match(supabaseConfig, /\[functions\.velora-email-auto-sender\]\s+verify_jwt = false/);
+});
+
+check("provider developer access requests are owner-controlled, receipt-backed and never store raw credentials", () => {
+  assert.match(providerAccessMigration, /enable row level security/i);
+  assert.match(providerAccessMigration, /owner_approval_required/);
+  assert.match(providerAccessMigration, /provider_reference/);
+  assert.match(providerAccessMigration, /credential_secret_ref/);
+  assert.match(providerAccessMigration, /revoke all on public\.velora_provider_access_requests from anon/i);
+  assert.match(developerAccess, /approved_to_submit/);
+  assert.match(developerAccess, /provider receipt\/reference is required/i);
+  assert.match(developerAccess, /has not been sent/i);
+  assert.match(platformRegistry, /developer-access-centre\.html/);
 });
 
 check("Paystack initialization and verification allow the deployed origins", () => {
