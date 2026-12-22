@@ -1,6 +1,6 @@
 # Velora Application Assistant (browser extension)
 
-Version 0.3.0 adds a guarded, one-time, user-authorized submission action to the existing browser-side execution component.
+Version 0.4.1 hardens the persistent one-time submission lock and supports the live Velora Vercel origin.
 
 ## What it does
 
@@ -37,7 +37,7 @@ Version 0.3.0 adds a guarded, one-time, user-authorized submission action to the
 - The application package is held in chrome.storage.local on the user's device and expires after 24 hours.
 - Host access is granted per site by the user, not globally by default.
 - The extension reads only visible labelled form controls needed for supported fields; it skips password fields, checkboxes, radio buttons and file inputs.
-- Clear the package using the popup's Clear saved application button.
+- Clear the package using the popup's Clear saved application button. The per-application submission lock is retained after clearing so the same application cannot be submitted twice.
 
 ## Roadmap to full automatic submissions
 
