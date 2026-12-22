@@ -13,6 +13,7 @@ const deploy = read(".github/workflows/deploy-pages.yml");
 const legacy = read(".github/workflows/static.yml");
 const oauthStart = read("supabase/functions/velora-google-oauth-start/index.ts");
 const oauthCallback = read("supabase/functions/velora-google-oauth-callback/index.ts");
+const gmailPkceMigration = read("supabase/migrations/20261222130000_gmail_oauth_pkce.sql");
 const emailSender = read("supabase/functions/velora-email-auto-sender/index.ts");
 const platformRegistry = read("platform-connections.html");
 const developerAccess = read("developer-access-centre.html");
@@ -45,6 +46,8 @@ check("Gmail OAuth start authenticates and enforces workspace ownership", () => 
   assert.match(oauthStart, /SUPABASE_SECRET_KEYS/);
   assert.match(oauthStart, /SUPABASE_PUBLISHABLE_KEYS/);
   assert.match(oauthStart, /expected_email:\s*"odorhenry56@gmail\.com"/);
+  assert.match(oauthStart, /code_challenge_method:\s*"S256"/);
+  assert.match(oauthStart, /code_verifier:\s*codeVerifier/);
 });
 
 check("Gmail OAuth callback consumes state once and encrypts refresh tokens", () => {
@@ -54,6 +57,8 @@ check("Gmail OAuth callback consumes state once and encrypts refresh tokens", ()
   assert.match(oauthCallback, /gmail\.send/);
   assert.match(oauthCallback, /gmail\.readonly/);
   assert.match(oauthCallback, /odorhenry56@gmail\.com/);
+  assert.match(oauthCallback, /code_verifier:\s*String\(pending\.code_verifier\)/);
+  assert.match(gmailPkceMigration, /add column if not exists code_verifier/i);
 });
 
 check("Gmail OAuth supports the Vercel production origin and returns to the production Action Centre", () => {
