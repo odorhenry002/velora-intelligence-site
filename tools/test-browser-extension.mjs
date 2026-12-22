@@ -179,4 +179,16 @@ test("final portal submission is separate, one-time, user-authorized and host-bo
   assert.match(submitter, /portal_confirmation_detected/);
   assert.doesNotMatch(agent, /\\.click\\(\\)/);
 });
-\n\ntest("authenticated queue worker uses alarms, short-lived session sync, heartbeats and receipt-safe outcomes", async () => {\n const manifest = JSON.parse(await readFile(new URL("../browser-extension/manifest.json", import.meta.url), "utf8"));\n const background = await readFile(new URL("../browser-extension/background.js", import.meta.url), "utf8");\n const bridge = await readFile(new URL("../browser-extension/bridge.js", import.meta.url), "utf8");\n const queue = await readFile(new URL("../supabase/functions/velora-browser-agent-queue/index.ts", import.meta.url), "utf8");\n assert.ok(manifest.permissions.includes("alarms"));\n assert.match(background, /VELORA_SET_QUEUE_SESSION/);\n assert.match(background, /velora-queue-poll/);\n assert.match(background, /queueRequest\("heartbeat"/);\n assert.match(background, /submission_unknown/);\n assert.match(bridge, /VELORA_QUEUE_SESSION/);\n assert.match(queue, /register_worker/);\n assert.match(queue, /pause_requested/);\n});\n
+
+
+test("authenticated queue worker uses alarms, short-lived session sync, heartbeats and receipt-safe outcomes", () => {
+  assert.ok(manifest.permissions.includes("alarms"));
+  assert.match(background, /VELORA_SET_QUEUE_SESSION/);
+  assert.match(background, /velora-queue-poll/);
+  assert.match(background, /queueRequest\("heartbeat"/);
+  assert.match(background, /submission_unknown/);
+  assert.match(bridge, /VELORA_QUEUE_SESSION/);
+  assert.match(queueEndpoint, /register_worker/);
+  assert.match(queueEndpoint, /pause_requested/);
+  assert.match(consolePage, /syncExtensionSession/);
+});
