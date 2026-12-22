@@ -116,6 +116,8 @@ check("Paystack connection test is owner-authenticated and read-only", () => {
   assert.match(paystackHealth, /api\.paystack\.co\/transaction\/totals/);
   assert.match(paystackHealth, /method:\s*"GET"/);
   assert.match(paystackHealth, /write_operation_performed:\s*false/);
+  assert.match(paystackHealth, /velora_platform_connection_events/);
+  assert.match(paystackHealth, /event_type:\s*"connection_tested"/);
   assert.doesNotMatch(paystackHealth, /transaction\/initialize/);
   assert.match(platformRegistry, /Test Paystack API \(no charge\)/);
   assert.match(supabaseConfig, /\[functions\.velora-paystack-health-check\]\s+verify_jwt = true/);
