@@ -7,6 +7,7 @@ const manifest = JSON.parse(read("browser-extension/manifest.json"));
 const background = read("browser-extension/background.js");
 const bridge = read("browser-extension/bridge.js");
 const agent = read("browser-extension/portal-agent.js");
+const submitter = read("browser-extension/portal-submit.js");
 const popup = read("browser-extension/popup.js");
 const appEngine = read("application-engine.html");
 const packageEndpoint = read("supabase/functions/velora-browser-application-package/index.ts");
@@ -163,4 +164,18 @@ test("extension release includes the production Vercel origin", () => {
   assert.ok(manifest.host_permissions.includes("https://velora-intelligence-site.vercel.app/*"));
   assert.ok(manifest.content_scripts[0].matches.includes("https://velora-intelligence-site.vercel.app/*"));
   assert.ok(bridge.includes("https://velora-intelligence-site.vercel.app"));
+});
+
+test("final portal submission is separate, one-time, user-authorized and host-bound", () => {
+  assert.match(popup, /FINAL SUBMISSION/);
+  assert.match(popup, /authorize one submission attempt now/);
+  assert.match(submitter, /VELORA_LOCK_SUBMISSION_ATTEMPT/);
+  assert.match(submitter, /saved official application host/);
+  assert.match(submitter, /CAPTCHA detected/);
+  assert.match(submitter, /MFA checkpoint detected/);
+  assert.match(submitter, /required or invalid fields/);
+  assert.match(submitter, /more than one possible submit button/i);
+  assert.match(submitter, /outcome uncertain/i);
+  assert.match(submitter, /portal_confirmation_detected/);
+  assert.doesNotMatch(agent, /\\.click\\(\\)/);
 });
