@@ -79,7 +79,7 @@ check("Gmail refresh-token rotation is encrypted and owner-controlled revocation
     assert.match(source, /rotated refresh token could not be securely stored/);
   }
   assert.match(gmailDisconnect, /auth\.getUser/);
-  assert.match(gmailDisconnect, /org\.owner_id !== userData\.user\.id/);
+  assert.match(gmailDisconnect, /org\.owner_id\s*!==\s*userData\.user\.id/);
   assert.match(gmailDisconnect, /oauth2\.googleapis\.com\/revoke/);
   assert.match(gmailDisconnect, /local_credentials_deleted/);
   assert.match(supabaseConfig, /\[functions\.velora-google-oauth-disconnect\]\s+verify_jwt = true/);
