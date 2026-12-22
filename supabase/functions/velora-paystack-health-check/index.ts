@@ -40,6 +40,11 @@ Deno.serve(async(req:Request)=>{
    last_error:"Paystack read-only health check failed (HTTP "+response.status+").",
    metadata:{...priorMetadata,api_status:"read_only_health_check_failed",oauth_supported:false,oauth_configured:false,last_test_environment:environment,last_test_at:new Date().toISOString()}
   }).eq("organization_id",organizationId).eq("provider_key","paystack");
+  await admin.from("velora_platform_connection_events").insert({
+   organization_id:organizationId,provider_key:"paystack",actor_user_id:userData.user.id,
+   event_type:"connection_tested",outcome:"failure",granted_scopes:[],error_code:"http_"+response.status,
+   details:{environment,operation:"GET /transaction/totals",provider_status_code:response.status,write_operation_performed:false}
+  });
   return json(req,{error:"Paystack rejected the read-only API check (HTTP "+response.status+"). No transaction was created.",environment,provider_status_code:response.status},502);
  }
  const checkedAt=new Date().toISOString();
@@ -48,6 +53,11 @@ Deno.serve(async(req:Request)=>{
   metadata:{...priorMetadata,api_availability:"official_rest_api",api_status:"read_only_transaction_totals_verified",oauth_supported:false,oauth_configured:false,auth_method:"server_side_secret_key",last_test_environment:environment,last_test_at:checkedAt,last_test_operation:"GET /transaction/totals",write_operation_performed:false,permission_review_status:"server_secret_configured"}
  }).eq("organization_id",organizationId).eq("provider_key","paystack");
  if(updateError)return json(req,{error:"Paystack read test passed, but Velora could not save the connection status.",environment,provider_status_code:response.status},500);
+ await admin.from("velora_platform_connection_events").insert({
+  organization_id:organizationId,provider_key:"paystack",actor_user_id:userData.user.id,
+  event_type:"connection_tested",outcome:"success",granted_scopes:[],error_code:null,
+  details:{environment,operation:"GET /transaction/totals",provider_status_code:response.status,write_operation_performed:false}
+ });
  await admin.from("velora_action_audit").insert({organization_id:organizationId,actor_id:userData.user.id,event_type:"paystack_read_only_health_check",details:{environment,provider_status_code:response.status,operation:"GET /transaction/totals",write_operation_performed:false}});
  return json(req,{ok:true,provider:"Paystack",environment,provider_status_code:response.status,test_type:"read_only_transaction_totals",write_operation_performed:false,message:"Paystack API authentication passed. No payment, charge, order or transaction was created."});
 });
