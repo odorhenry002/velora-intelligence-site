@@ -77,7 +77,8 @@ $("open").addEventListener("click",()=>{if(activePackage?.sourceUrl)window.open(
 $("clear").addEventListener("click",()=>{activeTask=null;activePackage=null;latestReport=null;$("active").textContent="No task claimed.";$("report").textContent="No portal report received yet.";$("open").disabled=true;for(const id of ["filled","blocked","unknown","receipt-btn"])$(id).disabled=true;});
 window.addEventListener("message",e=>{
  if(e.source!==window||e.origin!==location.origin||e.data?.type!=="VELORA_AGENT_REPORT")return;
- latestReport=e.data.report||{};$("report").textContent=JSON.stringify(latestReport,null,2);\n for(const id of ["filled","blocked","unknown","receipt-btn"])$(id).disabled=true;
+ latestReport=e.data.report||{};$("report").textContent=JSON.stringify(latestReport,null,2);
+ for(const id of ["filled","blocked","unknown","receipt-btn"])$(id).disabled=true;
  $("active").textContent += "\\nThe extension reported this task to the authenticated queue automatically. No submission is implied.";
  if(latestReport.receiptCandidate?.url){$("receipt-url").value=latestReport.receiptCandidate.url;if(latestReport.receiptCandidate.reference)$("receipt").value=latestReport.receiptCandidate.reference;}
 });
