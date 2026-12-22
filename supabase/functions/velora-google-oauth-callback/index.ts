@@ -5,7 +5,7 @@ const secretKeys = (() => { try { return JSON.parse(env("SUPABASE_SECRET_KEYS") 
 const serviceKey = env("SUPABASE_SERVICE_ROLE_KEY") || env("SUPABASE_SECRET_KEY") || secretKeys.default || "";
 const EXPECTED_GMAIL_ACCOUNT = "odorhenry56@gmail.com";
 const redirect = (status: string) => Response.redirect(
-  "https://odorhenry002.github.io/velora-intelligence-site/action-control-centre.html?gmail_oauth=" + encodeURIComponent(status), 303
+  (env("VELORA_ACTION_CENTRE_URL") || "https://velora-intelligence-site.vercel.app/action-control-centre.html") + "?gmail_oauth=" + encodeURIComponent(status), 303
 );
 
 async function sha(value: string) {
