@@ -20,6 +20,17 @@ async function accessToken(db: any) {
   const response = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, refresh_token: refreshToken, grant_type: "refresh_token" }) });
   const data = await response.json();
   if (!response.ok || !data.access_token) throw new Error("Google token refresh failed.");
+  if (data.refresh_token) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, cryptoKey, new TextEncoder().encode(String(data.refresh_token)));
+    const encode = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+    const { error: rotationError } = await db.from("velora_gmail_connections").update({
+      refresh_token_ciphertext: encode(new Uint8Array(encrypted)),
+      refresh_token_iv: encode(iv),
+      updated_at: new Date().toISOString()
+    }).eq("id", c.id);
+    if (rotationError) throw new Error("Google rotated refresh token could not be securely stored; operation stopped.");
+  }
   return data.access_token as string;
 }
 
