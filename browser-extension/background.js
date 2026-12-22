@@ -89,6 +89,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         sendResponse({ ok: true });
         return;
       }
+      if (message?.type === "VELORA_LOCK_SUBMISSION_ATTEMPT") {
+        const { [PACKAGE_KEY]: saved } = await chrome.storage.local.get(PACKAGE_KEY);
+        const senderHost = (() => { try { return new URL(sender.url || "").hostname.toLowerCase(); } catch { return ""; } })();
+        if (!saved || !(senderHost === saved.targetHost || senderHost.endsWith("." + saved.targetHost))) {
+          throw new Error("Only the saved application target website can request a submission lock.");
+        }
+        const key = "veloraSubmissionAttemptedForApplicationId";
+        const { [key]: attempted } = await chrome.storage.local.get(key);
+        if (attempted === saved.applicationId) {
+          sendResponse({ ok: false, error: "A submission attempt was already made for this application. Do not retry." });
+          return;
+        }
+        await chrome.storage.local.set({ [key]: saved.applicationId });
+        sendResponse({ ok: true });
+        return;
+      }
       if (message?.type === "VELORA_PORTAL_REPORT") {
         const { [PACKAGE_KEY]: saved } = await chrome.storage.local.get(PACKAGE_KEY);
         const senderHost = (() => { try { return new URL(sender.url || "").hostname.toLowerCase(); } catch { return ""; } })();
