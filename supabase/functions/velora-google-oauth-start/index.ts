@@ -28,6 +28,7 @@ async function sha(value: string) {
   return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
 }
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+const b64url = (bytes: Uint8Array) => b64(bytes).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(req) });
@@ -70,6 +71,7 @@ Deno.serve(async (req: Request) => {
     user_id: userData.user.id,
     organization_id: organization.id,
     expected_email: "odorhenry56@gmail.com",
+    code_verifier: codeVerifier,
     expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString()
   });
   if (insertError) return json(req, 500, { error: "Could not create secure OAuth state" });
@@ -87,7 +89,9 @@ Deno.serve(async (req: Request) => {
     access_type: "offline",
     prompt: "consent select_account",
     include_granted_scopes: "true",
-    state
+    state,
+    code_challenge: codeChallenge,
+    code_challenge_method: "S256"
   });
   return json(req, 200, {
     authorization_url: "https://accounts.google.com/o/oauth2/v2/auth?" + params.toString(),
