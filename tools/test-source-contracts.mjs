@@ -45,11 +45,13 @@ check("one automatic Pages deployment workflow", () => {
 
 check("Gmail OAuth start authenticates and enforces workspace ownership", () => {
   assert.match(oauthStart, /auth\.getUser\(\)/);
-  assert.match(oauthStart, /org\.owner_id !== userData\.user\.id/);
+  assert.match(oauthStart, /organization\.owner_id !== userData\.user\.id/);
   assert.match(oauthStart, /SUPABASE_SECRET_KEYS/);
   assert.match(oauthStart, /SUPABASE_PUBLISHABLE_KEYS/);
   assert.match(oauthStart, /expected_email:\s*"odorhenry56@gmail\.com"/);
   assert.match(oauthStart, /code_challenge_method:\s*"S256"/);
+  assert.match(oauthStart, /const codeVerifier = b64url\(/);
+  assert.match(oauthStart, /const codeChallenge = b64url\(/);
   assert.match(oauthStart, /code_verifier:\s*codeVerifier/);
 });
 
