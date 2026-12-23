@@ -237,8 +237,8 @@ check("opportunity source controls remain visible to bounded quality review", ()
 
 const sectorVerifier = read("supabase/functions/velora-sector-opportunity-source-verifier/index.ts");
 check("CanadaBuys is verified only against its official government source domain", () => {
-  assert.match(sectorVerifier, /"canadabuys": \\["canadabuys\\.canada\\.ca"\\]/);
-  assert.match(sectorVerifier, /normalizeText\(row\.title\)/);
+  assert.ok(sectorVerifier.includes('"canadabuys": ["canadabuys.canada.ca"]'));
+  assert.match(sectorVerifier, /normalizeText\(text\)\.includes\(normalizedTitle\)/);
   assert.match(sectorVerifier, /titleMatch/);
 });
 
