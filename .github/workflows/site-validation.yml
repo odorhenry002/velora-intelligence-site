@@ -32,3 +32,5 @@ jobs:
         run: node --test tools/test-application-package.mjs
       - name: Test global country-sector coverage seed
         run: node --test tools/test-global-coverage-migration.mjs
+      - name: Test email automation pause guard
+        run: node --test tools/test-email-pause-guard.mjs
