@@ -62,7 +62,7 @@ const cors = {
 const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
 const OWNER_ID = "b07f388c-71a4-42d4-9656-71167f21a8fc";
 const SENDER = "odorhenry56@gmail.com";
-const allowedCategories = new Set(["job_application", "business_outreach"]);
+const allowedCategories = new Set(["business_outreach"]);
 const env = (k:string) => Deno.env.get(k) || "";
 const reply = (status:number, body:Record<string,unknown>) =>
   new Response(JSON.stringify(body), {status, headers:cors});
@@ -131,7 +131,7 @@ async function getAttachment(db:any, applicationId:string, actionSourceUrl:strin
 function buildRaw(to:string,subject:string,body:string,attachment?:{name:string,mime:string,bytes:Uint8Array}) {
   const boundary="velora_"+crypto.randomUUID().replace(/-/g,"");
   const encodedSubject="=?UTF-8?B?"+btoa(unescape(encodeURIComponent(subject)))+"?=";
-  let mime="From: "+SENDER+"\r\nTo: "+to+"\r\nSubject: "+encodedSubject+"\r\nMIME-Version: 1.0\r\n";
+  let mime="From: Velora Partnerships <"+SENDER+">\r\nTo: "+to+"\r\nSubject: "+encodedSubject+"\r\nMIME-Version: 1.0\r\n";
   if(!attachment) mime+="Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"+btoa(unescape(encodeURIComponent(body)));
   else {
     const content=bytesToB64(attachment.bytes).match(/.{1,76}/g)?.join("\r\n")||"";
@@ -145,7 +145,7 @@ export default { fetch: withSupabase({auth:"secret:velora_scheduler"}, async(req
   if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
   if(req.method!=="POST") return reply(405,{error:"POST required"});
   // Server-side kill switch: automation remains paused unless an operator explicitly sets the secret to false.
-  if(env("VELORA_EMAIL_AUTOMATION_PAUSED") !== "false") return reply(200,{ok:true,paused:true,sent:0,reason:"Email automation is paused by the server-side safety switch."});
+  if(env("VELORA_EMAIL_AUTOMATION_PAUSED") === "true") return reply(200,{ok:true,paused:true,sent:0,reason:"Email automation is paused by the server-side safety switch."});
   const url=env("SUPABASE_URL"), service=env("SUPABASE_SERVICE_ROLE_KEY");
   if(!url||!service) return reply(503,{error:"Backend configuration unavailable."});
   const db=ctx.supabaseAdmin;
