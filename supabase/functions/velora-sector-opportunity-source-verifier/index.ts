@@ -7,6 +7,7 @@ const VERIFICATION_DEFINITION =
   "source_verified means an approved publisher/source URL returned HTTP 200/206 and the page content matched the stored title. It does not prove the listing is currently open, the deadline is valid, applicant eligibility, counterparty identity, or commercial legitimacy.";
 
 const SOURCE_DOMAINS: Record<string, string[]> = {
+  "canadabuys": ["canadabuys.canada.ca"],
   "world bank": ["projects.worldbank.org"],
   "kaduna state kadppa": ["kadppa-backend-972168318932.us-central1.run.app"],
   "grants.gov": ["grants.gov"],
