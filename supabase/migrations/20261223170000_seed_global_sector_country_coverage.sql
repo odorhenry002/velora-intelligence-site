@@ -1,51 +1,46 @@
 -- Seed an explicit, auditable country × sector coverage matrix.
--- Every new pair starts as not_assessed. This is catalogue completeness, not proof
--- that a source, listing, or submission route exists in that country/sector.
+-- New pairs start as not_assessed: catalogue completeness is not proof of source
+-- availability, verified access rights, active listings, or a submission route.
 insert into public.sector_country_coverage (
   organization_id, sector_key, country_code, coverage_status,
   discoverable_listing_types, source_count, verified_source_count,
   opportunity_count, limitations
 )
-select
-  s.organization_id,
-  s.sector_key,
-  c.country_code,
-  'not_assessed',
-  '{}'::text[],
-  0,
-  0,
-  0,
-  'Seeded from the active country and sector catalogues; discovery and source verification are still required.'
+select s.organization_id, s.sector_key, c.country_code, 'not_assessed',
+       '{}'::text[], 0, 0, 0,
+       'Seeded from active catalogues; discovery, access-rights review and verification remain required.'
 from public.sector_catalog s
 cross join public.velora_country_catalog c
 where c.active = true
 on conflict (organization_id, sector_key, country_code) do nothing;
 
--- Refresh counts only from records already present in the source registry and
--- opportunity catalogue. Do not promote coverage_status based on counts alone.
+-- Count only source-registry records whose sector and declared country scope
+-- actually include the pair. Do not infer verification from health alone.
 update public.sector_country_coverage coverage
 set
-  source_count = coalesce((
+  source_count = (
     select count(*)::integer
     from public.sector_source_registry source
+    join public.sector_catalog sector
+      on sector.organization_id = source.organization_id
+     and sector.sector_key = coverage.sector_key
     where source.organization_id = coverage.organization_id
-      and (source.sector_key = coverage.sector_key or source.sector_key is null)
-      and (source.country_code = coverage.country_code or source.country_code is null)
-  ), 0),
-  verified_source_count = coalesce((
-    select count(*)::integer
-    from public.sector_source_registry source
-    where source.organization_id = coverage.organization_id
-      and source.health_status = 'healthy'
-      and source.enabled = true
-      and (source.sector_key = coverage.sector_key or source.sector_key is null)
-      and (source.country_code = coverage.country_code or source.country_code is null)
-  ), 0),
-  opportunity_count = coalesce((
+      and (source.sector is null
+        or lower(trim(source.sector)) in (lower(coverage.sector_key), lower(sector.sector_name)))
+      and (coalesce(cardinality(source.country_codes), 0) = 0
+        or coverage.country_code = any(source.country_codes))
+  ),
+  -- Keep verified_source_count at zero until a source has explicit, auditable
+  -- rights/identity verification recorded by the verification workflow.
+  verified_source_count = 0,
+  opportunity_count = (
     select count(*)::integer
     from public.sector_opportunities opportunity
+    join public.sector_catalog sector
+      on sector.organization_id = opportunity.organization_id
+     and sector.sector_key = coverage.sector_key
     where opportunity.organization_id = coverage.organization_id
-      and opportunity.sector = coverage.sector_key
+      and lower(trim(opportunity.sector)) in (lower(coverage.sector_key), lower(sector.sector_name))
       and opportunity.country_code = coverage.country_code
-  ), 0),
+  ),
   updated_at = now();
