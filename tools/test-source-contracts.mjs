@@ -40,6 +40,7 @@ const proposalStudio = read("proposal-quotation-studio.html");
 const globalSalesProspecting = read("global-sales-prospecting.html");
 const commercialSalesPipeline = read("commercial-sales-pipeline.html");
 const commercialProposalsMigration = read("supabase/migrations/20261223143500_create_commercial_proposals.sql");
+const securityCleanupMigration = read("supabase/migrations/20261223150000_security_policy_index_cleanup.sql");
 const applicationCommand = read("application-command-centre.html");
 const workerSource = read("supabase/functions/velora-task-worker/index.ts");
 const workerLeaseMigration = read("supabase/migrations/20261220180000_worker_heartbeat_and_retry_jitter.sql");
@@ -300,6 +301,16 @@ check("proposal studio persists CRM-linked drafts without sending or signing", (
   assert.match(proposalStudio, /It has not been sent/);
   assert.match(globalSalesProspecting, /prospect_id:x\.id/);
   assert.match(commercialSalesPipeline, /proposal-quotation-studio\.html/);
+});
+
+
+check("security cleanup removes only redundant SELECT policies and duplicate index while indexing queue and proposal foreign keys", () => {
+  assert.match(securityCleanupMigration, /drop policy if exists "org members can view revenue channels"/i);
+  assert.match(securityCleanupMigration, /drop policy if exists "org members can view revenue pipeline"/i);
+  assert.match(securityCleanupMigration, /drop policy if exists "org members can view service offers"/i);
+  assert.match(securityCleanupMigration, /drop index if exists public\.job_applications_org_source_opportunity_uidx/i);
+  assert.match(securityCleanupMigration, /application_preparation_jobs_application_id_idx/);
+  assert.match(securityCleanupMigration, /commercial_proposals_created_by_idx/);
 });
 
 console.log("Velora source contract checks passed: " + checks.length);
