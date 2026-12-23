@@ -223,5 +223,18 @@ check("opportunity source controls remain visible to bounded quality review", ()
   assert.match(workerSource, /leading Source and review controls block is authoritative/);
 });
 
+
+const worldBankScheduled = read("supabase/functions/velora-scheduled-worldbank-discovery/index.ts");
+check("World Bank procurement discovery uses the public Procurement Notices API envelope and current field names", () => {
+  assert.match(worldBankScheduled, /https:\/\/search\.worldbank\.org\/api\/v2\/procnotices/);
+  assert.match(worldBankScheduled, /payload\.procnotices/);
+  assert.match(worldBankScheduled, /payload\.total/);
+  assert.match(worldBankScheduled, /submission_deadline_date/);
+  assert.match(worldBankScheduled, /project_ctry_name/);
+  assert.match(worldBankScheduled, /noticedate/);
+  assert.match(worldBankScheduled, /procurement-detail/);
+  assert.doesNotMatch(worldBankScheduled, /datacatalogapi\.worldbank\.org\/dexapps\/fone\/api\/apiservice/);
+});
+
 console.log("Velora source contract checks passed: " + checks.length);
 for (const name of checks) console.log("PASS " + name);
