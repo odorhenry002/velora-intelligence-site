@@ -18,7 +18,7 @@
 <div class="metric"><strong id="opps">—</strong><span>Opportunity records</span></div>
 <div class="metric"><strong id="sourceVerified">—</strong><span>Source-verified records</span></div>
 <div class="metric"><strong id="sourceCount">—</strong><span>Registered sources</span></div>
-<div class="metric"><strong id="healthySources">—</strong><span>Healthy sources</span></div>
+<div class="metric"><strong id="healthySources">—</strong><span>Enabled and healthy sources</span></div>
 <div class="metric"><strong id="sectorCount">—</strong><span>Distinct sector labels</span></div>
 <div class="metric"><strong id="countryCount">—</strong><span>Countries in global catalog (not coverage certification)</span></div>
 </div><div id="sourceBreakdown" class="small muted"></div></section>
@@ -66,7 +66,7 @@ async function refresh(){
   const {data:members,error:me}=await db.from('organization_members').select('organization_id,organizations(name)').eq('user_id',session.user.id).order('created_at',{ascending:true});if(me)throw me;if(!members?.length)throw new Error('No workspace membership found.');
   const selected=members.find(x=>String(x.organizations?.name||'').trim().toUpperCase()==='VELORA INTELLIGENCE')||members[0];orgId=selected.organization_id;
   const [opps,verified,sources,healthy,apps,queued,review,ledger]=await Promise.all([
-   count('sector_opportunities'),count('sector_opportunities','organization_id',[['eq',['source_verified',true]]]),count('sector_source_registry'),count('sector_source_registry','organization_id',[['eq',['health_status','healthy']]]),count('job_applications'),count('job_applications','organization_id',[['in',['status',['Queued','queued']]]]),count('job_applications','organization_id',[['in',['status',['Ready for review','ready_for_review','ready','review']]]]),count('global_revenue_ledger')
+   count('sector_opportunities'),count('sector_opportunities','organization_id',[['eq',['source_verified',true]]]),count('sector_source_registry'),count('sector_source_registry','organization_id',[['eq',['health_status','healthy']],['eq',['enabled',true]]]),count('job_applications'),count('job_applications','organization_id',[['in',['status',['Queued','queued']]]]),count('job_applications','organization_id',[['in',['status',['Ready for review','ready_for_review','ready','review']]]]),count('global_revenue_ledger')
   ]);
   const {data:preparationMetrics,error:preparationMetricsError}=await db.rpc('velora_get_preparation_queue_metrics',{p_organization_id:orgId});
    if(preparationMetricsError)throw new Error('Preparation metrics: '+preparationMetricsError.message);
@@ -77,7 +77,7 @@ async function refresh(){
   const [sectorRows,countryRows,sourceRows,appRows,workerRows,revenueRows,sourceRuns,submissionRows]=await Promise.all([
    db.from('sector_opportunities').select('sector').eq('organization_id',orgId).limit(5000),
    db.from('velora_country_catalog').select('country_code,country_name').eq('active',true).limit(300),
-   db.from('sector_source_registry').select('health_status').eq('organization_id',orgId).limit(1000),
+   db.from('sector_source_registry').select('enabled,health_status').eq('organization_id',orgId).limit(1000),
    db.from('job_applications').select('submitted_at,submission_reference,submission_evidence_url,verified_submission_url').eq('organization_id',orgId).limit(5000),
    db.from('velora_desktop_agent_status').select('state,agent_version,last_seen_at,last_error,updated_at').eq('user_id',session.user.id).order('last_seen_at',{ascending:false}).limit(1),
    db.from('global_revenue_ledger').select('amount,currency_code,status,verified_at,evidence_url').eq('organization_id',orgId).limit(5000),
@@ -98,8 +98,8 @@ async function refresh(){
   $('verifiedSubmissionsPerMin').textContent=perMinute(verifiedRecent).toFixed(2);
   $('throughputWindow').textContent='Rolling 60-minute window ending '+new Date().toLocaleString()+'. Completed source runs: '+fmt(completedRuns.length)+'. Fetched: '+fmt(fetched)+'. Inserted: '+fmt(inserted)+'. Preparation jobs marked ready: '+fmt(prepReadyLast60m)+'. Receipt-evidenced submissions: '+fmt(verifiedRecent.length)+'. Search requests remain uninstrumented.';
   $('sectorCount').textContent=fmt(new Set((sectorRows.data||[]).map(x=>x.sector).filter(Boolean)).size);$('countryCount').textContent=fmt(new Set((countryRows.data||[]).map(x=>x.country_code).filter(Boolean)).size);
-  const health={};for(const row of sourceRows.data||[])health[row.health_status||'unknown']=(health[row.health_status||'unknown']||0)+1;
-  $('sourceBreakdown').textContent='Source status: '+Object.entries(health).map(([k,v])=>k+' '+v).join(' · ');
+   const sourceList=sourceRows.data||[];const enabledSources=sourceList.filter(x=>x.enabled);const healthyEnabled=enabledSources.filter(x=>x.health_status==='healthy').length;const degradedEnabled=enabledSources.filter(x=>x.health_status==='degraded').length;const authRequired=sourceList.filter(x=>x.health_status==='auth_required').length;const notTested=sourceList.filter(x=>x.health_status==='not_tested').length;const disabledSources=sourceList.length-enabledSources.length;
+   $('sourceBreakdown').textContent='Enabled '+enabledSources.length+' ('+healthyEnabled+' healthy, '+degradedEnabled+' degraded) · Disabled '+disabledSources+' · Auth required '+authRequired+' · Not tested '+notTested;
   const receiptRows=(appRows.data||[]).filter(x=>x.submitted_at&&x.submission_reference&&(x.submission_evidence_url||x.verified_submission_url));$('receipts').textContent=fmt(receiptRows.length);
   const worker=workerRows.data?.[0];$('workerState').textContent=worker?.state||'Not registered';$('workerVersion').textContent=worker?.agent_version||'—';$('heartbeat').textContent=worker?.last_seen_at?new Date(worker.last_seen_at).toLocaleString():'—';$('workerError').textContent=worker?.last_error||'None reported';$('workerNote').textContent=worker?'Worker ID is not displayed. Reported state: '+worker.state+'. Check heartbeat age and task result before treating the worker as operational.':'No worker registration is visible for this signed-in user.';
   const money={};let verifiedCount=0;for(const row of revenueRows.data||[]){if(['received','collected','paid'].includes(String(row.status||'').toLowerCase())&&row.verified_at&&row.evidence_url){verifiedCount++;const cur=String(row.currency_code||'UNKNOWN').toUpperCase();money[cur]=(money[cur]||0)+Number(row.amount||0);}}
