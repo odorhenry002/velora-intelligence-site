@@ -40,7 +40,8 @@ test("extension requires and attaches a tailored PDF resume", () => {
 test("application package accepts HTTPS targets only and expires locally", () => {
   assert.match(background, /sourceUrl\.protocol !== "https:"/);
   assert.match(background, /MAX_AGE_MS = 24 \* 60 \* 60 \* 1000/);
-  assert.match(background, /autoSubmitAllowed: false/);
+  assert.match(background, /autoSubmitAllowed: input\.autoSubmitAllowed === true/);
+  assert.match(background, /autoSubmitPermission/);
 });
 test("only Velora origins can export an application package", () => {
   assert.match(background, /VELORA_ORIGINS\.has\(origin\)/);
@@ -97,7 +98,8 @@ test("durable browser queue uses authenticated atomic claims and worker leases",
 test("browser execution requires a verified official HTTPS route and a prepared application", () => {
   assert.match(queueMigration, /submission_route_verified=true/);
   assert.match(queueMigration, /status='Ready for review'/);
-  assert.match(queueEndpoint, /autoSubmitAllowed=false/);
+  assert.match(queueEndpoint, /permissionIsExplicit/);
+  assert.match(queueEndpoint, /adapterPassed/);
   assert.match(consolePage, /Save and verify this official route/);
   assert.match(consolePage, /https:/);
 });
@@ -160,7 +162,7 @@ test("one-time submission lock is persistent per application and cannot be clear
   assert.ok(popup.includes("Boolean(locks[p.applicationId])"));
 });
 test("extension release includes the production Vercel origin", () => {
-  assert.equal(manifest.version, "0.5.0");
+  assert.equal(manifest.version, "0.6.0");
   assert.ok(manifest.host_permissions.includes("https://velora-intelligence-site.vercel.app/*"));
   assert.ok(manifest.content_scripts[0].matches.includes("https://velora-intelligence-site.vercel.app/*"));
   assert.ok(bridge.includes("https://velora-intelligence-site.vercel.app"));

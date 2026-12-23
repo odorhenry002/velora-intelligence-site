@@ -108,7 +108,8 @@ Deno.serve(async(req:Request)=>{
       }
       const {data:job}=await db.from("automation_jobs").select("input_refs,organization_id,locked_by,status,task_family")
         .eq("id",body.job_id).eq("locked_by",workerId).eq("status","running").eq("task_family","application_submission").maybeSingle();
-      const appRef=(job?.input_refs||[]).find((x:any)=>x.entity_type==="job_application");
+      if(!job) return json({error:"Active queue task not found for receipt validation."},403,origin);
+      const appRef=(job.input_refs||[]).find((x:any)=>x.entity_type==="job_application");
       const {data:app}=appRef?.entity_id?await db.from("job_applications").select("verified_submission_url")
         .eq("id",appRef.entity_id).eq("organization_id",job.organization_id).eq("created_by",who.user.id).maybeSingle():{data:null};
       let portalHost="";
