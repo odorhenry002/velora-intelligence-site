@@ -34,6 +34,18 @@ The [Velora Master Platform Blueprint](docs/VELORA_MASTER_PLATFORM_BLUEPRINT.md)
 - The browser assistant is currently fill-and-review: it does not click the final Submit button or run while the browser is closed. CAPTCHA, MFA, declarations, signatures, fees and binding terms remain human checkpoints. A portal is not marked submitted until receipt evidence is recorded.
 - Routine application emails are a separate channel and are used only when the opportunity specifies email as its application route.
 
+## Current production operations
+
+The existing Vercel production deployment and GitHub Pages site expose the same operational workspaces:
+
+- [Global Operations Health — Vercel](https://velora-intelligence-site.vercel.app/global-operations-health.html) · [GitHub Pages](https://odorhenry002.github.io/velora-intelligence-site/global-operations-health.html)
+- [Global Opportunity Sweep — Vercel](https://velora-intelligence-site.vercel.app/global-opportunity-sweep.html) · [GitHub Pages](https://odorhenry002.github.io/velora-intelligence-site/global-opportunity-sweep.html)
+- [Global Sales Prospecting — Vercel](https://velora-intelligence-site.vercel.app/global-sales-prospecting.html) · [GitHub Pages](https://odorhenry002.github.io/velora-intelligence-site/global-sales-prospecting.html)
+- [Commercial Sales Pipeline — Vercel](https://velora-intelligence-site.vercel.app/commercial-sales-pipeline.html) · [GitHub Pages](https://odorhenry002.github.io/velora-intelligence-site/commercial-sales-pipeline.html)
+- [Proposal & Quotation Studio — Vercel](https://velora-intelligence-site.vercel.app/proposal-quotation-studio.html) · [GitHub Pages](https://odorhenry002.github.io/velora-intelligence-site/proposal-quotation-studio.html)
+
+Proposal drafts are saved only when a signed-in workspace member explicitly chooses **Save draft to Velora CRM**. Saving a draft does not send it, approve a contract, or record revenue.
+
 ## Live workspaces
 
 - [Platform Execution Log — verified history, metrics and outstanding work](https://odorhenry002.github.io/velora-intelligence-site/platform-execution-log.html)
