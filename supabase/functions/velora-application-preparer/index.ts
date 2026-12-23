@@ -16,11 +16,11 @@ async function extractCvText(blob: Blob): Promise<{ text: string; pages: number 
   try {
     if (pdf.numPages > 20) throw new Error("The CV exceeds the 20-page automatic text-extraction limit.");
     const extracted = await extractText(pdf, { mergePages: true });
-    const text = String(extracted.text || "").replace(/\\u0000/g, "").trim();
+    const text = String(extracted.text || "").replace(/\u0000/g, "").trim();
     if (text.length < 250) throw new Error("This PDF contains too little selectable text. It may be scanned or image-only; OCR/manual review is required. No draft was generated.");
     return { text: text.slice(0, 30000), pages: extracted.totalPages };
   } finally {
-    await pdf.destroy?.();
+    await pdf.loadingTask?.destroy?.();
   }
 }
 function section(text: string, heading: string): string {
