@@ -36,6 +36,7 @@ test("worker uses bounded text extraction, fixed batch cap and records provider 
 test("worker normalizes headings and requires all nine non-empty draft sections before Ready for review",()=>{
  assert.match(source,/normalizeHeading\(value: string\)/);
  assert.match(source,/normalize\("NFKC"\)/);
+ assert.ok(source.includes('replace(/[‐‑‒–—―]/g, "-")'), "Unicode hyphens must be normalized before checking headings");
  assert.match(source,/requiredSections = \[/);
  assert.match(source,/missingSections = requiredSections\.filter/);
  assert.match(source,/Required draft sections missing or empty/);
