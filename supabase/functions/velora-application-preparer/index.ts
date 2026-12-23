@@ -228,7 +228,7 @@ Deno.serve(async (req) => {
               eligible_countries: eligibleCountries
             },
             risk_level: "normal",
-            requires_human_approval: false,
+            requires_human_approval: true,
             idempotency_key: idempotencyKey,
             updated_at: new Date().toISOString()
           }, { onConflict: "organization_id,idempotency_key", ignoreDuplicates: true });
