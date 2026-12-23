@@ -9,7 +9,7 @@ test("email sender has a default-on server-side pause before any send processing
   const send = source.indexOf('gmail.googleapis.com/gmail/v1/users/me/messages/send');
   assert.ok(pause >= 0, "server-side pause flag must exist");
   assert.ok(send > pause, "pause must run before the Gmail send operation");
-  assert.match(source, /VELORA_EMAIL_AUTOMATION_PAUSED\") !== \"false\"/);
+  assert.ok(source.includes('if(env("VELORA_EMAIL_AUTOMATION_PAUSED") !== "false")'), "pause must be active unless explicitly switched off");
 });
 
 test("email sender still enforces workspace communication approval policy after the pause is lifted", () => {
