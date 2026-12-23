@@ -41,8 +41,15 @@ function cleanPackage(input) {
     sourceUrl: sourceUrl.href,
     targetHost: sourceUrl.hostname.toLowerCase(),
     createdAt: Date.now(),
-    autoSubmitAllowed: false,
-    routeMode: "fill_and_review",
+    autoSubmitAllowed: input.autoSubmitAllowed === true &&
+      Boolean(input.autoSubmitPermission?.terms_url && /^https:\/\//i.test(String(input.autoSubmitPermission.terms_url))),
+    autoSubmitPermission: input.autoSubmitAllowed === true && input.autoSubmitPermission ? {
+      terms_url: String(input.autoSubmitPermission.terms_url).slice(0, 2048),
+      checked_at: String(input.autoSubmitPermission.checked_at || "").slice(0, 80),
+      permission_basis: String(input.autoSubmitPermission.permission_basis || "").slice(0, 1000),
+      adapter_tested_at: String(input.autoSubmitPermission.adapter_tested_at || "").slice(0, 80)
+    } : null,
+    routeMode: input.autoSubmitAllowed === true ? "permitted_auto_submit" : "fill_and_review",
     source: "velora_signed_in_application_engine"
   };
 }
@@ -132,7 +139,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             phrase: String(message.receiptCandidate.phrase || "").slice(0, 120)
           } : null
         };
-        await chrome.storage.local.set({ veloraLastPortalReport: report });\n        await reportQueueTaskFromPortal(report).catch(error => chrome.storage.local.set({ veloraWorkerPresence: { state: "error", last_error: String(error?.message || error).slice(0, 500), last_seen_at: new Date().toISOString() } }));
+        await chrome.storage.local.set({ veloraLastPortalReport: report });
+        await reportQueueTaskFromPortal(report).catch(error => chrome.storage.local.set({ veloraWorkerPresence: { state: "error", last_error: String(error?.message || error).slice(0, 500), last_seen_at: new Date().toISOString() } }));
         const { veloraAgentConsoleTabId } = await chrome.storage.local.get("veloraAgentConsoleTabId");
         if (Number.isInteger(veloraAgentConsoleTabId)) {
           chrome.tabs.sendMessage(veloraAgentConsoleTabId, { type: "VELORA_AGENT_REPORT", report }).catch(() => {});
@@ -143,6 +151,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if (message?.type === "VELORA_GET_PORTAL_REPORT") {
         const { veloraLastPortalReport } = await chrome.storage.local.get("veloraLastPortalReport");
         sendResponse({ ok: true, report: veloraLastPortalReport || null });
+        return;
+      }
+      if (message?.type === "VELORA_REQUEST_AUTO_SUBMIT") {
+        const savedData = await chrome.storage.local.get(PACKAGE_KEY);
+        const pkg = savedData[PACKAGE_KEY];
+        const senderHost = (() => { try { return new URL(sender.url || "").hostname.toLowerCase(); } catch { return ""; } })();
+        const expected = String(pkg?.targetHost || "").toLowerCase();
+        const permission = pkg?.autoSubmitPermission;
+        if (!sender.tab?.id || !pkg || pkg.autoSubmitAllowed !== true ||
+            !permission?.terms_url || !/^https:\/\//i.test(String(permission.terms_url)) ||
+            !(senderHost === expected || senderHost.endsWith("." + expected))) {
+          throw new Error("Automatic submission is not permitted for this saved portal route.");
+        }
+        await chrome.scripting.executeScript({ target: { tabId: sender.tab.id }, files: ["portal-submit.js"] });
+        sendResponse({ ok: true, dispatched: true });
         return;
       }
       sendResponse({ ok: false, error: "Unsupported extension message." });
@@ -160,7 +183,7 @@ const WORKER_ID_KEY = "veloraQueueWorkerId";
 const ACTIVE_TASK_KEY = "veloraActiveQueueTask";
 const QUEUE_URL = "https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/velora-browser-agent-queue";
 const QUEUE_ANON_KEY = "sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM";
-const WORKER_VERSION = "0.5.0";
+const WORKER_VERSION = "0.6.0";
 let queueBusy = false;
 
 async function getWorkerId() {
@@ -228,6 +251,16 @@ async function pollVeloraQueue() {
       veloraAgentConsoleTabId: null,
       veloraWorkerPresence: { ...task, state: "task_claimed", last_seen_at: new Date().toISOString() }
     });
+    // Open each claimed official route once. A previously granted host
+    // permission lets the registered content agent run; otherwise the user
+    // is prompted by the extension UI to grant that site's permission.
+    const targetOrigin = new URL(pkg.sourceUrl).origin;
+    const hasSitePermission = await chrome.permissions.contains({ origins: [targetOrigin + "/*"] });
+    const tab = await chrome.tabs.create({ url: pkg.sourceUrl, active: false });
+    await chrome.storage.local.set({ veloraWorkerPresence: {
+      ...task, state: hasSitePermission ? "task_opened" : "waiting_for_site_permission",
+      tab_id: tab.id, last_seen_at: new Date().toISOString()
+    } });
   } catch (error) {
     await chrome.storage.local.set({ veloraWorkerPresence: { state: "error", last_seen_at: new Date().toISOString(), last_error: String(error?.message || error).slice(0, 500) } });
   } finally {
@@ -239,7 +272,8 @@ async function reportQueueTaskFromPortal(report) {
   const active = saved[ACTIVE_TASK_KEY];
   if (!active?.job_id) return;
   let outcome = "filled";
-  if (report.submissionAttempted === true) outcome = "submission_unknown";
+  if (report.receiptCandidate && (report.receiptCandidate.reference || report.receiptCandidate.url)) outcome = "receipt_detected";
+  else if (report.submissionAttempted === true) outcome = "submission_unknown";
   else if ((report.blockers || []).length) outcome = "blocked";
   const result = await queueRequest("report", {
     job_id: active.job_id,
@@ -253,14 +287,22 @@ async function reportQueueTaskFromPortal(report) {
       submission_state: report.submissionState || "",
       receipt_candidate_observed: Boolean(report.receiptCandidate),
       receipt_requires_manual_verification: Boolean(report.receiptCandidate),
+      confirmation_reference: report.receiptCandidate?.reference || "",
+      confirmation_url: report.receiptCandidate?.url || "",
+      confirmation_phrase: report.receiptCandidate?.phrase || "",
       reported_at: new Date().toISOString()
     }
   });
   await chrome.storage.local.remove(ACTIVE_TASK_KEY);
-  await chrome.storage.local.set({ veloraWorkerPresence: { state: outcome === "filled" ? "online_idle" : "paused", last_seen_at: new Date().toISOString(), last_report: result } });
+  await chrome.storage.local.set({ veloraWorkerPresence: { state: outcome === "filled" || outcome === "receipt_detected" ? "online_idle" : "paused", last_seen_at: new Date().toISOString(), last_report: result, message: outcome === "receipt_detected" ? "Portal confirmation candidate recorded; verify it in the Submission Hub. It is not yet marked Submitted." : "" } });
 }
-chrome.runtime.onInstalled.addListener(() => { chrome.alarms.create("velora-queue-poll", { periodInMinutes: 1 }); });
-chrome.runtime.onStartup.addListener(() => { chrome.alarms.create("velora-queue-poll", { periodInMinutes: 1 }); });
+function scheduleQueueWorker() {
+  // MV3 workers are event-driven and may be suspended by Chrome. A one-minute
+  // alarm is the supported persistence mechanism; no background loop is used.
+  chrome.alarms.create("velora-queue-poll", { periodInMinutes: 1 });
+}
+chrome.runtime.onInstalled.addListener(scheduleQueueWorker);
+chrome.runtime.onStartup.addListener(scheduleQueueWorker);
 chrome.alarms.onAlarm.addListener(alarm => { if (alarm.name === "velora-queue-poll") pollVeloraQueue(); });
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === "VELORA_SET_QUEUE_SESSION") {
@@ -271,7 +313,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (!message.session) { await chrome.storage.session.remove(QUEUE_SESSION_KEY); await chrome.storage.local.set({ veloraWorkerPresence: { state: "waiting_for_sign_in", last_seen_at: new Date().toISOString() } }); sendResponse({ ok: true, signed_out: true }); return; }
         if (!message.session.access_token || !Number.isFinite(Number(message.session.expires_at))) throw new Error("A valid short-lived Supabase session is required.");
         await chrome.storage.session.set({ [QUEUE_SESSION_KEY]: { access_token: message.session.access_token, expires_at: Number(message.session.expires_at) } });
-        chrome.alarms.create("velora-queue-poll", { periodInMinutes: 1 });
+        scheduleQueueWorker();
         await pollVeloraQueue();
         sendResponse({ ok: true, worker_id: await getWorkerId() });
       } catch (error) { sendResponse({ ok: false, error: error?.message || "Could not sync queue session." }); }

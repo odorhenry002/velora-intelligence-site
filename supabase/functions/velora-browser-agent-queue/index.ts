@@ -29,7 +29,7 @@ Deno.serve(async(req:Request)=>{
   if(workerId.length<8) return json({error:"A stable worker_id is required."},400,origin);
 
   if(action==="register_worker"){
-    const workerVersion=String(body.agent_version||"0.5.0").slice(0,40);
+    const workerVersion=String(body.agent_version||"0.6.0").slice(0,40);
     const now=new Date().toISOString();
     const {data:presence,error:presenceError}=await db.from("velora_desktop_agent_status").upsert({user_id:who.user.id,worker_id:workerId,agent_version:workerVersion,state:"online",last_seen_at:now,last_error:null,updated_at:now},{onConflict:"user_id"}).select("user_id,worker_id,agent_version,state,pause_requested,last_seen_at").single();
     if(presenceError)return json({error:presenceError.message},403,origin);
@@ -46,7 +46,7 @@ Deno.serve(async(req:Request)=>{
     const ref=(job.input_refs||[]).find((x:any)=>x.entity_type==="job_application");
     if(!ref?.entity_id) return json({error:"Claimed task has no application reference; task must be inspected."},500,origin);
     const {data:app,error:appErr}=await db.from("job_applications")
-      .select("id,organization_id,role_title,verified_submission_url,portal_provider,portal_adapter_version")
+      .select("id,organization_id,role_title,verified_submission_url,portal_provider,portal_adapter_version,adapter_verified,adapter_verification_evidence")
       .eq("id",ref.entity_id).eq("created_by",who.user.id).maybeSingle();
     if(appErr||!app) return json({error:"Claimed application is unavailable."},404,origin);
     const packageResponse=await fetch(url+"/functions/v1/velora-browser-application-package",{
@@ -65,8 +65,25 @@ Deno.serve(async(req:Request)=>{
     applicationPackage.targetHost=new URL(app.verified_submission_url).hostname.toLowerCase();
     applicationPackage.portalProvider=app.portal_provider||"generic";
     applicationPackage.portalAdapterVersion=app.portal_adapter_version||"";
-    applicationPackage.autoSubmitAllowed=false;
-    applicationPackage.routeMode="fill_and_review";
+    const {data:profile}=await db.from("application_profiles")
+      .select("auto_submit_enabled,require_approval_for_portal")
+      .eq("user_id",who.user.id).maybeSingle();
+    const evidence=app.adapter_verification_evidence&&typeof app.adapter_verification_evidence==="object"?app.adapter_verification_evidence:{};
+    const permission=evidence.automation_permission&&typeof evidence.automation_permission==="object"?evidence.automation_permission:{};
+    const permissionIsExplicit=permission.status==="permitted" &&
+      /^https:\/\//i.test(String(permission.terms_url||"")) &&
+      Boolean(permission.checked_at) &&
+      String(permission.permission_basis||"").trim().length>=30 &&
+      (permission.explicit_vendor_approval===true || String(permission.terms_clause||"").trim().length>=20);
+    const adapterPassed=app.adapter_verified===true &&
+      evidence.adapter_test_result==="passed" && Boolean(evidence.adapter_tested_at);
+    applicationPackage.autoSubmitAllowed=Boolean(profile?.auto_submit_enabled===true &&
+      profile?.require_approval_for_portal===false && permissionIsExplicit && adapterPassed);
+    applicationPackage.autoSubmitPermission=applicationPackage.autoSubmitAllowed?{
+      terms_url:permission.terms_url,checked_at:permission.checked_at,
+      permission_basis:permission.permission_basis,adapter_tested_at:evidence.adapter_tested_at
+    }:null;
+    applicationPackage.routeMode=applicationPackage.autoSubmitAllowed?"permitted_auto_submit":"fill_and_human_review";
     return json({ok:true,claimed:true,job_id:job.id,worker_id:workerId,application_id:app.id,package:applicationPackage,
       instructions:"Open the official URL, grant permission for this site, and let Velora fill supported fields. Review all pages and checkpoints. This task cannot submit automatically in the current release."},200,origin);
   }
@@ -81,6 +98,26 @@ Deno.serve(async(req:Request)=>{
     const outcome=String(body.outcome||"");
     if(!allowed.includes(outcome)) return json({error:"Unsupported report outcome."},400,origin);
     const report=body.report&&typeof body.report==="object"?body.report:{};
+    if(outcome==="receipt_detected"){
+      const phrase=String(report.confirmation_phrase||"");
+      const confirmed=/application (?:was )?submitted successfully|thank you for applying|your application has been received|submission (?:was )?received|successfully submitted|we have received your application/i.test(phrase);
+      let receiptUrl;
+      try{receiptUrl=new URL(String(report.confirmation_url||""));}catch{}
+      if(!confirmed||!receiptUrl||receiptUrl.protocol!=="https:"){
+        return json({error:"Receipt evidence must include an HTTPS confirmation page and a recognized portal success message."},400,origin);
+      }
+      const {data:job}=await db.from("automation_jobs").select("input_refs,organization_id,locked_by,status,task_family")
+        .eq("id",body.job_id).eq("locked_by",workerId).eq("status","running").eq("task_family","application_submission").maybeSingle();
+      const appRef=(job?.input_refs||[]).find((x:any)=>x.entity_type==="job_application");
+      const {data:app}=appRef?.entity_id?await db.from("job_applications").select("verified_submission_url")
+        .eq("id",appRef.entity_id).eq("organization_id",job.organization_id).eq("created_by",who.user.id).maybeSingle():{data:null};
+      let portalHost="";
+      try{portalHost=new URL(String(app?.verified_submission_url||"")).hostname.toLowerCase();}catch{}
+      const receiptHost=receiptUrl.hostname.toLowerCase();
+      if(!portalHost||!(receiptHost===portalHost||receiptHost.endsWith("."+portalHost))){
+        return json({error:"Receipt URL must be on the verified official portal host."},400,origin);
+      }
+    }
     const {data,error}=await db.rpc("velora_report_browser_application_task",{
       p_job_id:body.job_id,p_worker_id:workerId,p_report:report,p_outcome:outcome
     });
