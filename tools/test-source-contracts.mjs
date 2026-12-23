@@ -277,5 +277,12 @@ check("manual World Bank sweep uses the current Procurement Notices API fields a
   assert.match(globalSweep, /contact_organization/);
 });
 
+
+check("global procurement sweep includes the full core sector catalogue themes", () => {
+  assert.ok(globalSweep.includes('value="energy oil gas renewables"'));
+  assert.ok(globalSweep.includes('value="public procurement"'));
+  assert.ok(globalSweep.includes('value="hospitality tourism travel"'));
+});
+
 console.log("Velora source contract checks passed: " + checks.length);
 for (const name of checks) console.log("PASS " + name);
