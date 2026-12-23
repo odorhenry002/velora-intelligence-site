@@ -153,6 +153,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         sendResponse({ ok: true, report: veloraLastPortalReport || null });
         return;
       }
+      if (message?.type === "VELORA_REQUEST_AUTO_SUBMIT") {
+        const savedData = await chrome.storage.local.get(PACKAGE_KEY);
+        const pkg = savedData[PACKAGE_KEY];
+        const senderHost = (() => { try { return new URL(sender.url || "").hostname.toLowerCase(); } catch { return ""; } })();
+        const expected = String(pkg?.targetHost || "").toLowerCase();
+        const permission = pkg?.autoSubmitPermission;
+        if (!sender.tab?.id || !pkg || pkg.autoSubmitAllowed !== true ||
+            !permission?.terms_url || !/^https:\/\//i.test(String(permission.terms_url)) ||
+            !(senderHost === expected || senderHost.endsWith("." + expected))) {
+          throw new Error("Automatic submission is not permitted for this saved portal route.");
+        }
+        await chrome.scripting.executeScript({ target: { tabId: sender.tab.id }, files: ["portal-submit.js"] });
+        sendResponse({ ok: true, dispatched: true });
+        return;
+      }
       sendResponse({ ok: false, error: "Unsupported extension message." });
     } catch (error) {
       sendResponse({ ok: false, error: error?.message || "Extension operation failed." });
@@ -321,27 +336,4 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     })();
     return true;
   }
-});
-
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message?.type !== "VELORA_REQUEST_AUTO_SUBMIT") return false;
-  (async () => {
-    try {
-      const savedData = await chrome.storage.local.get(PACKAGE_KEY);
-      const pkg = savedData[PACKAGE_KEY];
-      const senderHost = (() => { try { return new URL(sender.url || "").hostname.toLowerCase(); } catch { return ""; } })();
-      const expected = String(pkg?.targetHost || "").toLowerCase();
-      const permission = pkg?.autoSubmitPermission;
-      if (!sender.tab?.id || !pkg || pkg.autoSubmitAllowed !== true ||
-          !permission?.terms_url || !/^https:\/\//i.test(String(permission.terms_url)) ||
-          !(senderHost === expected || senderHost.endsWith("." + expected))) {
-        throw new Error("Automatic submission is not permitted for this saved portal route.");
-      }
-      await chrome.scripting.executeScript({ target: { tabId: sender.tab.id }, files: ["portal-submit.js"] });
-      sendResponse({ ok: true, dispatched: true });
-    } catch (error) {
-      sendResponse({ ok: false, error: error?.message || "Could not dispatch the permitted submission workflow." });
-    }
-  })();
-  return true;
 });
