@@ -65,12 +65,16 @@ async function refresh(){
   const {data:s,error:se}=await db.auth.getSession();if(se)throw se;session=s.session;if(!session){location.href='./auth.html?next='+encodeURIComponent('./global-operations-health.html');return;}
   const {data:members,error:me}=await db.from('organization_members').select('organization_id,organizations(name)').eq('user_id',session.user.id).order('created_at',{ascending:true});if(me)throw me;if(!members?.length)throw new Error('No workspace membership found.');
   const selected=members.find(x=>String(x.organizations?.name||'').trim().toUpperCase()==='VELORA INTELLIGENCE')||members[0];orgId=selected.organization_id;
-  const [opps,verified,sources,healthy,apps,queued,review,preparing,prepErrors,ledger]=await Promise.all([
-   count('sector_opportunities'),count('sector_opportunities','organization_id',[['eq',['source_verified',true]]]),count('sector_source_registry'),count('sector_source_registry','organization_id',[['eq',['health_status','healthy']]]),count('job_applications'),count('job_applications','organization_id',[['in',['status',['Queued','queued']]]]),count('job_applications','organization_id',[['in',['status',['Ready for review','ready_for_review','ready','review']]]]),count('application_preparation_jobs','organization_id',[['eq',['status','queued']]]),count('application_preparation_jobs','organization_id',[['not',['last_error','is',null]]]),count('global_revenue_ledger')
+  const [opps,verified,sources,healthy,apps,queued,review,ledger]=await Promise.all([
+   count('sector_opportunities'),count('sector_opportunities','organization_id',[['eq',['source_verified',true]]]),count('sector_source_registry'),count('sector_source_registry','organization_id',[['eq',['health_status','healthy']]]),count('job_applications'),count('job_applications','organization_id',[['in',['status',['Queued','queued']]]]),count('job_applications','organization_id',[['in',['status',['Ready for review','ready_for_review','ready','review']]]])count('global_revenue_ledger')
   ]);
-  $('opps').textContent=fmt(opps);$('sourceVerified').textContent=fmt(verified);$('sourceCount').textContent=fmt(sources);$('healthySources').textContent=fmt(healthy);$('applications').textContent=fmt(apps);$('queued').textContent=fmt(queued);$('review').textContent=fmt(review);$('preparing').textContent=fmt(preparing);$('prepErrors').textContent=fmt(prepErrors);$('ledgerRows').textContent=fmt(ledger);
+  const {data:preparationMetrics,error:preparationMetricsError}=await db.rpc('velora_get_preparation_queue_metrics',{p_organization_id:orgId});
+   if(preparationMetricsError)throw new Error('Preparation metrics: '+preparationMetricsError.message);
+   const prepMetrics=preparationMetrics||{};
+   const prepReadyLast60m=Number(prepMetrics.ready_last_60m||0);
+   $('opps').textContent=fmt(opps);$('sourceVerified').textContent=fmt(verified);$('sourceCount').textContent=fmt(sources);$('healthySources').textContent=fmt(healthy);$('applications').textContent=fmt(apps);$('queued').textContent=fmt(queued);$('review').textContent=fmt(review);$('preparing').textContent=fmt(prepMetrics.queued);$('prepErrors').textContent=fmt(prepMetrics.errors);$('ledgerRows').textContent=fmt(ledger);
   const windowStart=new Date(Date.now()-60*60*1000).toISOString();
-  const [sectorRows,countryRows,sourceRows,appRows,workerRows,revenueRows,sourceRuns,prepReadyRows,submissionRows]=await Promise.all([
+  const [sectorRows,countryRows,sourceRows,appRows,workerRows,revenueRows,sourceRuns,submissionRows]=await Promise.all([
    db.from('sector_opportunities').select('sector').eq('organization_id',orgId).limit(5000),
    db.from('velora_country_catalog').select('country_code,country_name').eq('active',true).limit(300),
    db.from('sector_source_registry').select('health_status').eq('organization_id',orgId).limit(1000),
@@ -78,10 +82,10 @@ async function refresh(){
    db.from('velora_desktop_agent_status').select('state,agent_version,last_seen_at,last_error,updated_at').eq('user_id',session.user.id).order('last_seen_at',{ascending:false}).limit(1),
    db.from('global_revenue_ledger').select('amount,currency_code,status,verified_at,evidence_url').eq('organization_id',orgId).limit(5000),
    db.from('sector_source_runs').select('status,fetched_count,inserted_count,completed_at').eq('organization_id',orgId).gte('completed_at',windowStart).not('completed_at','is',null).limit(5000),
-   db.from('application_preparation_jobs').select('id,updated_at').eq('organization_id',orgId).eq('status','ready').gte('updated_at',windowStart).limit(5000),
+
    db.from('job_applications').select('submitted_at,submission_reference,submission_evidence_url,verified_submission_url').eq('organization_id',orgId).gte('submitted_at',windowStart).not('submitted_at','is',null).limit(5000)
   ]);
-  for(const [label,result] of [['sector labels',sectorRows],['country labels',countryRows],['source health',sourceRows],['applications',appRows],['worker',workerRows],['revenue ledger',revenueRows],['source run telemetry',sourceRuns],['preparation telemetry',prepReadyRows],['submission telemetry',submissionRows]])if(result.error)throw new Error(label+': '+result.error.message);
+  for(const [label,result] of [['sector labels',sectorRows],['country labels',countryRows],['source health',sourceRows],['applications',appRows],['worker',workerRows],['revenue ledger',revenueRows],['source run telemetry',sourceRuns],['submission telemetry',submissionRows]])if(result.error)throw new Error(label+': '+result.error.message);
   const perMinute=rows=>((rows||[]).length/60);
   const completedRuns=(sourceRuns.data||[]).filter(x=>String(x.status||'').toLowerCase()==='succeeded');
   const fetched=completedRuns.reduce((n,x)=>n+Number(x.fetched_count||0),0);
@@ -90,9 +94,9 @@ async function refresh(){
   $('sourceRunsPerMin').textContent=perMinute(completedRuns).toFixed(2);
   $('recordsFetchedPerMin').textContent=(fetched/60).toFixed(2);
   $('recordsInsertedPerMin').textContent=(inserted/60).toFixed(2);
-  $('prepReadyPerMin').textContent=perMinute(prepReadyRows.data).toFixed(2);
+  $('prepReadyPerMin').textContent=(prepReadyLast60m/60).toFixed(2);
   $('verifiedSubmissionsPerMin').textContent=perMinute(verifiedRecent).toFixed(2);
-  $('throughputWindow').textContent='Rolling 60-minute window ending '+new Date().toLocaleString()+'. Completed source runs: '+fmt(completedRuns.length)+'. Fetched: '+fmt(fetched)+'. Inserted: '+fmt(inserted)+'. Preparation jobs marked ready: '+fmt((prepReadyRows.data||[]).length)+'. Receipt-evidenced submissions: '+fmt(verifiedRecent.length)+'. Search requests remain uninstrumented.';
+  $('throughputWindow').textContent='Rolling 60-minute window ending '+new Date().toLocaleString()+'. Completed source runs: '+fmt(completedRuns.length)+'. Fetched: '+fmt(fetched)+'. Inserted: '+fmt(inserted)+'. Preparation jobs marked ready: '+fmt(prepReadyLast60m)+'. Receipt-evidenced submissions: '+fmt(verifiedRecent.length)+'. Search requests remain uninstrumented.';
   $('sectorCount').textContent=fmt(new Set((sectorRows.data||[]).map(x=>x.sector).filter(Boolean)).size);$('countryCount').textContent=fmt(new Set((countryRows.data||[]).map(x=>x.country_code).filter(Boolean)).size);
   const health={};for(const row of sourceRows.data||[])health[row.health_status||'unknown']=(health[row.health_status||'unknown']||0)+1;
   $('sourceBreakdown').textContent='Source status: '+Object.entries(health).map(([k,v])=>k+' '+v).join(' · ');
