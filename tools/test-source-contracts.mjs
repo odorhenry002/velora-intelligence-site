@@ -36,6 +36,10 @@ const preparationMetricsMigration = read("supabase/migrations/20261223142000_vel
 const worldBankSearchFunction = read("supabase/functions/worldbank-discovery/index.ts");
 const tedSearchFunction = read("supabase/functions/market-discovery/index.ts");
 const globalSweep = read("global-opportunity-sweep.html");
+const proposalStudio = read("proposal-quotation-studio.html");
+const globalSalesProspecting = read("global-sales-prospecting.html");
+const commercialSalesPipeline = read("commercial-sales-pipeline.html");
+const commercialProposalsMigration = read("supabase/migrations/20261223143500_create_commercial_proposals.sql");
 const applicationCommand = read("application-command-centre.html");
 const workerSource = read("supabase/functions/velora-task-worker/index.ts");
 const workerLeaseMigration = read("supabase/migrations/20261220180000_worker_heartbeat_and_retry_jitter.sql");
@@ -282,6 +286,20 @@ check("global procurement sweep includes the full core sector catalogue themes",
   assert.ok(globalSweep.includes('value="energy oil gas renewables"'));
   assert.ok(globalSweep.includes('value="public procurement"'));
   assert.ok(globalSweep.includes('value="hospitality tourism travel"'));
+});
+
+
+check("proposal studio persists CRM-linked drafts without sending or signing", () => {
+  assert.match(commercialProposalsMigration, /enable row level security/i);
+  assert.match(commercialProposalsMigration, /created_by = auth\.uid\(\)/i);
+  assert.match(commercialProposalsMigration, /public\.organization_members/);
+  assert.match(commercialProposalsMigration, /status = 'draft'/i);
+  assert.match(commercialProposalsMigration, /grant select, insert, update on public\.commercial_proposals to authenticated/i);
+  assert.doesNotMatch(commercialProposalsMigration, /grant .* delete/i);
+  assert.match(proposalStudio, /db\.from\('commercial_proposals'\)/);
+  assert.match(proposalStudio, /It has not been sent/);
+  assert.match(globalSalesProspecting, /prospect_id:x\.id/);
+  assert.match(commercialSalesPipeline, /proposal-quotation-studio\.html/);
 });
 
 console.log("Velora source contract checks passed: " + checks.length);
