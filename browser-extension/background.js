@@ -183,7 +183,7 @@ const WORKER_ID_KEY = "veloraQueueWorkerId";
 const ACTIVE_TASK_KEY = "veloraActiveQueueTask";
 const QUEUE_URL = "https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/velora-browser-agent-queue";
 const QUEUE_ANON_KEY = "sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM";
-const WORKER_VERSION = "0.6.0";
+const WORKER_VERSION = "0.6.1";
 let queueBusy = false;
 
 async function getWorkerId() {
@@ -257,10 +257,15 @@ async function pollVeloraQueue() {
     const targetOrigin = new URL(pkg.sourceUrl).origin;
     const hasSitePermission = await chrome.permissions.contains({ origins: [targetOrigin + "/*"] });
     const tab = await chrome.tabs.create({ url: pkg.sourceUrl, active: false });
-    await chrome.storage.local.set({ veloraWorkerPresence: {
-      ...task, state: hasSitePermission ? "task_opened" : "waiting_for_site_permission",
-      tab_id: tab.id, last_seen_at: new Date().toISOString()
-    } });
+    const taskWithTab = { ...task, tab_id: tab.id };
+    await chrome.storage.local.set({
+      [ACTIVE_TASK_KEY]: taskWithTab,
+      veloraWorkerPresence: {
+        ...taskWithTab, state: hasSitePermission ? "task_opened" : "waiting_for_site_permission",
+        last_seen_at: new Date().toISOString(),
+        message: hasSitePermission ? "Waiting for the official portal page to finish loading." : "Grant this website permission from the extension popup before Velora can fill the form."
+      }
+    });
   } catch (error) {
     await chrome.storage.local.set({ veloraWorkerPresence: { state: "error", last_seen_at: new Date().toISOString(), last_error: String(error?.message || error).slice(0, 500) } });
   } finally {
@@ -304,6 +309,41 @@ function scheduleQueueWorker() {
 chrome.runtime.onInstalled.addListener(scheduleQueueWorker);
 chrome.runtime.onStartup.addListener(scheduleQueueWorker);
 chrome.alarms.onAlarm.addListener(alarm => { if (alarm.name === "velora-queue-poll") pollVeloraQueue(); });
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.status !== "complete") return;
+  (async () => {
+    const saved = await chrome.storage.local.get([ACTIVE_TASK_KEY, PACKAGE_KEY]);
+    const task = saved[ACTIVE_TASK_KEY], pkg = saved[PACKAGE_KEY];
+    if (!task?.job_id || task.tab_id !== tabId || !pkg?.sourceUrl) return;
+    let current;
+    try { current = new URL(tab.url || ""); } catch { return; }
+    const expected = String(pkg.targetHost || "").toLowerCase();
+    if (current.protocol !== "https:" || !(current.hostname.toLowerCase() === expected || current.hostname.toLowerCase().endsWith("." + expected))) return;
+    const originPattern = current.origin + "/*";
+    const permitted = await chrome.permissions.contains({ origins: [originPattern] });
+    if (!permitted) {
+      await chrome.storage.local.set({ veloraWorkerPresence: {
+        ...task, state: "waiting_for_site_permission", last_seen_at: new Date().toISOString(),
+        message: "Open the extension popup on this portal and grant its optional website permission."
+      } });
+      return;
+    }
+    try {
+      await chrome.scripting.executeScript({ target: { tabId }, files: ["portal-adapters.js", "portal-agent.js"] });
+      await chrome.storage.local.set({ veloraWorkerPresence: {
+        ...task, state: "portal_agent_injected", last_seen_at: new Date().toISOString(),
+        message: "Portal assistant injected on the verified official route."
+      } });
+    } catch (error) {
+      await chrome.storage.local.set({ veloraWorkerPresence: {
+        ...task, state: "error", last_seen_at: new Date().toISOString(),
+        last_error: String(error?.message || error).slice(0, 500)
+      } });
+    }
+  })();
+});
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === "VELORA_SET_QUEUE_SESSION") {
     (async () => {

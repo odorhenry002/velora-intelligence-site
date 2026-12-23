@@ -29,7 +29,7 @@ Deno.serve(async(req:Request)=>{
   if(workerId.length<8) return json({error:"A stable worker_id is required."},400,origin);
 
   if(action==="register_worker"){
-    const workerVersion=String(body.agent_version||"0.6.0").slice(0,40);
+    const workerVersion=String(body.agent_version||"0.6.1").slice(0,40);
     const now=new Date().toISOString();
     const {data:presence,error:presenceError}=await db.from("velora_desktop_agent_status").upsert({user_id:who.user.id,worker_id:workerId,agent_version:workerVersion,state:"online",last_seen_at:now,last_error:null,updated_at:now},{onConflict:"user_id"}).select("user_id,worker_id,agent_version,state,pause_requested,last_seen_at").single();
     if(presenceError)return json({error:presenceError.message},403,origin);
@@ -46,9 +46,16 @@ Deno.serve(async(req:Request)=>{
     const ref=(job.input_refs||[]).find((x:any)=>x.entity_type==="job_application");
     if(!ref?.entity_id) return json({error:"Claimed task has no application reference; task must be inspected."},500,origin);
     const {data:app,error:appErr}=await db.from("job_applications")
-      .select("id,organization_id,role_title,verified_submission_url,portal_provider,portal_adapter_version,adapter_verified,adapter_verification_evidence")
+      .select("id,organization_id,role_title,verified_submission_url,submission_route_verified,portal_provider,portal_adapter_version,adapter_verified,adapter_verification_evidence")
       .eq("id",ref.entity_id).eq("created_by",who.user.id).maybeSingle();
     if(appErr||!app) return json({error:"Claimed application is unavailable."},404,origin);
+    if(app.submission_route_verified!==true || !String(app.verified_submission_url||"").startsWith("https://")){
+      await db.rpc("velora_report_browser_application_task",{
+        p_job_id:job.id,p_worker_id:workerId,p_outcome:"blocked",
+        p_report:{reason:"No verified official HTTPS submission route is recorded. Do not open or submit to a guessed URL.",stage:"route_verification"}
+      });
+      return json({error:"Application is blocked until its official HTTPS submission route is verified.",job_id:job.id,lease_released:true},409,origin);
+    }
     const packageResponse=await fetch(url+"/functions/v1/velora-browser-application-package",{
       method:"POST",headers:{"Content-Type":"application/json","Authorization":auth,"apikey":key},
       body:JSON.stringify({organization_id:app.organization_id,application_id:app.id})
@@ -85,7 +92,7 @@ Deno.serve(async(req:Request)=>{
     }:null;
     applicationPackage.routeMode=applicationPackage.autoSubmitAllowed?"permitted_auto_submit":"fill_and_human_review";
     return json({ok:true,claimed:true,job_id:job.id,worker_id:workerId,application_id:app.id,package:applicationPackage,
-      instructions:"Open the official URL, grant permission for this site, and let Velora fill supported fields. Review all pages and checkpoints. This task cannot submit automatically in the current release."},200,origin);
+      instructions:"Open only the verified official URL. Grant optional site permission when prompted. Velora may fill supported fields; CAPTCHA, MFA, legal declarations, signatures, identity checks, fees and unknown questions remain human checkpoints. Programmatic submission is possible only when the portal explicitly permits automation and its adapter has passed verification; otherwise use the human submission workflow."},200,origin);
   }
 
   if(action==="heartbeat"){
