@@ -20,7 +20,7 @@
 <div class="metric"><strong id="sourceCount">—</strong><span>Registered sources</span></div>
 <div class="metric"><strong id="healthySources">—</strong><span>Healthy sources</span></div>
 <div class="metric"><strong id="sectorCount">—</strong><span>Distinct sector labels</span></div>
-<div class="metric"><strong id="countryCount">—</strong><span>Distinct country labels (not country certification)</span></div>
+<div class="metric"><strong id="countryCount">—</strong><span>Countries in global catalog (not coverage certification)</span></div>
 </div><div id="sourceBreakdown" class="small muted"></div></section>
 <section class="panel"><h2>Application lifecycle</h2><div class="grid">
 <div class="metric"><strong id="applications">—</strong><span>Application records</span></div>
@@ -63,19 +63,19 @@ async function refresh(){
   const {data:members,error:me}=await db.from('organization_members').select('organization_id,organizations(name)').eq('user_id',session.user.id).order('created_at',{ascending:true});if(me)throw me;if(!members?.length)throw new Error('No workspace membership found.');
   const selected=members.find(x=>String(x.organizations?.name||'').trim().toUpperCase()==='VELORA INTELLIGENCE')||members[0];orgId=selected.organization_id;
   const [opps,verified,sources,healthy,apps,queued,review,preparing,prepErrors,ledger]=await Promise.all([
-   count('sector_opportunities'),count('sector_opportunities','organization_id',[['eq',['source_verified',true]]]),count('sector_source_registry'),count('sector_source_registry','organization_id',[['eq',['health_status','healthy']]]),count('job_applications'),count('job_applications','organization_id',[['eq',['status','queued']]]),count('job_applications','organization_id',[['in',['status',['ready_for_review','ready','review']]]]),count('application_preparation_jobs','organization_id',[['eq',['status','queued']]]),count('application_preparation_jobs','organization_id',[['not',['last_error','is',null]]]),count('global_revenue_ledger')
+   count('sector_opportunities'),count('sector_opportunities','organization_id',[['eq',['source_verified',true]]]),count('sector_source_registry'),count('sector_source_registry','organization_id',[['eq',['health_status','healthy']]]),count('job_applications'),count('job_applications','organization_id',[['in',['status',['Queued','queued']]]]),count('job_applications','organization_id',[['in',['status',['Ready for review','ready_for_review','ready','review']]]]),count('application_preparation_jobs','organization_id',[['eq',['status','queued']]]),count('application_preparation_jobs','organization_id',[['not',['last_error','is',null]]]),count('global_revenue_ledger')
   ]);
   $('opps').textContent=fmt(opps);$('sourceVerified').textContent=fmt(verified);$('sourceCount').textContent=fmt(sources);$('healthySources').textContent=fmt(healthy);$('applications').textContent=fmt(apps);$('queued').textContent=fmt(queued);$('review').textContent=fmt(review);$('preparing').textContent=fmt(preparing);$('prepErrors').textContent=fmt(prepErrors);$('ledgerRows').textContent=fmt(ledger);
   const [sectorRows,countryRows,sourceRows,appRows,workerRows,revenueRows]=await Promise.all([
    db.from('sector_opportunities').select('sector').eq('organization_id',orgId).limit(5000),
-   db.from('sector_opportunities').select('country').eq('organization_id',orgId).not('country','is',null).limit(5000),
+   db.from('velora_country_catalog').select('country_code,country_name').eq('active',true).limit(300),
    db.from('sector_source_registry').select('health_status').eq('organization_id',orgId).limit(1000),
    db.from('job_applications').select('submitted_at,submission_reference,submission_evidence_url,verified_submission_url').eq('organization_id',orgId).limit(5000),
    db.from('velora_desktop_agent_status').select('state,agent_version,last_seen_at,last_error,updated_at').eq('user_id',session.user.id).order('last_seen_at',{ascending:false}).limit(1),
    db.from('global_revenue_ledger').select('amount,currency_code,status,verified_at,evidence_url').eq('organization_id',orgId).limit(5000)
   ]);
   for(const [label,result] of [['sector labels',sectorRows],['country labels',countryRows],['source health',sourceRows],['applications',appRows],['worker',workerRows],['revenue ledger',revenueRows]])if(result.error)throw new Error(label+': '+result.error.message);
-  $('sectorCount').textContent=fmt(new Set((sectorRows.data||[]).map(x=>x.sector).filter(Boolean)).size);$('countryCount').textContent=fmt(new Set((countryRows.data||[]).map(x=>x.country).filter(Boolean)).size);
+  $('sectorCount').textContent=fmt(new Set((sectorRows.data||[]).map(x=>x.sector).filter(Boolean)).size);$('countryCount').textContent=fmt(new Set((countryRows.data||[]).map(x=>x.country_code).filter(Boolean)).size);
   const health={};for(const row of sourceRows.data||[])health[row.health_status||'unknown']=(health[row.health_status||'unknown']||0)+1;
   $('sourceBreakdown').textContent='Source status: '+Object.entries(health).map(([k,v])=>k+' '+v).join(' · ');
   const receiptRows=(appRows.data||[]).filter(x=>x.submitted_at&&x.submission_reference&&(x.submission_evidence_url||x.verified_submission_url));$('receipts').textContent=fmt(receiptRows.length);
