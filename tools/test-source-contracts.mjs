@@ -235,6 +235,13 @@ check("opportunity source controls remain visible to bounded quality review", ()
 });
 
 
+const sectorVerifier = read("supabase/functions/velora-sector-opportunity-source-verifier/index.ts");
+check("CanadaBuys is verified only against its official government source domain", () => {
+  assert.ok(sectorVerifier.includes('"canadabuys": ["canadabuys.canada.ca"]'));
+  assert.match(sectorVerifier, /normalizeText\(text\)\.includes\(normalizedTitle\)/);
+  assert.match(sectorVerifier, /titleMatch/);
+});
+
 const worldBankScheduled = read("supabase/functions/velora-scheduled-worldbank-discovery/index.ts");
 check("World Bank procurement discovery uses the public Procurement Notices API envelope and current field names", () => {
   assert.match(worldBankScheduled, /https:\/\/search\.worldbank\.org\/api\/v2\/procnotices/);
