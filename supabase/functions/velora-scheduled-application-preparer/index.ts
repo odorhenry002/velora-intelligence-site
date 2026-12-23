@@ -5,14 +5,14 @@ const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
 const OWNER_ID = "b07f388c-71a4-42d4-9656-71167f21a8fc";
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 function normalizeHeading(value: string) {
-  return value.normalize("NFKC").replace(/[\\u2010-\\u2015]/g, "-").replace(/\\s+/g, " ").trim().toLowerCase();
+  return value.normalize("NFKC").replace(/[‐‑‒–—―]/g, "-").replace(/\s+/g, " ").trim().toLowerCase();
 }
 function section(text: string, heading: string) {
   const lines = text.split("\n");
   const target = normalizeHeading("## " + heading);
   const start = lines.findIndex((v) => normalizeHeading(v) === target);
   if (start < 0) return "";
-  const end = lines.findIndex((v, i) => i > start && /^##\\s/.test(v.trim()));
+  const end = lines.findIndex((v, i) => i > start && /^##\s/.test(v.trim()));
   return lines.slice(start + 1, end < 0 ? lines.length : end).join("\n").trim();
 }
 export default {
