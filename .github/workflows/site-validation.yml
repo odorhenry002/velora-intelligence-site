@@ -41,4 +41,4 @@ jobs:
       - name: Test Groq queue worker contracts
         run: node --test tools/test-groq-queue-worker.mjs
       - name: Test real PDF extraction fixtures
-        run: deno test --no-check supabase/functions/velora-scheduled-application-preparer/pdf-extraction.test.ts
+        run: deno test --no-check --allow-net=www.w3.org supabase/functions/velora-scheduled-application-preparer/pdf-extraction.test.ts
