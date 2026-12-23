@@ -31,6 +31,8 @@ const actionCentre = read("action-control-centre.html");
 const commercialLifecycle = read("supabase/migrations/20261218210000_commercial_application_contract_lifecycle.sql");
 const submissionEvidence = read("supabase/migrations/20261220160000_evidence_backed_portal_submission_confirmation.sql");
 const submissionHandoffGuard = read("supabase/migrations/20261220170000_require_completed_handoff_for_submitted.sql");
+const globalOperations = read("global-operations-health.html");
+const preparationMetricsMigration = read("supabase/migrations/20261223142000_velora_preparation_metrics_rpc.sql");
 const applicationCommand = read("application-command-centre.html");
 const workerSource = read("supabase/functions/velora-task-worker/index.ts");
 const workerLeaseMigration = read("supabase/migrations/20261220180000_worker_heartbeat_and_retry_jitter.sql");
@@ -234,6 +236,18 @@ check("World Bank procurement discovery uses the public Procurement Notices API 
   assert.match(worldBankScheduled, /noticedate/);
   assert.match(worldBankScheduled, /procurement-detail/);
   assert.doesNotMatch(worldBankScheduled, /datacatalogapi\.worldbank\.org\/dexapps\/fone\/api\/apiservice/);
+});
+
+
+check("operations dashboard reads preparation metrics through a membership-scoped aggregate RPC, not direct RLS-blocked job rows", () => {
+  assert.match(preparationMetricsMigration, /security definer/i);
+  assert.match(preparationMetricsMigration, /set search_path to ''/i);
+  assert.match(preparationMetricsMigration, /auth\.uid\(\)/);
+  assert.match(preparationMetricsMigration, /public\.organization_members/);
+  assert.match(preparationMetricsMigration, /revoke all on function public\.velora_get_preparation_queue_metrics\(uuid\) from public, anon/i);
+  assert.match(preparationMetricsMigration, /grant execute on function public\.velora_get_preparation_queue_metrics\(uuid\) to authenticated/i);
+  assert.match(globalOperations, /db\.rpc\('velora_get_preparation_queue_metrics'/);
+  assert.doesNotMatch(globalOperations, /db\.from\('application_preparation_jobs'\)/);
 });
 
 console.log("Velora source contract checks passed: " + checks.length);
