@@ -17,6 +17,7 @@ test("worker refuses unverified or stale listings before any provider call",()=>
  assert.match(source,/WAITING_FOR_SOURCE_VERIFICATION/);
  assert.match(source,/2099-12-31T23:59:59\.000Z/);
  assert.match(source,/source_verified === true/);
+ assert.match(source,/https\?:\\\\\/\\\\\//);
 });
 test("worker routes to Groq first and Gemini only as fallback",()=>{
  const groq=source.indexOf("api.groq.com/openai/v1/chat/completions");
