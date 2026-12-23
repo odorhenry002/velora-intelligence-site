@@ -1,5 +1,6 @@
 import { withSupabase } from "npm:@supabase/server@1";
 import { extractCvText } from "./pdf-extraction.ts";
+import { shouldUseGeminiCvFallback } from "./provider-routing.ts";
 
 const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
 const OWNER_ID = "b07f388c-71a4-42d4-9656-71167f21a8fc";
@@ -92,7 +93,7 @@ EVIDENCE: ${String(opp.evidence_excerpt || "").slice(0,1200)}`;
           output = String(payload?.choices?.[0]?.message?.content || "").trim(); if (!output) throw new Error("Groq returned an empty draft.");
           provider = "groq"; usedModel = groqModel; usage = payload?.usage || {};
         } catch (error) { providerError = String((error as Error)?.message || error).slice(0,300); } finally { latencyMs += Date.now() - started; } }
-        if (!output && geminiKey) { const started = Date.now();
+        if (!output && geminiKey && shouldUseGeminiCvFallback(Deno.env.get("VELORA_ALLOW_GEMINI_CV_FALLBACK"))) { const started = Date.now();
           const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(geminiModel) + ":generateContent", { method: "POST", headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: "You are Velora’s careful professional application drafting engine. Be accurate, evidence-bound, and draft only." }] }, contents: [{ role: "user", parts: [{ text: userPrompt }] }], generationConfig: { maxOutputTokens: 2800, temperature: 0.15 } }), signal: AbortSignal.timeout(45000) });
           const payload = await response.json(); if (!response.ok) throw new Error("Groq failed (" + (providerError || "unavailable") + "); Gemini HTTP " + response.status);
           const candidate = payload?.candidates?.[0]; if (!candidate || (candidate.finishReason && candidate.finishReason !== "STOP")) throw new Error("Gemini fallback did not complete.");
@@ -116,6 +117,7 @@ EVIDENCE: ${String(opp.evidence_excerpt || "").slice(0,1200)}`;
           throw new Error("Required draft sections missing or empty: " + missingSections.join(", ") + "; nothing saved.");
         }
         const cv = section(output, "Tailored CV"), cover = section(output, "Cover letter");
+        if (!cv || !cover) throw new Error("Required CV or cover letter section missing; nothing saved.");
         const { data: saved, error: saveErr } = await db.from("job_applications").update({
           tailored_cv_draft: cv, cover_letter_draft: cover, application_draft: output,
           status: "Ready for review",

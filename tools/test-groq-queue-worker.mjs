@@ -23,7 +23,7 @@ test("worker routes to Groq first and Gemini only as fallback",()=>{
  const groq=source.indexOf("api.groq.com/openai/v1/chat/completions");
  const gemini=source.indexOf("generativelanguage.googleapis.com");
  assert.ok(groq>=0&&gemini>groq);
- assert.match(source,/if \(!output && geminiKey\)/);
+ assert.match(source,/if \(!output && geminiKey && shouldUseGeminiCvFallback\(Deno\.env\.get\("VELORA_ALLOW_GEMINI_CV_FALLBACK"\)\)\)/);
 });
 test("worker uses bounded text extraction, fixed batch cap and records provider telemetry",()=>{
  assert.match(source,/extractCvText\(blob\)/);
@@ -48,4 +48,11 @@ test("worker saves drafts only for review and never submits",()=>{
  assert.match(source,/No external forms, emails, or applications were submitted/);
  assert.match(source,/status: "ready"/);
  assert.match(source,/retry_scheduled/);
+});
+
+test("Gemini CV fallback is disabled unless the explicit opt-in is exactly true",()=>{
+ const routing=readFileSync(new URL("../supabase/functions/velora-scheduled-application-preparer/provider-routing.ts",import.meta.url),"utf8");
+ assert.match(source,/VELORA_ALLOW_GEMINI_CV_FALLBACK/);
+ assert.match(source,/shouldUseGeminiCvFallback/);
+ assert.match(routing,/return value === "true"/);
 });
