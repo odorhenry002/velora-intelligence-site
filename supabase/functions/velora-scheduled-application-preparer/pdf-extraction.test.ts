@@ -1,5 +1,6 @@
 import { assertEquals, assertRejects, assertStringIncludes } from "jsr:@std/assert@1";
 import { extractCvText } from "./pdf-extraction.ts";
+import { shouldUseGeminiCvFallback } from "./provider-routing.ts";
 
 function makePdf(pageTexts: string[]): Uint8Array {
   const objects: string[] = [
@@ -33,3 +34,10 @@ Deno.test("rejects malformed PDF bytes",async()=>{await assertRejects(()=>extrac
 Deno.test("rejects scanned or image-only PDFs",async()=>{await assertRejects(()=>extractCvText(new Blob([makePdf([""])])),Error,"OCR/manual review");});
 Deno.test("rejects PDFs over 20 pages",async()=>{await assertRejects(()=>extractCvText(new Blob([makePdf(Array.from({length:21},()=>"Page content"))])),Error,"20-page");});
 Deno.test("rejects oversized CVs before parsing",async()=>{await assertRejects(()=>extractCvText(new Blob([new Uint8Array(8*1024*1024+1)])),Error,"8 MB");});
+
+Deno.test("Gemini CV fallback requires explicit opt-in", () => {
+  assertEquals(shouldUseGeminiCvFallback(undefined), false);
+  assertEquals(shouldUseGeminiCvFallback("false"), false);
+  assertEquals(shouldUseGeminiCvFallback("TRUE"), false);
+  assertEquals(shouldUseGeminiCvFallback("true"), true);
+});
