@@ -1,6 +1,8 @@
 const $ = (id) => document.getElementById(id);
 
-async function refresh() {\n  const worker = await chrome.runtime.sendMessage({ type: "VELORA_GET_WORKER_STATUS" });\n  const presence = worker?.presence || {};\n  $("worker-status").textContent = "Queue worker: " + (presence.state || "not registered") + (presence.last_seen_at ? "\\nLast heartbeat: " + presence.last_seen_at : "") + (presence.last_error ? "\\nError: " + presence.last_error : "") + (worker?.active_task?.job_id ? "\\nActive task: " + worker.active_task.job_id : "");\n  $("open-task").disabled = !worker?.active_task?.job_id;
+async function refresh() {
+  const worker = await chrome.runtime.sendMessage({ type: "VELORA_GET_WORKER_STATUS" });
+  const presence = worker?.presence || {};\n  $("worker-status").textContent = "Queue worker: " + (presence.state || "not registered") + (presence.last_seen_at ? "\\nLast heartbeat: " + presence.last_seen_at : "") + (presence.last_error ? "\\nError: " + presence.last_error : "") + (worker?.active_task?.job_id ? "\\nActive task: " + worker.active_task.job_id : "");\n  $("open-task").disabled = !worker?.active_task?.job_id;
   const data = await chrome.runtime.sendMessage({ type: "VELORA_GET_APPLICATION_PACKAGE" });
   const p = data?.package;
   $("package").textContent = p
