@@ -83,4 +83,4 @@ $("clear").addEventListener("click", async () => {
 });
 
 refresh();
-\n$("open-task").addEventListener("click", async () => { const result = await chrome.runtime.sendMessage({ type: "VELORA_OPEN_ACTIVE_TASK" }); $("status").textContent = result?.ok ? "Opened queued application. Enable this website and review the form." : (result?.error || "Could not open queued application."); });\n
+\n$("open-task").addEventListener("click", async () => { const result = await chrome.runtime.sendMessage({ type: "VELORA_OPEN_ACTIVE_TASK" }); $("status").textContent = result?.ok ? "Opened queued application. Enable this website and review the form." : (result?.error || "Could not open queued application."); });
