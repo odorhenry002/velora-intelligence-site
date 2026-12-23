@@ -242,6 +242,13 @@ check("CanadaBuys is verified only against its official government source domain
   assert.match(sectorVerifier, /titleMatch/);
 });
 
+const canadaBuysReconcile = read("supabase/functions/velora-canadabuys-official-reconcile/index.ts");
+check("CanadaBuys reconciliation uses accepted source-connector audit outcomes", () => {
+  assert.match(canadaBuysReconcile, /outcome:\s*"connected"/);
+  assert.match(canadaBuysReconcile, /outcome:\s*"error"/);
+  assert.doesNotMatch(canadaBuysReconcile, /outcome:\s*"(?:success|failed)"/);
+});
+
 const worldBankScheduled = read("supabase/functions/velora-scheduled-worldbank-discovery/index.ts");
 check("World Bank procurement discovery uses the public Procurement Notices API envelope and current field names", () => {
   assert.match(worldBankScheduled, /https:\/\/search\.worldbank\.org\/api\/v2\/procnotices/);

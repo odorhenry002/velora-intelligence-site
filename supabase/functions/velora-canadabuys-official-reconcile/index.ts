@@ -64,7 +64,7 @@ export default {fetch:withSupabase({auth:"secret:velora_scheduler"},async(req,ct
   }
   const completedAt=new Date().toISOString();
   const {error:logError}=await db.from("velora_source_connector_runs").insert({
-   organization_id:ORG_ID,source_id:SOURCE_ID,run_kind:"csv_reconcile",integration_method:"csv",outcome:"success",
+   organization_id:ORG_ID,source_id:SOURCE_ID,run_kind:"csv_reconcile",integration_method:"csv",outcome:"connected",
    http_status:dataset.status,content_type:dataset.contentType,probe_bytes:dataset.bytes,error_message:null,
    started_at:startedAt,completed_at:completedAt,
    metadata:{records_parsed:parsed.records.length,existing_records:existing.length,matched_records:reconciliation.matches.length,
@@ -80,7 +80,7 @@ export default {fetch:withSupabase({auth:"secret:velora_scheduler"},async(req,ct
  }catch(error){
   const message=String((error as Error)?.message||error).slice(0,800);
   try{await db.from("velora_source_connector_runs").insert({organization_id:ORG_ID,source_id:SOURCE_ID,run_kind:"csv_reconcile",
-   integration_method:"csv",outcome:"failed",http_status:null,content_type:null,probe_bytes:null,error_message:message,
+   integration_method:"csv",outcome:"error",http_status:null,content_type:null,probe_bytes:null,error_message:message,
    started_at:startedAt,completed_at:new Date().toISOString(),metadata:{eligibility_verified:false}});}catch(_){/* preserve original */}
   return json({ok:false,error:message,note:"No submission, outreach, payment or bid was made."},500);
  }
