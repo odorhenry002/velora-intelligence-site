@@ -33,6 +33,9 @@ const submissionEvidence = read("supabase/migrations/20261220160000_evidence_bac
 const submissionHandoffGuard = read("supabase/migrations/20261220170000_require_completed_handoff_for_submitted.sql");
 const globalOperations = read("global-operations-health.html");
 const preparationMetricsMigration = read("supabase/migrations/20261223142000_velora_preparation_metrics_rpc.sql");
+const worldBankSearchFunction = read("supabase/functions/worldbank-discovery/index.ts");
+const tedSearchFunction = read("supabase/functions/market-discovery/index.ts");
+const globalSweep = read("global-opportunity-sweep.html");
 const applicationCommand = read("application-command-centre.html");
 const workerSource = read("supabase/functions/velora-task-worker/index.ts");
 const workerLeaseMigration = read("supabase/migrations/20261220180000_worker_heartbeat_and_retry_jitter.sql");
@@ -255,6 +258,23 @@ check("operations health distinguishes enabled healthy sources from disabled hea
   assert.match(globalOperations, /health_status','healthy'\]\],\['eq',\['enabled',true\]\]/);
   assert.match(globalOperations, /select\('enabled,health_status'\)/);
   assert.match(globalOperations, /Enabled '\+enabledSources\.length/);
+});
+
+
+check("authenticated global discovery endpoints allow only Velora production, GitHub Pages, and project preview origins", () => {
+  for (const source of [worldBankSearchFunction, tedSearchFunction]) {
+    assert.match(source, /https:\/\/velora-intelligence-site\.vercel\.app/);
+    assert.match(source, /https:\/\/velora-intelligence-site\.netlify\.app/);
+    assert.match(source, /isAllowedOrigin\(origin\)/);
+    assert.doesNotMatch(source, /Access-Control-Allow-Origin": "\*"/);
+  }
+});
+check("manual World Bank sweep uses the current Procurement Notices API fields and official notice detail URL", () => {
+  assert.match(worldBankSearchFunction, /srt", "noticedate"/);
+  assert.match(worldBankSearchFunction, /procurement_method_name/);
+  assert.match(globalSweep, /procurement-detail/);
+  assert.match(globalSweep, /noticedate/);
+  assert.match(globalSweep, /contact_organization/);
 });
 
 console.log("Velora source contract checks passed: " + checks.length);
