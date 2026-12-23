@@ -6,6 +6,13 @@ const TIMEOUT_MS = 12000;
 const VERIFICATION_DEFINITION =
   "source_verified means an approved publisher/source URL returned HTTP 200/206 and the page content matched the stored title. It does not prove the listing is currently open, the deadline is valid, applicant eligibility, counterparty identity, or commercial legitimacy.";
 
+const AGGREGATE_FEED_URLS = [
+  "https://kadppa-backend-972168318932.us-central1.run.app/api/v1/exports/oc4ids",
+  "https://procurement.tarabastate.gov.ng/api/ocds/packages/2026",
+  "https://projects.worldbank.org/en/projects-operations/opportunities",
+  "https://www.worldbank.org/en/projects-operations/procurement"
+] as const;
+
 const SOURCE_DOMAINS: Record<string, string[]> = {
   "canadabuys": ["canadabuys.canada.ca"],
   "world bank": ["projects.worldbank.org"],
@@ -210,6 +217,7 @@ export default {
         .eq("source_verified", false)
         .in("status", ["new","screening","qualified","pursuing","proposal_draft","awaiting_human_action"])
         .not("source_url", "is", null)
+        .not("source_url", "in", `(${AGGREGATE_FEED_URLS.map(url => JSON.stringify(url)).join(",")})`)
         .order("deadline_at", { ascending: true, nullsFirst: false })
         .order("created_at", { ascending: true })
         .range(offset, offset + pageSize - 1);
@@ -246,6 +254,11 @@ export default {
     });
     await Promise.all(workers);
 
+    const { count: deferredAggregateCount, error: deferredAggregateError } = await db.from("sector_opportunities")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", ORG_ID)
+      .eq("source_verified", false)
+      .in("source_url", [...AGGREGATE_FEED_URLS]);
     const { count: remainingCount, error: countError } = await db.from("sector_opportunities")
       .select("id", { count: "exact", head: true })
       .eq("organization_id", ORG_ID)
@@ -257,8 +270,9 @@ export default {
       source_verified: sourceVerified,
       update_errors: updateErrors,
       remaining_unverified: countError ? null : remainingCount,
+      deferred_aggregate_feed_records: deferredAggregateError ? null : deferredAggregateCount,
       results,
-      note: "Source verification confirms only that an approved publisher URL is reachable and its bounded content matches the stored title. It does not confirm open status, deadline, eligibility or commercial legitimacy."
+      note: "Aggregate export/list URLs remain in discovery but are deferred from per-listing title verification because they do not identify one record. Individual notice pages continue through the verifier. Source verification confirms only that an approved publisher URL is reachable and its bounded content matches the stored title; it does not confirm open status, deadline, eligibility or commercial legitimacy."
     }, { status: updateErrors ? 500 : 200 });
   })
 };
