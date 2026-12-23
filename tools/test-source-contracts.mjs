@@ -41,6 +41,7 @@ const globalSalesProspecting = read("global-sales-prospecting.html");
 const commercialSalesPipeline = read("commercial-sales-pipeline.html");
 const commercialProposalsMigration = read("supabase/migrations/20261223143500_create_commercial_proposals.sql");
 const securityCleanupMigration = read("supabase/migrations/20261223150000_security_policy_index_cleanup.sql");
+const proposalRlsOptimizationMigration = read("supabase/migrations/20261223152000_optimize_commercial_proposals_rls.sql");
 const applicationCommand = read("application-command-centre.html");
 const workerSource = read("supabase/functions/velora-task-worker/index.ts");
 const workerLeaseMigration = read("supabase/migrations/20261220180000_worker_heartbeat_and_retry_jitter.sql");
@@ -311,6 +312,12 @@ check("security cleanup removes only redundant SELECT policies and duplicate ind
   assert.match(securityCleanupMigration, /drop index if exists public\.job_applications_org_source_opportunity_uidx/i);
   assert.match(securityCleanupMigration, /application_preparation_jobs_application_id_idx/);
   assert.match(securityCleanupMigration, /commercial_proposals_created_by_idx/);
+});
+
+
+check("commercial proposal RLS policies evaluate auth.uid once per statement", () => {
+  assert.match(proposalRlsOptimizationMigration, /select auth\.uid\(\)/i);
+  assert.doesNotMatch(proposalRlsOptimizationMigration, /user_id = auth\.uid\(\)/i);
 });
 
 console.log("Velora source contract checks passed: " + checks.length);
