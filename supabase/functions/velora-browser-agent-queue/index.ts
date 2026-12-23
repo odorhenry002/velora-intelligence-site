@@ -29,7 +29,7 @@ Deno.serve(async(req:Request)=>{
   if(workerId.length<8) return json({error:"A stable worker_id is required."},400,origin);
 
   if(action==="register_worker"){
-    const workerVersion=String(body.agent_version||"0.6.0").slice(0,40);
+    const workerVersion=String(body.agent_version||"0.6.1").slice(0,40);
     const now=new Date().toISOString();
     const {data:presence,error:presenceError}=await db.from("velora_desktop_agent_status").upsert({user_id:who.user.id,worker_id:workerId,agent_version:workerVersion,state:"online",last_seen_at:now,last_error:null,updated_at:now},{onConflict:"user_id"}).select("user_id,worker_id,agent_version,state,pause_requested,last_seen_at").single();
     if(presenceError)return json({error:presenceError.message},403,origin);
