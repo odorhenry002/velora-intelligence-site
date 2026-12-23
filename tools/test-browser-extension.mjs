@@ -195,3 +195,16 @@ test("authenticated queue worker uses alarms, short-lived session sync, heartbea
   assert.match(queueEndpoint, /pause_requested/);
   assert.match(consolePage, /syncExtensionSession/);
 });
+
+test("claimed application tabs inject the page agent only after the exact official host and optional permission are confirmed", () => {
+  assert.match(background, /chrome\.tabs\.onUpdated\.addListener/);
+  assert.match(background, /task\.tab_id !== tabId/);
+  assert.match(background, /chrome\.permissions\.contains/);
+  assert.match(background, /files: \["portal-adapters\.js", "portal-agent\.js"\]/);
+  assert.match(background, /waiting_for_site_permission/);
+});
+test("queue refuses to open an application without a verified official HTTPS submission route", () => {
+  assert.match(queueEndpoint, /submission_route_verified/);
+  assert.match(queueEndpoint, /verified official HTTPS submission route/);
+  assert.match(queueEndpoint, /lease_released:true/);
+});
