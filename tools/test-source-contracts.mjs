@@ -236,6 +236,17 @@ check("opportunity source controls remain visible to bounded quality review", ()
 
 
 const sectorVerifier = read("supabase/functions/velora-sector-opportunity-source-verifier/index.ts");
+check("aggregate feed roots are deferred from per-listing source title verification", () => {
+  for (const url of [
+    "https://kadppa-backend-972168318932.us-central1.run.app/api/v1/exports/oc4ids",
+    "https://procurement.tarabastate.gov.ng/api/ocds/packages/2026",
+    "https://projects.worldbank.org/en/projects-operations/opportunities",
+    "https://www.worldbank.org/en/projects-operations/procurement"
+  ]) assert.ok(sectorVerifier.includes(url), "Missing aggregate-feed exclusion: " + url);
+  assert.match(sectorVerifier, /deferred_aggregate_feed_records/);
+  assert.match(sectorVerifier, /Aggregate export\/list URLs remain in discovery/);
+});
+
 check("CanadaBuys is verified only against its official government source domain", () => {
   assert.ok(sectorVerifier.includes('"canadabuys": ["canadabuys.canada.ca"]'));
   assert.match(sectorVerifier, /normalizeText\(text\)\.includes\(normalizedTitle\)/);
