@@ -183,7 +183,7 @@ const WORKER_ID_KEY = "veloraQueueWorkerId";
 const ACTIVE_TASK_KEY = "veloraActiveQueueTask";
 const QUEUE_URL = "https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/velora-browser-agent-queue";
 const QUEUE_ANON_KEY = "sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM";
-const WORKER_VERSION = "0.6.1";
+const WORKER_VERSION = "0.6.2";
 let queueBusy = false;
 
 async function getWorkerId() {
