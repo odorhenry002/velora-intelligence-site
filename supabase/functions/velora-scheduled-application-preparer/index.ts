@@ -4,11 +4,15 @@ import { extractCvText } from "./pdf-extraction.ts";
 const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
 const OWNER_ID = "b07f388c-71a4-42d4-9656-71167f21a8fc";
 const json = (body: unknown, status = 200) => Response.json(body, { status });
+function normalizeHeading(value: string) {
+  return value.normalize("NFKC").replace(/[\\u2010-\\u2015]/g, "-").replace(/\\s+/g, " ").trim().toLowerCase();
+}
 function section(text: string, heading: string) {
   const lines = text.split("\n");
-  const start = lines.findIndex((v) => v.trim().toLowerCase() === "## " + heading.toLowerCase());
+  const target = normalizeHeading("## " + heading);
+  const start = lines.findIndex((v) => normalizeHeading(v) === target);
   if (start < 0) return "";
-  const end = lines.findIndex((v, i) => i > start && /^##\s/.test(v.trim()));
+  const end = lines.findIndex((v, i) => i > start && /^##\\s/.test(v.trim()));
   return lines.slice(start + 1, end < 0 ? lines.length : end).join("\n").trim();
 }
 export default {
@@ -96,8 +100,22 @@ EVIDENCE: ${String(opp.evidence_excerpt || "").slice(0,1200)}`;
           provider = "google_gemini"; usedModel = geminiModel; usage = payload?.usageMetadata || {}; latencyMs += Date.now() - started;
         }
         if (!output) throw new Error("No AI provider returned a usable draft: " + (providerError || "provider unavailable"));
+        const requiredSections = [
+          "Tailored CV",
+          "Cover letter",
+          "Short application message",
+          "Requirements to verify",
+          "Facts evidenced in CV",
+          "Missing information",
+          "Application form questions and answers",
+          "Submission checklist",
+          "Non-binding negotiation questions"
+        ];
+        const missingSections = requiredSections.filter((heading) => !section(output, heading));
+        if (missingSections.length) {
+          throw new Error("Required draft sections missing or empty: " + missingSections.join(", ") + "; nothing saved.");
+        }
         const cv = section(output, "Tailored CV"), cover = section(output, "Cover letter");
-        if (!cv || !cover) throw new Error("Required CV or cover letter section missing; nothing saved.");
         const { data: saved, error: saveErr } = await db.from("job_applications").update({
           tailored_cv_draft: cv, cover_letter_draft: cover, application_draft: output,
           status: "Ready for review",
