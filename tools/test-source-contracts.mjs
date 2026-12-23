@@ -249,6 +249,15 @@ check("CanadaBuys reconciliation uses accepted source-connector audit outcomes",
   assert.doesNotMatch(canadaBuysReconcile, /outcome:\s*"(?:success|failed)"/);
 });
 
+const canadaBuysQueueRefresh = read("supabase/migrations/20261223202503_refresh_canadabuys_triage_tasks_from_verified_open_source.sql");
+check("CanadaBuys triage queue refresh only releases current verified-open records", () => {
+  assert.match(canadaBuysQueueRefresh, /current_status_verification = 'verified_open'/);
+  assert.match(canadaBuysQueueRefresh, /current_status_checked_at >= now\(\) - interval '7 days'/);
+  assert.match(canadaBuysQueueRefresh, /WAITING_FOR_OFFICIAL_CANADABUYS_OPEN_STATUS/);
+  assert.match(canadaBuysQueueRefresh, /REVOKE ALL ON FUNCTION/);
+  assert.match(canadaBuysQueueRefresh, /GRANT EXECUTE ON FUNCTION[\s\S]*TO service_role/);
+});
+
 const worldBankScheduled = read("supabase/functions/velora-scheduled-worldbank-discovery/index.ts");
 check("World Bank procurement discovery uses the public Procurement Notices API envelope and current field names", () => {
   assert.match(worldBankScheduled, /https:\/\/search\.worldbank\.org\/api\/v2\/procnotices/);
