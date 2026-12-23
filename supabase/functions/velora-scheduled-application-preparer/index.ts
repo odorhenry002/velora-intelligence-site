@@ -54,7 +54,7 @@ export default {
           && Number.isFinite(checkedAt)
           && Date.now() - checkedAt <= 7 * 24 * 60 * 60 * 1000
           && typeof opp.source_url === "string"
-          && /^https?:\\/\\//i.test(opp.source_url);
+          && (opp.source_url.startsWith("https://") || opp.source_url.startsWith("http://"));
         if (!listingIsCurrentAndOpen) {
           const { error: blockErr } = await db.from("application_preparation_jobs").update({
             available_at: "2099-12-31T23:59:59.000Z",
