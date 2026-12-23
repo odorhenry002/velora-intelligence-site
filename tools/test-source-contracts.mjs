@@ -250,5 +250,12 @@ check("operations dashboard reads preparation metrics through a membership-scope
   assert.doesNotMatch(globalOperations, /db\.from\('application_preparation_jobs'\)/);
 });
 
+
+check("operations health distinguishes enabled healthy sources from disabled healthy registry entries", () => {
+  assert.match(globalOperations, /health_status','healthy'\]\],\['eq',\['enabled',true\]\]/);
+  assert.match(globalOperations, /select\('enabled,health_status'\)/);
+  assert.match(globalOperations, /Enabled '\+enabledSources\.length/);
+});
+
 console.log("Velora source contract checks passed: " + checks.length);
 for (const name of checks) console.log("PASS " + name);
