@@ -41,8 +41,15 @@ function cleanPackage(input) {
     sourceUrl: sourceUrl.href,
     targetHost: sourceUrl.hostname.toLowerCase(),
     createdAt: Date.now(),
-    autoSubmitAllowed: false,
-    routeMode: "fill_and_review",
+    autoSubmitAllowed: input.autoSubmitAllowed === true &&
+      Boolean(input.autoSubmitPermission?.terms_url && /^https:\/\//i.test(String(input.autoSubmitPermission.terms_url))),
+    autoSubmitPermission: input.autoSubmitAllowed === true && input.autoSubmitPermission ? {
+      terms_url: String(input.autoSubmitPermission.terms_url).slice(0, 2048),
+      checked_at: String(input.autoSubmitPermission.checked_at || "").slice(0, 80),
+      permission_basis: String(input.autoSubmitPermission.permission_basis || "").slice(0, 1000),
+      adapter_tested_at: String(input.autoSubmitPermission.adapter_tested_at || "").slice(0, 80)
+    } : null,
+    routeMode: input.autoSubmitAllowed === true ? "permitted_auto_submit" : "fill_and_review",
     source: "velora_signed_in_application_engine"
   };
 }
@@ -229,6 +236,16 @@ async function pollVeloraQueue() {
       veloraAgentConsoleTabId: null,
       veloraWorkerPresence: { ...task, state: "task_claimed", last_seen_at: new Date().toISOString() }
     });
+    // Open each claimed official route once. A previously granted host
+    // permission lets the registered content agent run; otherwise the user
+    // is prompted by the extension UI to grant that site's permission.
+    const targetOrigin = new URL(pkg.sourceUrl).origin;
+    const hasSitePermission = await chrome.permissions.contains({ origins: [targetOrigin + "/*"] });
+    const tab = await chrome.tabs.create({ url: pkg.sourceUrl, active: false });
+    await chrome.storage.local.set({ veloraWorkerPresence: {
+      ...task, state: hasSitePermission ? "task_opened" : "waiting_for_site_permission",
+      tab_id: tab.id, last_seen_at: new Date().toISOString()
+    } });
   } catch (error) {
     await chrome.storage.local.set({ veloraWorkerPresence: { state: "error", last_seen_at: new Date().toISOString(), last_error: String(error?.message || error).slice(0, 500) } });
   } finally {
