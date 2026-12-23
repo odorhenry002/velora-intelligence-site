@@ -40,8 +40,8 @@ jobs:
           const submit = fs.readFileSync('browser-extension/portal-submit.js','utf8');
           const queue = fs.readFileSync('supabase/functions/velora-browser-agent-queue/index.ts','utf8');
           assert.match(background,/periodInMinutes:\s*1/);
-          assert.match(background,/chrome\\.tabs\\.onUpdated\\.addListener/);
-          assert.match(background,/task\\.tab_id !== tabId/);
+          assert.match(background,/chrome\.tabs\\.onUpdated\\.addListener/);
+          assert.match(background,/task\.tab_id !== tabId/);
           assert.match(queue,/submission_route_verified/);
           assert.match(background,/VELORA_REQUEST_AUTO_SUBMIT/);
           assert.match(background,/VELORA_LOCK_SUBMISSION_ATTEMPT/);
