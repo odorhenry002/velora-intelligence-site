@@ -30,3 +30,5 @@ jobs:
         run: node --test tools/test-browser-extension.mjs
       - name: Test safe application message extraction
         run: node --test tools/test-application-package.mjs
+      - name: Test global country-sector coverage seed
+        run: node --test tools/test-global-coverage-migration.mjs
