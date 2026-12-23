@@ -83,7 +83,7 @@ async function refresh(){
   ]);
   for(const [label,result] of [['sector labels',sectorRows],['country labels',countryRows],['source health',sourceRows],['applications',appRows],['worker',workerRows],['revenue ledger',revenueRows],['source run telemetry',sourceRuns],['preparation telemetry',prepReadyRows],['submission telemetry',submissionRows]])if(result.error)throw new Error(label+': '+result.error.message);
   const perMinute=rows=>((rows||[]).length/60);
-  const completedRuns=(sourceRuns.data||[]).filter(x=>String(x.status||'').toLowerCase()==='completed');
+  const completedRuns=(sourceRuns.data||[]).filter(x=>String(x.status||'').toLowerCase()==='succeeded');
   const fetched=completedRuns.reduce((n,x)=>n+Number(x.fetched_count||0),0);
   const inserted=completedRuns.reduce((n,x)=>n+Number(x.inserted_count||0),0);
   const verifiedRecent=(submissionRows.data||[]).filter(x=>x.submitted_at&&x.submission_reference&&(x.submission_evidence_url||x.verified_submission_url));
