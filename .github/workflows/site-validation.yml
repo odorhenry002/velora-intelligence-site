@@ -18,6 +18,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - name: Check validator syntax
         run: node --check tools/validate-site.mjs
       - name: Validate HTML links, IDs, inline JavaScript and obvious secret literals
@@ -34,3 +38,7 @@ jobs:
         run: node --test tools/test-global-coverage-migration.mjs
       - name: Test email automation pause guard
         run: node --test tools/test-email-pause-guard.mjs
+      - name: Test Groq queue worker contracts
+        run: node --test tools/test-groq-queue-worker.mjs
+      - name: Test real PDF extraction fixtures
+        run: deno test --no-check supabase/functions/velora-scheduled-application-preparer/pdf-extraction.test.ts
