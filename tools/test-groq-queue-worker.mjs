@@ -33,6 +33,15 @@ test("worker uses bounded text extraction, fixed batch cap and records provider 
  assert.match(source,/usage/);
  assert.match(source,/cvExtract\.text\.slice\(0,10000\)/);
 });
+test("worker normalizes headings and requires all nine non-empty draft sections before Ready for review",()=>{
+ assert.match(source,/normalizeHeading\(value: string\)/);
+ assert.match(source,/normalize\("NFKC"\)/);
+ assert.match(source,/requiredSections = \[/);
+ assert.match(source,/missingSections = requiredSections\.filter/);
+ assert.match(source,/Required draft sections missing or empty/);
+ assert.match(source,/"Non-binding negotiation questions"/);
+});
+
 test("worker saves drafts only for review and never submits",()=>{
  assert.match(source,/"Ready for review"/);
  assert.match(source,/No external forms, emails, or applications were submitted/);
