@@ -5,6 +5,7 @@ const cases = [
   ["spam complaint","bounce","Abuse report","reported as spam","complaint"],
   ["temporary deferral","bounce","Delivery delayed","temporary failure; retry later",null],
   ["generic bounce","bounce","Delivery Status Notification","message could not be delivered",null],
+  ["generic undeliverable wording without permanent diagnostic","bounce","Undeliverable","Delivery could not be completed",null],
   ["explicit unsubscribe","reply","Re: Partnership","Please unsubscribe me","unsubscribe"],
   ["explicit stop request","reply","Re: Partnership","Stop contacting me","unsubscribe"],
   ["mere disinterest","reply","Re: Partnership","Not interested at this time",null],
