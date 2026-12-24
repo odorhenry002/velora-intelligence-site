@@ -20,12 +20,9 @@ export default {
   fetch: withSupabase({ auth: "secret:velora_scheduler" }, async (req, ctx) => {
     if (req.method !== "POST") return json({ error: "POST required" }, 405);
     const db = ctx.supabaseAdmin;
-    const { data: profile, error: profileErr } = await db.from("application_profiles")
-      .select("auto_prepare_enabled")
-      .eq("user_id", OWNER_ID)
-      .maybeSingle();
+    const { data: preparationEnabled, error: profileErr } = await db.rpc("velora_application_preparation_is_enabled");
     if (profileErr) return json({ error: "Could not verify the application preparation setting." }, 500);
-    if (profile?.auto_prepare_enabled !== true) {
+    if (preparationEnabled !== true) {
       return json({ ok: true, paused: true, reason: "profile_disabled", claimed: 0,
         note: "Application preparation is disabled in the owner's profile. No jobs were claimed and no AI provider was called." });
     }
