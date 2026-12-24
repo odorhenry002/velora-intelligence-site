@@ -17,3 +17,29 @@ for (const [name,kind,subject,snippet,expected] of cases) {
     if(actual!==expected) throw new Error("expected "+expected+", got "+actual);
   });
 }
+
+
+import { classifyDeliveryNotification, extractDeliveryRecipient } from "./core.mjs";
+const deliveryCases = [
+  ["5.1.1 invalid mailbox","550 5.1.1 User Unknown","hard_bounce_candidate"],
+  ["NXDOMAIN","domain example.invalid couldn't be found","hard_bounce_candidate"],
+  ["mailbox full","554 5.2.2 mailbox full","mailbox_full"],
+  ["temporary retry","temporary problem; Gmail will retry for 2 hours","temporary_delay"],
+  ["policy block","550 5.4.1 Recipient address rejected: Access denied","policy_block"],
+  ["spam policy block","550 5.7.1 message blocked","policy_block"],
+  ["generic delivery failure","message could not be delivered","ambiguous_failure"]
+];
+for (const [name, diagnostic, expected] of deliveryCases) {
+  Deno.test("delivery review classification: " + name, () => {
+    const actual = classifyDeliveryNotification(diagnostic);
+    if (actual !== expected) throw new Error("expected " + expected + ", got " + actual);
+  });
+}
+Deno.test("extract final recipient from DSN", () => {
+  const actual = extractDeliveryRecipient("Final-Recipient: rfc822; Partner@Example.com\\nStatus: 5.1.1");
+  if (actual !== "partner@example.com") throw new Error("unexpected recipient " + actual);
+});
+Deno.test("extract recipient from readable DSN sentence", () => {
+  const actual = extractDeliveryRecipient("Your message wasn't delivered to Person@example.com because address not found");
+  if (actual !== "person@example.com") throw new Error("unexpected recipient " + actual);
+});
