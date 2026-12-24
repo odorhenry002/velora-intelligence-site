@@ -2,7 +2,7 @@
 
 ## Status
 
-**Design-only proposal.** This document does not change production behavior. No database migration, Edge Function deployment, email send, policy change, or prospect status change is performed by this proposal.
+**Implementation branch only — not production.** This branch tracks the exact deployed dispatcher v7 source, confirms the repository auto-sender matches deployed v22, adds the shared fail-closed safety helper and tests, and includes a private suppression-register/prospect-approval migration. The migration has not been applied, neither Edge Function has been deployed, no email has been sent, and no policy or prospect record has been changed.
 
 ## Verified baseline
 
@@ -12,9 +12,11 @@
 - Current workspace policy was observed with email and auto-send disabled, auto-negotiate disabled, external-message approval required, and daily auto-send limit zero. Keep these settings unchanged.
 - The nine previously investigated bounce/delay recipients could not be linked to action/prospect rows from available evidence. This proposal does not claim which route sent them.
 
-## Proposed additive design
+## Implemented on this branch (not deployed)
 
 ### 1. Central suppression register
+
+Implemented as `supabase/migrations/20261224235000_velora_email_suppressions.sql`. The register is service-role-only, has no client policies, and distinguishes indefinite suppressions from expiring temporary deferrals.
 
 Add a private, service-role-only table (proposed name: `velora_email_suppressions`) with:
 
@@ -33,6 +35,8 @@ Temporary deferrals should carry an expiry/hold-until timestamp and must not be 
 
 ### 2. Shared recipient eligibility check
 
+Implemented in `supabase/functions/_shared/outbound-email-safety.ts` and imported by both email routes. Lookup failures fail closed. The database trigger also restricts transitions into verified/approved states to the workspace owner or service role.
+
 Before either manual or automatic Gmail send:
 
 1. Normalize recipient and validate syntax.
@@ -45,9 +49,11 @@ Before either manual or automatic Gmail send:
 
 Do not infer consent from a public listing alone. Validate applicable local rules and provider policies. Job application and customer-invitation routes remain separate and retain their own controls.
 
-### 3. Delivery-event ingestion
+## Not included in this branch yet
 
-Extend bounce processing to record provider delivery events independently of action linkage. Match Gmail notification content to original outbound message IDs where possible; preserve the original notification and matching confidence. If a match is uncertain, create a review item rather than suppressing an unrelated address.
+### Delivery-event ingestion
+
+Bounce/reply monitor ingestion and historical bounce backfill remain a follow-up. They must record provider delivery events independently of action linkage, match original outbound message IDs where possible, preserve confidence, and send ambiguous matches to review rather than suppressing an unrelated address.
 
 - Permanent recipient/domain failures: add hard-bounce suppression.
 - Complaints and unsubscribe requests: suppress immediately.
