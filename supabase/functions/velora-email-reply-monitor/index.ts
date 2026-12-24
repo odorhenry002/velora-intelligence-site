@@ -182,7 +182,7 @@ export default {
             }
             const reason = classifySuppression(kind, subject, snippet);
             const suppressionEmail = String(a.recipient || "").trim().toLowerCase();
-            if (reason && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(suppressionEmail)) {
+            if (reason && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(suppressionEmail)) {
               const { error: suppressionError } = await db.rpc("velora_record_email_suppression", {
                 p_organization_id: ORG_ID, p_email: suppressionEmail, p_reason: reason,
                 p_source: "gmail_reply_monitor", p_source_message_id: m.id, p_source_thread_id: threadId,
