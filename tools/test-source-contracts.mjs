@@ -46,6 +46,7 @@ const applicationCommand = read("application-command-centre.html");
 const workerSource = read("supabase/functions/velora-task-worker/index.ts");
 const workerLeaseMigration = read("supabase/migrations/20261220180000_worker_heartbeat_and_retry_jitter.sql");
 const workerRollback = read("docs/rollback/20261220180000_worker_heartbeat_and_retry_jitter.sql");
+const replyMonitor = read("supabase/functions/velora-email-reply-monitor/index.ts");
 
 check("one automatic Pages deployment workflow", () => {
   assert.match(deploy, /push:\s*\n\s*branches:\s*\[main\]/);
@@ -215,6 +216,11 @@ check("portal submission confirmation requires human attestation and evidence", 
   assert.match(applicationCommand, /velora_confirm_portal_submission/);
 });
 
+
+check("email reconciliation audit actor is explicitly configured", () => {
+  assert.match(replyMonitor, /const OWNER_ID = "[0-9a-f-]{36}";/i);
+  assert.match(replyMonitor, /actor_id: OWNER_ID/);
+});
 
 check("automation worker heartbeats and jittered retries preserve existing queue ownership", () => {
   assert.match(workerSource, /velora_worker_heartbeat_jobs/);
