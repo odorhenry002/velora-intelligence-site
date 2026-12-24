@@ -19,7 +19,8 @@ create table if not exists public.velora_email_suppressions (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint velora_email_suppressions_hold_reason_check
-    check (reason <> 'temporary_deferral' or hold_until is not null)
+    check ((reason = 'temporary_deferral' and hold_until is not null)
+        or (reason <> 'temporary_deferral' and hold_until is null))
 );
 
 create unique index if not exists velora_email_suppressions_one_active_reason
