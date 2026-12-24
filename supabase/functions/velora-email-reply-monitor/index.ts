@@ -1,5 +1,5 @@
 import { withSupabase } from "npm:@supabase/server@1";
-import { chooseUniqueSentMatch, headerValue } from "./core.mjs";
+import { chooseUniqueSentMatch, headerValue, classifySuppression } from "./core.mjs";
 
 const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
 const OWNER_ID = "b07f388c-71a4-42d4-9656-71167f21a8fc";
@@ -50,16 +50,6 @@ function classify(text: string) {
   return "other_reply";
 }
 
-function suppressionReason(kind: string, subject: string, snippet: string, classification: string) {
-  const text = subject + " " + snippet;
-  if (kind === "bounce") {
-    if (/(abuse report|spam complaint|reported as spam|user complaint|complaint feedback loop)/i.test(text)) return "complaint";
-    if (/(5\\.1\\.1|5\\.1\\.2|550 5\\.1\\.1|550 5\\.1\\.2|address not found|user unknown|recipient not found|domain.*nxdomain|no such domain|mailbox does not exist|permanent delivery failure|undeliverable)/i.test(text)) return "hard_bounce";
-    return null;
-  }
-  if (kind === "reply" && /(unsubscribe|remove me|stop (emailing|contacting)|do not contact|don'?t contact)/i.test(text)) return "unsubscribe";
-  return null;
-}
 
 export default {
   fetch: withSupabase({ auth: "secret:velora_scheduler" }, async (req, ctx) => {
@@ -190,7 +180,7 @@ export default {
                 }
               }
             }
-            const reason = suppressionReason(kind, subject, snippet, classification);
+            const reason = classifySuppression(kind, subject, snippet);
             const suppressionEmail = String(a.recipient || "").trim().toLowerCase();
             if (reason && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(suppressionEmail)) {
               const { error: suppressionError } = await db.rpc("velora_record_email_suppression", {
