@@ -1,5 +1,5 @@
 import { withSupabase } from "npm:@supabase/server@1";
-import { chooseUniqueSentMatch, headerValue, classifySuppression } from "./core.mjs";
+import { chooseUniqueSentMatch, headerValue, classifySuppression, classifyDeliveryNotification, extractDeliveryRecipient } from "./core.mjs";
 
 const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
 const OWNER_ID = "b07f388c-71a4-42d4-9656-71167f21a8fc";
@@ -7,6 +7,88 @@ const SENDER = "odorhenry56@gmail.com";
 const env = (k: string) => Deno.env.get(k) || "";
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 function decode64(v: string) { return Uint8Array.from(atob(v), (c) => c.charCodeAt(0)); }
+function decodeMimeText(value: string) {
+  const normalized = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  return new TextDecoder().decode(decode64(padded));
+}
+function extractMimeText(payload: any): string {
+  const chunks: string[] = [];
+  const mime = String(payload?.mimeType || "").toLowerCase();
+  if (mime === "text/plain" && payload?.body?.data) chunks.push(decodeMimeText(payload.body.data));
+  for (const part of payload?.parts || []) chunks.push(extractMimeText(part));
+  return chunks.join("\\n");
+}
+function payloadHeader(payload: any, name: string) {
+  return (payload?.headers || []).find((h: any) => String(h.name || "").toLowerCase() === name.toLowerCase())?.value || "";
+}
+async function scanDeliveryNotifications(db: any, token: string, actions: any[]) {
+  const result = { listed: 0, fetched: 0, inserted: 0, already_seen: 0, errors: 0, unlinked: 0 };
+  const q = "from:(mailer-daemon OR postmaster) newer_than:30d";
+  const list = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?q=" + encodeURIComponent(q) + "&maxResults=500", {
+    headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(20000)
+  });
+  if (!list.ok) throw new Error("Gmail delivery-notification search failed with HTTP " + list.status);
+  const listing = await list.json();
+  const refs = (listing.messages || []).filter((m: any) => m.id);
+  result.listed = refs.length;
+  if (!refs.length) return result;
+  const ids = refs.map((m: any) => String(m.id));
+  const { data: existing, error: existingError } = await db.from("velora_email_delivery_review")
+    .select("gmail_message_id").eq("organization_id", ORG_ID).eq("mailbox_email", SENDER).in("gmail_message_id", ids);
+  if (existingError) throw new Error("Could not check previously reviewed delivery notifications.");
+  const seen = new Set((existing || []).map((x: any) => x.gmail_message_id));
+  result.already_seen = seen.size;
+  const actionByThread = new Map<string, string>();
+  for (const action of actions || []) {
+    const threadId = action.result?.thread_id;
+    if (threadId) actionByThread.set(String(threadId), String(action.id));
+  }
+  const pending = refs.filter((m: any) => !seen.has(String(m.id)));
+  for (let i = 0; i < pending.length; i += 10) {
+    const batch = await Promise.all(pending.slice(i, i + 10).map(async (ref: any) => {
+      try {
+        const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/" + encodeURIComponent(ref.id) + "?format=full", {
+          headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(15000)
+        });
+        if (!response.ok) throw new Error("Gmail message read failed with HTTP " + response.status);
+        const message = await response.json();
+        const payload = message.payload || {};
+        const body = extractMimeText(payload);
+        const subject = payloadHeader(payload, "Subject").slice(0, 300);
+        const sender = payloadHeader(payload, "From").slice(0, 300);
+        const diagnosticText = body.slice(0, 12000);
+        const recipient = extractDeliveryRecipient(diagnosticText);
+        const notificationKind = classifyDeliveryNotification(subject + "\\n" + diagnosticText);
+        const actionId = actionByThread.get(String(message.threadId || ref.threadId || ""));
+        return {
+          organization_id: ORG_ID, mailbox_email: SENDER, gmail_message_id: String(message.id || ref.id),
+          gmail_thread_id: String(message.threadId || ref.threadId || "") || null,
+          action_request_id: actionId || null, recipient_email: recipient, notification_kind: notificationKind,
+          diagnostic_code: (diagnosticText.match(/(?:Status|Diagnostic-Code):[^\\n]{0,180}/i) || [])[0] || null,
+          source_sender: sender, subject, evidence_excerpt: diagnosticText.slice(0, 1200),
+          received_at: message.internalDate ? new Date(Number(message.internalDate)).toISOString() : null,
+          review_status: actionId ? "linked" : "pending",
+          evidence: { source: "gmail_delivery_notification_scan", automatic_suppression: false, recipient_extracted: !!recipient }
+        };
+      } catch (_e) { return null; }
+    }));
+    const rows = batch.filter(Boolean);
+    result.fetched += rows.length;
+    result.errors += batch.length - rows.length;
+    if (rows.length) {
+      const { error: insertError } = await db.from("velora_email_delivery_review").upsert(rows, {
+        onConflict: "organization_id,mailbox_email,gmail_message_id", ignoreDuplicates: true
+      });
+      if (insertError) result.errors += rows.length;
+      else {
+        result.inserted += rows.length;
+        result.unlinked += rows.filter((x: any) => !x.action_request_id).length;
+      }
+    }
+  }
+  return result;
+}
 
 async function accessToken(db: any) {
   const clientId = env("GOOGLE_CLIENT_ID"), clientSecret = env("GOOGLE_CLIENT_SECRET"), keyText = env("GMAIL_TOKEN_ENCRYPTION_KEY");
@@ -66,7 +148,7 @@ export default {
       .eq("organization_id", ORG_ID).eq("action_type", "email").eq("status", "executed").gte("executed_at", since)
       .order("executed_at", { ascending: false }).limit(40);
     if (actionError) return json({ ok: false, error: "Could not load sent email threads." }, 500);
-    if (!actions?.length && !uncertainActions?.length) return json({ ok: true, checked: 0, reconciled: 0, note: "No sent or uncertain emails to monitor." });
+
 
     const { data: watch } = actions?.length
       ? await db.from("velora_email_watch").select("action_request_id,last_checked_at").in("action_request_id", actions.map((a: any) => a.id))
@@ -198,6 +280,9 @@ export default {
       } catch (_e) { summary.errors++; }
       await markChecked();
     }
-    return json({ ok: true, ...summary, reconciliation, note: "Read-only Gmail reconciliation and reply check. Nothing was sent." });
+    let deliveryReview: any = { listed: 0, fetched: 0, inserted: 0, already_seen: 0, errors: 0, unlinked: 0 };
+    try { deliveryReview = await scanDeliveryNotifications(db, token, [...(actions || []), ...(uncertainActions || [])]); }
+    catch (_e) { deliveryReview.errors++; }
+    return json({ ok: true, ...summary, reconciliation, delivery_review: deliveryReview, note: "Read-only Gmail reconciliation and delivery-notification review. Unmatched notifications are queued for review only; no suppression is created and nothing is sent." });
   })
 };
