@@ -134,3 +134,37 @@ end;
 $$;
 revoke all on function public.velora_record_email_suppression(uuid,text,text,text,text,text,jsonb) from public, anon, authenticated;
 grant execute on function public.velora_record_email_suppression(uuid,text,text,text,text,text,jsonb) to service_role;
+
+
+-- Unmatched delivery notifications are review candidates, never automatic suppressions.
+create table if not exists public.velora_email_delivery_review (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  mailbox_email text not null,
+  gmail_message_id text not null,
+  gmail_thread_id text,
+  action_request_id uuid references public.velora_action_requests(id) on delete set null,
+  recipient_email text,
+  notification_kind text not null
+    check (notification_kind in ('hard_bounce_candidate','temporary_delay','mailbox_full','policy_block','ambiguous_failure')),
+  diagnostic_code text,
+  source_sender text,
+  subject text,
+  evidence_excerpt text,
+  received_at timestamptz,
+  review_status text not null default 'pending'
+    check (review_status in ('pending','linked','reviewed','dismissed')),
+  evidence jsonb not null default '{}'::jsonb,
+  first_seen_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (organization_id, mailbox_email, gmail_message_id)
+);
+create index if not exists velora_email_delivery_review_pending_idx
+  on public.velora_email_delivery_review (organization_id, review_status, received_at desc);
+alter table public.velora_email_delivery_review enable row level security;
+revoke all on table public.velora_email_delivery_review from public, anon, authenticated;
+grant select, insert, update, delete on table public.velora_email_delivery_review to service_role;
+comment on table public.velora_email_delivery_review is
+  'Service-role-only inbox delivery-notification review queue. Entries never suppress a recipient automatically.';
