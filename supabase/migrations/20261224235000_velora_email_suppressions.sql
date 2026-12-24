@@ -63,8 +63,8 @@ begin
   end if;
 
   if new.lead_status = 'approved_to_contact' and (
-    new.verification_status <> 'verified'
-    or new.contact_basis <> 'public_business_contact'
+    new.verification_status is distinct from 'verified'
+    or new.contact_basis is distinct from 'public_business_contact'
     or coalesce(new.source_url, '') !~* '^https://'
   ) then
     raise exception 'Contact approval requires a verified prospect, public business contact basis, and HTTPS evidence URL.';
