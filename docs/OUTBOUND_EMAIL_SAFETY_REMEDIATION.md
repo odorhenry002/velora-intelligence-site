@@ -1,0 +1,89 @@
+# Outbound email safety remediation — review plan
+
+## Status
+
+**Design-only proposal.** This document does not change production behavior. No database migration, Edge Function deployment, email send, policy change, or prospect status change is performed by this proposal.
+
+## Verified baseline
+
+- `velora-action-dispatcher` v7 sends an approved email/negotiation action when the workspace policy has `email_enabled=true`. It verifies workspace ownership, approved action state, required message fields, and Gmail acceptance. It does not currently consult a shared suppression register or validate a business-outreach action against a live `global_sales_prospects` row.
+- `velora-email-auto-sender` v22 checks the communication policy and requires `prospect_verified=true`, `contact_basis=public_business_contact`, a prospect ID, and a matching recipient in the action payload. It does not independently load and validate the referenced prospect row and does not consult a shared suppression register.
+- `global-sales-prospecting.html` saves prospect records and prepares local draft text. It explicitly does not send messages.
+- Current workspace policy was observed with email and auto-send disabled, auto-negotiate disabled, external-message approval required, and daily auto-send limit zero. Keep these settings unchanged.
+- The nine previously investigated bounce/delay recipients could not be linked to action/prospect rows from available evidence. This proposal does not claim which route sent them.
+
+## Proposed additive design
+
+### 1. Central suppression register
+
+Add a private, service-role-only table (proposed name: `velora_email_suppressions`) with:
+
+- `id` UUID primary key
+- `organization_id` UUID not null
+- `email_normalized` text not null (lowercase, trimmed)
+- `reason` enum-like checked text: `hard_bounce`, `complaint`, `unsubscribe`, `manual_do_not_contact`, `temporary_deferral`
+- `status` checked text: `active`, `cleared`
+- `source` text, `source_message_id` text, `source_thread_id` text
+- `first_seen_at`, `last_seen_at`, `cleared_at`, `created_at`, `updated_at`
+- unique key on (`organization_id`, `email_normalized`, `reason`) or a carefully reviewed upsert strategy.
+
+Enable RLS. Revoke table access from `anon` and `authenticated`; grant only the service role required privileges. Do not add a public read policy. Keep the table in a schema reachable by the Edge Functions' server-side client, and verify Data API exposure and grants explicitly.
+
+Temporary deferrals should carry an expiry/hold-until timestamp and must not be treated as permanent hard bounces. Hard bounces, complaints, and opt-outs remain blocked until explicitly reviewed and cleared.
+
+### 2. Shared recipient eligibility check
+
+Before either manual or automatic Gmail send:
+
+1. Normalize recipient and validate syntax.
+2. Check active suppression/deferral for the same organization and normalized address.
+3. For `business_outreach`, fetch the live prospect by ID and organization.
+4. Require exact normalized email match, a verified prospect state, an allowed public-business contact basis, and an explicit `approved_to_contact` state.
+5. Reject `do_not_contact`, missing, stale, mismatched, or unverified prospect records.
+6. Require human approval for external messages unless the existing policy explicitly permits the narrow automated category.
+7. Fail closed on lookup errors; do not send when the register or prospect lookup is unavailable.
+
+Do not infer consent from a public listing alone. Validate applicable local rules and provider policies. Job application and customer-invitation routes remain separate and retain their own controls.
+
+### 3. Delivery-event ingestion
+
+Extend bounce processing to record provider delivery events independently of action linkage. Match Gmail notification content to original outbound message IDs where possible; preserve the original notification and matching confidence. If a match is uncertain, create a review item rather than suppressing an unrelated address.
+
+- Permanent recipient/domain failures: add hard-bounce suppression.
+- Complaints and unsubscribe requests: suppress immediately.
+- Temporary delays/mailbox-full notices: time-bounded deferral, then re-check.
+- Ambiguous notifications: manual review, no automated retry.
+
+Never treat Gmail API acceptance as recipient delivery.
+
+### 4. Auditing and idempotency
+
+Record every attempted outbound decision with action ID, prospect ID, normalized recipient, route, decision, reason, policy snapshot, and provider message ID if accepted. Use unique provider message IDs for event ingestion and idempotent upserts. Do not automatically retry uncertain sends.
+
+## Required tests before merge/deploy
+
+1. Active hard-bounce suppression blocks manual dispatcher.
+2. Active hard-bounce suppression blocks automatic sender.
+3. Temporary deferral blocks until expiry and becomes eligible only after expiry plus fresh prospect/policy checks.
+4. Unsubscribe/complaint blocks both routes.
+5. Missing prospect, wrong organization, mismatched email, unverified prospect, or non-approved contact status blocks both routes.
+6. Prospect marked `do_not_contact` blocks both routes.
+7. Suppression/prospect lookup failure fails closed and sends zero messages.
+8. Job application email and customer invite workflows retain their distinct existing gates.
+9. Duplicate Gmail delivery notifications are idempotent.
+10. Gmail acceptance remains labelled provider-accepted, not delivered.
+11. Workspace policy disabled continues to produce zero sends.
+12. RLS/security verification confirms only server-side service role can access suppression records.
+
+## Rollout gates
+
+- Implement in a separate feature branch and run static/unit tests.
+- Review migration and RLS/grants before applying it to production.
+- Deploy Edge Functions only after migration is applied and tests pass.
+- Keep `email_enabled=false`, `auto_send_enabled=false`, `auto_negotiate_enabled=false`, and `max_auto_emails_per_day=0` until the owner separately approves any policy change.
+- Perform a no-send dry run first and verify all expected holds/blocks.
+- Do not retry the nine historical bounce/delay recipients automatically. Reconcile each event and suppression status first.
+
+## Scope exclusions
+
+No mass outreach, account rotation, portal bypass, automatic retry, automatic policy enablement, paid service, or change to unrelated Velora modules is included.
