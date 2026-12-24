@@ -20,13 +20,13 @@ export default {
   fetch: withSupabase({ auth: "secret:velora_scheduler" }, async (req, ctx) => {
     if (req.method !== "POST") return json({ error: "POST required" }, 405);
     const db = ctx.supabaseAdmin;
+    if (Deno.env.get("VELORA_APPLICATION_PREPARATION_PAUSED") === "true") return json({ ok: true, paused: true, claimed: 0, note: "Application preparation is paused pending provider and cost-control validation." });
     const { data: preparationEnabled, error: profileErr } = await db.rpc("velora_application_preparation_is_enabled");
     if (profileErr) return json({ error: "Could not verify the application preparation setting." }, 500);
     if (preparationEnabled !== true) {
       return json({ ok: true, paused: true, reason: "profile_disabled", claimed: 0,
         note: "Application preparation is disabled in the owner's profile. No jobs were claimed and no AI provider was called." });
     }
-    if (Deno.env.get("VELORA_APPLICATION_PREPARATION_PAUSED") === "true") return json({ ok: true, paused: true, claimed: 0, note: "Application preparation is paused pending provider and cost-control validation." });
     const groqKey = Deno.env.get("GROQ_API_KEY");
     const geminiKey = Deno.env.get("GEMINI_API_KEY");
     const groqModel = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
