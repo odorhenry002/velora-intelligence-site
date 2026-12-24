@@ -50,6 +50,17 @@ function classify(text: string) {
   return "other_reply";
 }
 
+function suppressionReason(kind: string, subject: string, snippet: string, classification: string) {
+  const text = subject + " " + snippet;
+  if (kind === "bounce") {
+    if (/(abuse report|spam complaint|reported as spam|user complaint|complaint feedback loop)/i.test(text)) return "complaint";
+    if (/(5\\.1\\.1|5\\.1\\.2|550 5\\.1\\.1|550 5\\.1\\.2|address not found|user unknown|recipient not found|domain.*nxdomain|no such domain|mailbox does not exist|permanent delivery failure|undeliverable)/i.test(text)) return "hard_bounce";
+    return null;
+  }
+  if (kind === "reply" && /(unsubscribe|remove me|stop (emailing|contacting)|do not contact|don'?t contact)/i.test(text)) return "unsubscribe";
+  return null;
+}
+
 export default {
   fetch: withSupabase({ auth: "secret:velora_scheduler" }, async (req, ctx) => {
     if (req.method !== "POST") return json({ error: "POST required" }, 405);
@@ -170,9 +181,26 @@ export default {
             else {
               summary.new_replies++;
               if (prospectId) {
-                const optOut = classification === "not_interested";
-                if (optOut) summary.opt_outs++;
-                await db.rpc("velora_mark_prospect_from_reply", { p_prospect: prospectId, p_status: optOut ? "do_not_contact" : "replied", p_note: optOut ? "Contact asked not to be contacted. Do not email again." : "Reply received (" + classification + "). Owner to review." });
+                const optOut = /(unsubscribe|remove me|stop (emailing|contacting)|do not contact|don'?t contact)/i.test(subject + " " + snippet);
+                if (optOut) {
+                  summary.opt_outs++;
+                  await db.rpc("velora_mark_prospect_from_reply", { p_prospect: prospectId, p_status: "do_not_contact", p_note: "Explicit opt-out received. Do not email again." });
+                } else {
+                  await db.rpc("velora_mark_prospect_from_reply", { p_prospect: prospectId, p_status: "replied", p_note: "Reply received (" + classification + "). Owner to review." });
+                }
+              }
+            }
+            const reason = suppressionReason(kind, subject, snippet, classification);
+            const suppressionEmail = String(a.recipient || "").trim().toLowerCase();
+            if (reason && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(suppressionEmail)) {
+              const { error: suppressionError } = await db.rpc("velora_record_email_suppression", {
+                p_organization_id: ORG_ID, p_email: suppressionEmail, p_reason: reason,
+                p_source: "gmail_reply_monitor", p_source_message_id: m.id, p_source_thread_id: threadId,
+                p_evidence: { subject: subject.slice(0,300), snippet: snippet.slice(0,240), action_request_id: a.id, classification }
+              });
+              if (suppressionError) {
+                summary.errors++;
+                await db.from("velora_email_events").update({ classification: "suppression_record_failed_review_required" }).eq("gmail_message_id",m.id);
               }
             }
           }
