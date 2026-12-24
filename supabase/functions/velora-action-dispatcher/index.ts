@@ -60,7 +60,7 @@ Deno.serve(async(req:Request)=>{
    if(!action.recipient||!action.subject||!action.message_body)return json(400,{error:"Recipient, subject and message body are required"});
    const {data:policy}=await db.from("velora_communication_policies").select("*").eq("organization_id",action.organization_id).maybeSingle();
    if(!policy?.email_enabled)return json(409,{error:"Email workflow is disabled in workspace policy"});
-   const businessOutreach=String(action.payload?.auto_send_category||"")==="business_outreach";
+   const businessOutreach=String(action.payload?.auto_send_category||"")==="business_outreach"||!!action.payload?.prospect_id;
    const safety=await checkOutboundRecipientSafety(db,{organizationId:action.organization_id,recipient:action.recipient,businessOutreach,prospectId:action.payload?.prospect_id||null});
    if(!safety.ok){
      await db.from("velora_action_audit").insert({organization_id:action.organization_id,action_request_id:action.id,actor_id:userData.user.id,event_type:"email_send_blocked_safety_gate",details:{reason:safety.reason,recipient_normalized:action.recipient.trim().toLowerCase(),business_outreach:businessOutreach}});
