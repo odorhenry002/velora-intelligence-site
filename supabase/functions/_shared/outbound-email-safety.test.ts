@@ -1,4 +1,4 @@
-import { evaluateProspectSafety, normalizeRecipient } from "./outbound-email-safety.ts";
+import { checkOutboundRecipientSafety, evaluateProspectSafety, normalizeRecipient } from "./outbound-email-safety.ts";
 Deno.test("normalizes recipient case and whitespace", () => {
   if (normalizeRecipient("  Sales@Example.com ") !== "sales@example.com") throw new Error("normalization failed");
 });
@@ -22,3 +22,33 @@ for (const [name,row,org,id,email,reason] of [
     if (result.ok || result.reason !== reason) throw new Error("expected " + reason + ", got " + JSON.stringify(result));
   });
 }
+
+function fakeDb(suppression: any, prospect: any = { data: base, error: null }) {
+  return {
+    from(table: string) {
+      const query: any = {
+        select() { return query; }, eq() { return query; }, or() { return query; }, limit() { return query; },
+        maybeSingle() { return Promise.resolve(table === "velora_email_suppressions" ? suppression : prospect); }
+      };
+      return query;
+    }
+  };
+}
+Deno.test("blocks an actively suppressed recipient", async () => {
+  const result = await checkOutboundRecipientSafety(fakeDb({ data: { reason: "hard_bounce" }, error: null }), {
+    organizationId: "o1", recipient: "sales@example.com", businessOutreach: false
+  });
+  if (result.ok || !String(result.reason).startsWith("recipient_suppressed:")) throw new Error("active suppression was not enforced");
+});
+Deno.test("fails closed when suppression lookup fails", async () => {
+  const result = await checkOutboundRecipientSafety(fakeDb({ data: null, error: { message: "table unavailable" } }), {
+    organizationId: "o1", recipient: "sales@example.com", businessOutreach: false
+  });
+  if (result.ok || result.reason !== "suppression_lookup_failed") throw new Error("suppression lookup failure did not fail closed");
+});
+Deno.test("fails closed when the live prospect lookup fails", async () => {
+  const result = await checkOutboundRecipientSafety(fakeDb({ data: null, error: null }, { data: null, error: { message: "query failed" } }), {
+    organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1"
+  });
+  if (result.ok || result.reason !== "prospect_lookup_failed") throw new Error("prospect lookup failure did not fail closed");
+});
