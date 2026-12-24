@@ -19,3 +19,9 @@ for (const [name, path] of cases) {
     assert.ok(blocked > guard && blocked < providerSend, "failed safety result must exit before provider send");
   });
 }
+
+test("prospect approval migration fails closed when required fields are null", async () => {
+  const migration = await readFile("supabase/migrations/20261224235000_velora_email_suppressions.sql", "utf8");
+  assert.match(migration, /new\.verification_status is distinct from 'verified'/i);
+  assert.match(migration, /new\.contact_basis is distinct from 'public_business_contact'/i);
+});
