@@ -2,7 +2,7 @@
 
 ## Status
 
-**Implementation branch only — not production.** This branch tracks the exact deployed dispatcher v7 source, confirms the repository auto-sender matches deployed v22, adds the shared fail-closed safety helper and tests, and includes a private suppression-register/prospect-approval migration. The migration has not been applied, neither Edge Function has been deployed, no email has been sent, and no policy or prospect record has been changed.
+**Implementation branch only — not production.** This branch tracks the exact deployed dispatcher v7 source, confirms the repository auto-sender matches deployed v22, adds the shared fail-closed safety helper, reply-monitor suppression ingestion, a review-only whole-inbox delivery-notification scan, and tests. The migration has not been applied, neither Edge Function has been deployed, no email has been sent, and no policy or prospect record has been changed.
 
 ## Verified baseline
 
