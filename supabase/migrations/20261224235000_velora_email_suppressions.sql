@@ -112,7 +112,7 @@ begin
   if normalized_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then
     raise exception 'Invalid suppression email';
   end if;
-  if p_reason not in ('hard_bounce','complaint','unsubscribe','manual_do_not_contact','temporary_deferral') then
+  if p_reason not in ('hard_bounce','complaint','unsubscribe','manual_do_not_contact') then
     raise exception 'Invalid suppression reason';
   end if;
   insert into public.velora_email_suppressions(
