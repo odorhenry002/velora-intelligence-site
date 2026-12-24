@@ -35,3 +35,49 @@ grant select, insert, update, delete on table public.velora_email_suppressions t
 
 comment on table public.velora_email_suppressions is
   'Private outbound email suppression and temporary deferral register. Access is service-role only; no client policies are defined.';
+
+-- Browser-side prospect status fields are workflow hints, not trusted proof.
+-- Only the workspace owner (or server-side service role) may set verified/approved states.
+create or replace function public.enforce_sales_prospect_approval()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  workspace_owner uuid;
+begin
+  if new.verification_status = 'verified' or new.lead_status = 'approved_to_contact' then
+    select o.owner_id into workspace_owner
+    from public.organizations o
+    where o.id = new.organization_id;
+
+    if auth.role() <> 'service_role' and auth.uid() is distinct from workspace_owner then
+      raise exception 'Only the workspace owner may verify a prospect or approve contact.';
+    end if;
+  end if;
+
+  if new.lead_status = 'approved_to_contact' and (
+    new.verification_status <> 'verified'
+    or new.contact_basis <> 'public_business_contact'
+    or coalesce(new.source_url, '') !~* '^https://'
+  ) then
+    raise exception 'Contact approval requires a verified prospect, public business contact basis, and HTTPS evidence URL.';
+  end if;
+
+  if tg_op = 'UPDATE' and old.lead_status = 'do_not_contact'
+     and new.lead_status <> 'do_not_contact' then
+    raise exception 'Do Not Contact is locked; create a separately reviewed prospect record if lawful contact basis changes.';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_enforce_sales_prospect_approval on public.global_sales_prospects;
+create trigger trg_enforce_sales_prospect_approval
+before insert or update of verification_status, lead_status, contact_basis, source_url
+on public.global_sales_prospects
+for each row execute function public.enforce_sales_prospect_approval();
+
+revoke all on function public.enforce_sales_prospect_approval() from public, anon, authenticated;
