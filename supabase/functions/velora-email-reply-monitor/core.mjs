@@ -40,18 +40,18 @@ export function classifySuppression(kind, subject, snippet) {
 
 export function extractDeliveryRecipient(text) {
   const value = String(text || "");
-  const match = value.match(/(?:Final-Recipient|Original-Recipient):\\s*rfc822;\\s*([^\\s<>]+)/i)
-    || value.match(/(?:wasn'?t delivered to|was not delivered to|your message to)\\s+([A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,})/i);
+  const match = value.match(/(?:Final-Recipient|Original-Recipient):\s*rfc822;\s*([^\s<>]+)/i)
+    || value.match(/(?:wasn't delivered to|was not delivered to|your message to)\s+([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i);
   const email = match?.[1]?.replace(/[;,)>]+$/, "").toLowerCase() || "";
-  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) ? email : null;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 }
 
 /** Classifies delivery diagnostics for human review; never creates suppression by itself. */
 export function classifyDeliveryNotification(text) {
   const value = String(text || "");
-  if (/(5\\.1\\.1|5\\.1\\.2|user unknown|recipient not found|invalid recipient|address not found|no such user|mailbox does not exist|nxdomain|no such domain|domain.{0,40}(couldn'?t|could not) be found)/i.test(value)) return "hard_bounce_candidate";
-  if (/(5\\.2\\.2|mailbox.{0,20}full|quota exceeded|inbox is full)/i.test(value)) return "mailbox_full";
-  if (/(5\\.4\\.1|5\\.7\\.1|message blocked|access denied|policy rejection|not permitted to send)/i.test(value)) return "policy_block";
-  if (/(4\\.\\d+\\.\\d+|temporary problem|temporary failure|delivery delayed|delivery delay|retry for|try again later)/i.test(value)) return "temporary_delay";
+  if (/(5\.1\.1|5\.1\.2|user unknown|recipient not found|invalid recipient|address not found|no such user|mailbox does not exist|nxdomain|no such domain|domain.{0,40}(couldn't|could not) be found)/i.test(value)) return "hard_bounce_candidate";
+  if (/(5\.2\.2|mailbox.{0,20}full|quota exceeded|inbox is full)/i.test(value)) return "mailbox_full";
+  if (/(5\.4\.1|5\.7\.1|message blocked|access denied|policy rejection|not permitted to send)/i.test(value)) return "policy_block";
+  if (/(4\.\d+\.\d+|temporary problem|temporary failure|delivery delayed|delivery delay|retry for|try again later)/i.test(value)) return "temporary_delay";
   return "ambiguous_failure";
 }
