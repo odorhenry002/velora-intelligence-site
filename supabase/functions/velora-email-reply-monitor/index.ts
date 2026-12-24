@@ -23,13 +23,14 @@ function payloadHeader(payload: any, name: string) {
   return (payload?.headers || []).find((h: any) => String(h.name || "").toLowerCase() === name.toLowerCase())?.value || "";
 }
 async function scanDeliveryNotifications(db: any, token: string, actions: any[]) {
-  const result = { listed: 0, fetched: 0, inserted: 0, already_seen: 0, errors: 0, unlinked: 0 };
+  const result = { listed: 0, fetched: 0, inserted: 0, already_seen: 0, errors: 0, unlinked: 0, more_available: false };
   const q = "from:(mailer-daemon OR postmaster) newer_than:30d";
   const list = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?q=" + encodeURIComponent(q) + "&maxResults=500", {
     headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(20000)
   });
   if (!list.ok) throw new Error("Gmail delivery-notification search failed with HTTP " + list.status);
   const listing = await list.json();
+  result.more_available = Boolean(listing.nextPageToken);
   const refs = (listing.messages || []).filter((m: any) => m.id);
   result.listed = refs.length;
   if (!refs.length) return result;
