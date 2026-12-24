@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { extractCvText } from "../velora-scheduled-application-preparer/pdf-extraction.ts";
-import { shouldUseGeminiCvFallback } from "../velora-scheduled-application-preparer/provider-routing.ts";
+import { extractCvText } from "./pdf-extraction.ts";
+import { shouldUseGeminiCvFallback } from "./provider-routing.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
