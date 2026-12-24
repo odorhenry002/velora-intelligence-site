@@ -5,9 +5,10 @@ const source=readFileSync(new URL("../supabase/functions/velora-scheduled-applic
 
 test("worker is live by default with an explicit emergency pause before claiming jobs or calling providers",()=>{
  const guard=source.indexOf("VELORA_APPLICATION_PREPARATION_PAUSED");
+ const profileGate=source.indexOf('rpc("velora_application_preparation_is_enabled"');
  const claim=source.indexOf('rpc("velora_claim_application_preparation_jobs"');
  const groq=source.indexOf("api.groq.com/openai/v1/chat/completions");
- assert.ok(guard>=0&&claim>guard&&groq>guard);
+ assert.ok(guard>=0&&profileGate>guard&&claim>profileGate&&groq>profileGate);
  assert.match(source,/=== "true"/);
 });
 test("worker refuses unverified or stale listings before any provider call",()=>{
