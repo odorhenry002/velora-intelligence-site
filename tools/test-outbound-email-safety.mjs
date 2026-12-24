@@ -25,3 +25,18 @@ test("prospect approval migration fails closed when required fields are null", a
   assert.match(migration, /new\.verification_status is distinct from 'verified'/i);
   assert.match(migration, /new\.contact_basis is distinct from 'public_business_contact'/i);
 });
+
+test("unmatched Gmail delivery notices enter a review queue without suppressing recipients", async () => {
+  const monitor = await readFile("supabase/functions/velora-email-reply-monitor/index.ts", "utf8");
+  const migration = await readFile("supabase/migrations/20261224235000_velora_email_suppressions.sql", "utf8");
+  const start = monitor.indexOf("async function scanDeliveryNotifications");
+  const end = monitor.indexOf("async function accessToken", start);
+  assert.ok(start >= 0 && end > start, "delivery scan function must be present");
+  const scanner = monitor.slice(start, end);
+  assert.match(scanner, /users\/me\/messages\?q=/);
+  assert.match(scanner, /velora_email_delivery_review/);
+  assert.match(scanner, /automatic_suppression:\s*false/);
+  assert.doesNotMatch(scanner, /velora_record_email_suppression/);
+  assert.match(migration, /create table if not exists public\.velora_email_delivery_review/i);
+  assert.match(migration, /revoke all on table public\.velora_email_delivery_review from public, anon, authenticated/i);
+});
