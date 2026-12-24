@@ -33,6 +33,7 @@ test("suppression table is service-role-only and RLS protected", () => {
 test("authenticated users cannot self-verify or self-approve prospect records", () => {
   assert.match(sql, /Prospect verification status can only be changed by privileged review/);
   assert.match(sql, /Contact approval must be granted through the owner-controlled approval workflow/);
+  assert.match(sql, /Approved prospect recipient and evidence fields are locked pending privileged review/);
 });
 test("auto sender retains its policy and daily-cap gates", () => {
   assert.match(auto, /auto_send_enabled/);
