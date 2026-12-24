@@ -41,7 +41,7 @@ export function classifySuppression(kind, subject, snippet) {
 export function extractDeliveryRecipient(text) {
   const value = String(text || "");
   const match = value.match(/(?:Final-Recipient|Original-Recipient):\s*rfc822;\s*([^\s<>]+)/i)
-    || value.match(/(?:wasn't delivered to|was not delivered to|your message to)\s+([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i);
+    || value.match(/(?:your message wasn't delivered to|wasn't delivered to|was not delivered to|your message to)\s+([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i);
   const email = match?.[1]?.replace(/[;,)>]+$/, "").toLowerCase() || "";
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 }
