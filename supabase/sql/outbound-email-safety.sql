@@ -53,6 +53,14 @@ begin
     raise exception 'Prospect verification status can only be changed by privileged review.';
   end if;
 
+  if old.lead_status = 'approved_to_contact'
+     and (new.email is distinct from old.email
+       or new.contact_basis is distinct from old.contact_basis
+       or new.source_url is distinct from old.source_url
+       or new.organization_id is distinct from old.organization_id) then
+    raise exception 'Approved prospect recipient and evidence fields are locked pending privileged review.';
+  end if;
+
   if new.lead_status is distinct from old.lead_status then
     if new.lead_status = 'approved_to_contact' then
       raise exception 'Contact approval must be granted through the owner-controlled approval workflow.';
@@ -80,6 +88,6 @@ $$;
 
 drop trigger if exists trg_guard_prospect_contact_approval on public.global_sales_prospects;
 create trigger trg_guard_prospect_contact_approval
-before insert or update of verification_status, lead_status
+before insert or update of verification_status, lead_status, email, contact_basis, source_url, organization_id
 on public.global_sales_prospects
 for each row execute function private.guard_prospect_contact_approval();
