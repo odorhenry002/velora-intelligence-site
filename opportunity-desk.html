@@ -52,6 +52,8 @@ async function autoSaveDiscoveredListings(listings){
  const byUrl=new Map();
  for(const j of sourceRows){
   if(!j||typeof j!=='object'||typeof j.title!=='string'||typeof j.url!=='string'||!/^https?:\/\//i.test(j.url))continue;
+  // Remote OK reuse permission is unreviewed; fail closed in the browser as well as the Edge Functions.
+  if(/remote\s*ok/i.test(String(j.source||'')))continue;
   if(!byUrl.has(j.url))byUrl.set(j.url,j);
  }
  const candidates=Array.from(byUrl.values()).map(j=>({...j,geo:geography(j)}));
@@ -71,11 +73,12 @@ async function autoSaveDiscoveredListings(listings){
   source_last_observed_at:observedAt,
   evidence_metadata:{feed_source:j.source||null,feed_observed_at:observedAt,published_date:j.date||null,raw_location:j.location||null,applicant_country:applicantCountry,verification_scope:'public_feed_only'}
  };});
- const {data,error}=await db.from('opportunities').upsert(payloads,{onConflict:'organization_id,source_url'}).select('id,source_url,title');
+ // Insert-only conflict handling: never overwrite an existing opportunity or its human verification state.
+ const {data,error}=await db.from('opportunities').upsert(payloads,{onConflict:'organization_id,source_url',ignoreDuplicates:true}).select('id,source_url,title');
  if(error)throw error;
  await load();
  const savedRows=Array.isArray(data)?data:[];
- return {saved:savedRows.length,skipped:Math.max(0,sourceRows.length-candidates.length),eligible:candidates.length};
+ return {saved:savedRows.length,skipped:Math.max(0,sourceRows.length-savedRows.length),eligible:candidates.length};
 }
 async function discover(){
  const button=$('discover');
