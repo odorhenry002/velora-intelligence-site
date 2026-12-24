@@ -24,3 +24,15 @@ export function chooseUniqueSentMatch(messages, action, windowMs = 10 * 60 * 100
   if (matches.length === 1) return { status: "matched", message: matches[0], matches };
   return { status: matches.length ? "ambiguous" : "not_found", matches };
 }
+
+/** Only explicit, high-confidence signals create durable suppression records. */
+export function classifySuppression(kind, subject, snippet) {
+  const text = String(subject || "") + " " + String(snippet || "");
+  if (kind === "bounce") {
+    if (/(abuse report|spam complaint|reported as spam|user complaint|complaint feedback loop)/i.test(text)) return "complaint";
+    if (/(5\.1\.1|5\.1\.2|550 5\.1\.1|550 5\.1\.2|address not found|user unknown|recipient not found|domain.*nxdomain|no such domain|mailbox does not exist|permanent delivery failure|undeliverable)/i.test(text)) return "hard_bounce";
+    return null;
+  }
+  if (kind === "reply" && /(unsubscribe|remove me|stop (emailing|contacting)|do not contact|don't contact)/i.test(text)) return "unsubscribe";
+  return null;
+}
