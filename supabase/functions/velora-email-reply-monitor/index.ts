@@ -17,7 +17,7 @@ function extractMimeText(payload: any): string {
   const mime = String(payload?.mimeType || "").toLowerCase();
   if (mime === "text/plain" && payload?.body?.data) chunks.push(decodeMimeText(payload.body.data));
   for (const part of payload?.parts || []) chunks.push(extractMimeText(part));
-  return chunks.join("\\n");
+  return chunks.join("\n");
 }
 function payloadHeader(payload: any, name: string) {
   return (payload?.headers || []).find((h: any) => String(h.name || "").toLowerCase() === name.toLowerCase())?.value || "";
@@ -59,13 +59,13 @@ async function scanDeliveryNotifications(db: any, token: string, actions: any[])
         const sender = payloadHeader(payload, "From").slice(0, 300);
         const diagnosticText = body.slice(0, 12000);
         const recipient = extractDeliveryRecipient(diagnosticText);
-        const notificationKind = classifyDeliveryNotification(subject + "\\n" + diagnosticText);
+        const notificationKind = classifyDeliveryNotification(subject + "\n" + diagnosticText);
         const actionId = actionByThread.get(String(message.threadId || ref.threadId || ""));
         return {
           organization_id: ORG_ID, mailbox_email: SENDER, gmail_message_id: String(message.id || ref.id),
           gmail_thread_id: String(message.threadId || ref.threadId || "") || null,
           action_request_id: actionId || null, recipient_email: recipient, notification_kind: notificationKind,
-          diagnostic_code: (diagnosticText.match(/(?:Status|Diagnostic-Code):[^\\n]{0,180}/i) || [])[0] || null,
+          diagnostic_code: (diagnosticText.match(/(?:Status|Diagnostic-Code):[^\n]{0,180}/i) || [])[0] || null,
           source_sender: sender, subject, evidence_excerpt: diagnosticText.slice(0, 1200),
           received_at: message.internalDate ? new Date(Number(message.internalDate)).toISOString() : null,
           review_status: actionId ? "linked" : "pending",
