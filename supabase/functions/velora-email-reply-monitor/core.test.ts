@@ -36,7 +36,7 @@ for (const [name, diagnostic, expected] of deliveryCases) {
   });
 }
 Deno.test("extract final recipient from DSN", () => {
-  const actual = extractDeliveryRecipient("Final-Recipient: rfc822; Partner@Example.com\\nStatus: 5.1.1");
+  const actual = extractDeliveryRecipient(`Final-Recipient: rfc822; Partner@Example.com\nStatus: 5.1.1`);
   if (actual !== "partner@example.com") throw new Error("unexpected recipient " + actual);
 });
 Deno.test("extract recipient from readable DSN sentence", () => {
