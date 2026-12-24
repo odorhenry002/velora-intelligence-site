@@ -47,7 +47,11 @@ as $$
 declare
   workspace_owner uuid;
 begin
-  if new.verification_status = 'verified' or new.lead_status = 'approved_to_contact' then
+  if (tg_op = 'INSERT' and (new.verification_status = 'verified' or new.lead_status = 'approved_to_contact'))
+     or (tg_op = 'UPDATE' and (
+       (old.verification_status is distinct from new.verification_status and new.verification_status = 'verified')
+       or (old.lead_status is distinct from new.lead_status and new.lead_status = 'approved_to_contact')
+     )) then
     select o.owner_id into workspace_owner
     from public.organizations o
     where o.id = new.organization_id;
