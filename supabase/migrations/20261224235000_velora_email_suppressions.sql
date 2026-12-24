@@ -86,3 +86,51 @@ on public.global_sales_prospects
 for each row execute function public.enforce_sales_prospect_approval();
 
 revoke all on function public.enforce_sales_prospect_approval() from public, anon, authenticated;
+
+-- Idempotent service-side insertion/update for active suppression reasons.
+create or replace function public.velora_record_email_suppression(
+  p_organization_id uuid,
+  p_email text,
+  p_reason text,
+  p_source text default null,
+  p_source_message_id text default null,
+  p_source_thread_id text default null,
+  p_evidence jsonb default '{}'::jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  suppression_id uuid;
+  normalized_email text := lower(btrim(coalesce(p_email, '')));
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'Service role required';
+  end if;
+  if normalized_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then
+    raise exception 'Invalid suppression email';
+  end if;
+  if p_reason not in ('hard_bounce','complaint','unsubscribe','manual_do_not_contact','temporary_deferral') then
+    raise exception 'Invalid suppression reason';
+  end if;
+  insert into public.velora_email_suppressions(
+    organization_id,email_normalized,reason,status,hold_until,source,
+    source_message_id,source_thread_id,evidence,last_seen_at,updated_at
+  ) values (
+    p_organization_id,normalized_email,p_reason,'active',null,p_source,
+    p_source_message_id,p_source_thread_id,coalesce(p_evidence,'{}'::jsonb),now(),now()
+  )
+  on conflict (organization_id,email_normalized,reason) where status = 'active'
+  do update set last_seen_at=now(),updated_at=now(),
+    source=coalesce(excluded.source,public.velora_email_suppressions.source),
+    source_message_id=coalesce(excluded.source_message_id,public.velora_email_suppressions.source_message_id),
+    source_thread_id=coalesce(excluded.source_thread_id,public.velora_email_suppressions.source_thread_id),
+    evidence=public.velora_email_suppressions.evidence || excluded.evidence
+  returning id into suppression_id;
+  return suppression_id;
+end;
+$$;
+revoke all on function public.velora_record_email_suppression(uuid,text,text,text,text,text,jsonb) from public, anon, authenticated;
+grant execute on function public.velora_record_email_suppression(uuid,text,text,text,text,text,jsonb) to service_role;
