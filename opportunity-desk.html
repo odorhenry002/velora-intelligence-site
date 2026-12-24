@@ -21,9 +21,10 @@
 </script>
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const $=id=>document.getElementById(id);
 const db=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
 $('status').textContent='Supabase library loaded. Checking your sign-in session…';
-const $=id=>document.getElementById(id);let orgId=null,session=null,rows=[],jobs=[],applicationLinks=[],defaultCvId=null;
+let orgId=null,session=null,rows=[],jobs=[],applicationLinks=[],defaultCvId=null;
 const statuses=['Saved','Reviewing','Eligible','Preparing','Applied','Interview / follow-up','Won','Rejected','Closed'];
 function msg(t,bad=false){$('status').textContent=t;$('status').classList.toggle('error',bad);}
 function discoverMsg(t,bad=false){$('discovery-status').textContent=t;$('discovery-status').classList.toggle('error',bad);}
