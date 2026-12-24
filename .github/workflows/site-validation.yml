@@ -46,7 +46,7 @@ jobs:
         run: deno test --no-check --allow-net=www.w3.org supabase/functions/velora-scheduled-application-preparer/pdf-extraction.test.ts
       - name: Test outbound email suppression classification and recipient safety
         run: deno test --no-check supabase/functions/velora-email-reply-monitor/core.test.ts supabase/functions/_shared/outbound-email-safety.test.ts
-      - name: Test outbound email no-send safety ordering
+      - name: Test outbound email no-send and migration safety contracts
         run: node --test tools/test-outbound-email-safety.mjs
       - name: Test CanadaBuys CSV reconciliation matching and closing-date rules
         run: deno test --no-check supabase/functions/velora-canadabuys-official-reconcile/csv-utils.test.ts
