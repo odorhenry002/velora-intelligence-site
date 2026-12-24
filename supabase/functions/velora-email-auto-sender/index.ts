@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { withSupabase } from "npm:@supabase/server@1";
 import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
+import { checkOutboundEligibility } from "../_shared/outbound-eligibility.ts";
 const NOTO_SANS_FONT_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf";
 let unicodeFontPromise: Promise<Uint8Array> | null = null;
 async function loadUnicodeFont(): Promise<Uint8Array> {
@@ -174,8 +175,20 @@ export default { fetch: withSupabase({auth:"secret:velora_scheduler"}, async(req
     if(action.risk_level==="high"||action.payload?.contains_price_or_terms||action.payload?.contract_related) {
       skipped++; results.push({id:action.id,status:"held",reason:"High-risk or binding terms require human approval."}); continue;
     }
-    if(category==="business_outreach"&&(action.payload?.prospect_verified!==true||action.payload?.contact_basis!=="public_business_contact"||!action.payload?.prospect_id||String(action.payload?.prospect_email||"").toLowerCase()!==String(action.recipient).toLowerCase())) {
-      skipped++; results.push({id:action.id,status:"held",reason:"Business outreach requires a verified public business contact recorded on the action, with a matching recipient."}); continue;
+    let eligibility;
+    try {
+      eligibility = await checkOutboundEligibility(db, {
+        organizationId: ORG_ID,
+        recipient: action.recipient,
+        prospectId: category === "business_outreach" ? action.payload?.prospect_id : null,
+        requireVerifiedProspect: category === "business_outreach",
+        requirePublicBusinessContact: category === "business_outreach"
+      });
+    } catch (error) {
+      skipped++; results.push({id:action.id,status:"held",reason:String((error as Error).message || error).slice(0,240)}); continue;
+    }
+    if (!eligibility.ok) {
+      skipped++; results.push({id:action.id,status:"held",reason:eligibility.reason}); continue;
     }
     const {data:claimed}=await db.from("velora_action_requests").update({status:"sending",updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","queued").select("id").maybeSingle();
     if(!claimed) { skipped++; continue; }
