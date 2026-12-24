@@ -45,6 +45,7 @@ const proposalRlsOptimizationMigration = read("supabase/migrations/2026122315200
 const applicationCommand = read("application-command-centre.html");
 const workerSource = read("supabase/functions/velora-task-worker/index.ts");
 const scheduledPreparer = read("supabase/functions/velora-scheduled-application-preparer/index.ts");
+const preparationGateMigration = read("supabase/migrations/20261224124000_application_preparation_enablement_rpc.sql");
 const workerLeaseMigration = read("supabase/migrations/20261220180000_worker_heartbeat_and_retry_jitter.sql");
 const workerRollback = read("docs/rollback/20261220180000_worker_heartbeat_and_retry_jitter.sql");
 const replyMonitor = read("supabase/functions/velora-email-reply-monitor/index.ts");
@@ -363,12 +364,16 @@ check("commercial proposal RLS policies evaluate auth.uid once per statement", (
 
 
 
-check("scheduled application preparation honors the owner profile kill switch before provider calls or queue claims", () => {
-  assert.match(scheduledPreparer, /from\("application_profiles"\)[\s\S]*?select\("auto_prepare_enabled"\)[\s\S]*?eq\("user_id", OWNER_ID\)/);
-  assert.match(scheduledPreparer, /if \(profile\?\.auto_prepare_enabled !== true\)[\s\S]*?paused: true[\s\S]*?claimed: 0/);
+check("scheduled application preparation checks a service-role-only profile gate before providers and claims", () => {
+  assert.match(scheduledPreparer, /rpc\("velora_application_preparation_is_enabled"\)/);
+  assert.match(scheduledPreparer, /preparationEnabled !== true[\s\S]*?paused: true[\s\S]*?claimed: 0/);
   assert.match(scheduledPreparer, /VELORA_APPLICATION_PREPARATION_PAUSED/);
-  assert.ok(scheduledPreparer.indexOf("profile?.auto_prepare_enabled !== true") < scheduledPreparer.indexOf('Deno.env.get("GROQ_API_KEY")'));
-  assert.ok(scheduledPreparer.indexOf("profile?.auto_prepare_enabled !== true") < scheduledPreparer.indexOf('db.rpc("velora_claim_application_preparation_jobs"'));
+  assert.ok(scheduledPreparer.indexOf('db.rpc("velora_application_preparation_is_enabled")') < scheduledPreparer.indexOf('Deno.env.get("GROQ_API_KEY")'));
+  assert.ok(scheduledPreparer.indexOf('db.rpc("velora_application_preparation_is_enabled")') < scheduledPreparer.indexOf('db.rpc("velora_claim_application_preparation_jobs"'));
+  assert.match(preparationGateMigration, /security definer/i);
+  assert.match(preparationGateMigration, /set search_path to ''/i);
+  assert.match(preparationGateMigration, /revoke all on function public\.velora_application_preparation_is_enabled\(\) from public, anon, authenticated/i);
+  assert.match(preparationGateMigration, /grant execute on function public\.velora_application_preparation_is_enabled\(\) to service_role/i);
 });
 
 console.log("Velora source contract checks passed: " + checks.length);
