@@ -57,7 +57,7 @@ begin
     from public.organizations o
     where o.id = new.organization_id;
 
-    if auth.role() <> 'service_role' and auth.uid() is distinct from workspace_owner then
+    if coalesce(auth.role(), '') <> 'service_role' and auth.uid() is distinct from workspace_owner then
       raise exception 'Only the workspace owner may verify a prospect or approve contact.';
     end if;
   end if;
