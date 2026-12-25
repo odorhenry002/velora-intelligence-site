@@ -69,7 +69,7 @@ call_consumer() {
     begin;
     set local request.jwt.claims = '{\"role\":\"service_role\"}';
     select id from public.velora_consume_shopify_oauth_state(
-      repeat('1',64),
+      md5('velora-shopify-consume-race-state') || md5('velora-shopify-consume-race-state-2'),
       'velora-consume-race.myshopify.com',
       'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback'
     );
