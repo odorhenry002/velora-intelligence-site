@@ -3,6 +3,8 @@ import {
   isShopifyAuthorizationDenied,
   isValidShopifyCallbackFields,
   SHOP_RE,
+  hmacSha256Hex,
+  safeHexEqual,
 } from "./shopify-oauth.ts";
 
 Deno.test("accepts a valid Shopify shop domain", () => {
