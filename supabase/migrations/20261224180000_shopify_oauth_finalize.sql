@@ -46,6 +46,7 @@ begin
      or v_state.shop_domain <> p_shop_domain
      or v_state.consumed_at is null
      or v_state.consumed_at > v_state.expires_at
+     or v_state.expires_at <= now()
      or not (p_granted_scopes @> v_state.requested_scopes
              and v_state.requested_scopes @> p_granted_scopes) then
     raise insufficient_privilege using message = 'OAuth state or granted scopes are invalid';
