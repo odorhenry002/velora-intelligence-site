@@ -34,6 +34,8 @@ jobs:
         run: deno test --no-check supabase/functions/_shared/shopify-oauth_test.ts supabase/functions/_shared/shopify-callback-handler_test.ts
       - name: Test Shopify workspace authorization isolation
         run: deno test --no-check supabase/functions/_shared/commerce-connection-start-auth_test.ts
+      - name: Test fail-closed Shopify authorization audit writes
+        run: deno test --no-check supabase/functions/_shared/commerce-connection-start-audit_test.ts
       - name: Validate HTML links, IDs, inline JavaScript and obvious secret literals
         run: node tools/validate-site.mjs
       - name: Check critical integration contracts
