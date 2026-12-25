@@ -87,7 +87,7 @@ test("automatic sender quarantines all post-send-start failures and never retrie
   assert.match(source, /status:classifySendFailure\(sendStarted\)/, "exceptions must use the shared pre-send versus post-send classifier");
   const reconciliation = await readFile("supabase/functions/_shared/outbound-email-reconciliation.test.ts", "utf8");
   assert.match(reconciliation, /post-send-start exceptions are quarantined/);
-  assert.match(reconciliation, /pre-send failures remain held/);
+  assert.match(reconciliation, /pre-send exceptions are held/);
   assert.match(source, /\.eq\("status","sending"\)/, "final state update must only affect the claimed sending row");
   assert.doesNotMatch(source, /status:sendStarted\?"queued"/, "uncertain sends must not be requeued automatically");
 });
