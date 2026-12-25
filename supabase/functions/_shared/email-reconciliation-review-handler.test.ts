@@ -188,7 +188,7 @@ Deno.test("no match, unique match, ambiguous match, and nextPageToken have expli
     const response = await handler(request());
     const data = await response.json();
     if (response.status !== 200 || data.outcome !== expected || data.action_status_unchanged !== true)
-      throw new Error("unexpected review-only outcome: " + JSON.stringify(data));
+      throw new Error("unexpected review-only outcome; expected=" + expected + "; status=" + response.status + "; data=" + JSON.stringify(data));
   }
 });
 
