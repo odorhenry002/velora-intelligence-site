@@ -10,6 +10,9 @@ create schema auth;
 create schema private;
 create schema vault;
 
+create table auth.users (id uuid primary key);
+create table public.organizations (id uuid primary key);
+
 create or replace function auth.jwt()
 returns jsonb
 language sql
@@ -28,7 +31,11 @@ create table private.commerce_oauth_states (
   state_hash text not null,
   redirect_uri text not null,
   expires_at timestamptz not null,
-  consumed_at timestamptz
+  consumed_at timestamptz,
+  constraint commerce_oauth_states_state_hash_key unique (state_hash),
+  constraint commerce_oauth_states_provider_check check (provider = 'shopify'),
+  constraint commerce_oauth_states_organization_id_fkey foreign key (organization_id) references public.organizations(id) on delete cascade,
+  constraint commerce_oauth_states_user_id_fkey foreign key (user_id) references auth.users(id) on delete cascade
 );
 
 create table private.commerce_provider_connections (
@@ -45,18 +52,42 @@ create table private.commerce_provider_connections (
   updated_at timestamptz not null default now(),
   last_error_code text,
   last_error_at timestamptz,
-  unique (organization_id, provider, external_account_ref)
+  constraint commerce_provider_connections_account_unique unique (organization_id, provider, external_account_ref),
+  constraint commerce_provider_connections_organization_id_fkey foreign key (organization_id) references public.organizations(id) on delete cascade,
+  constraint commerce_provider_connections_created_by_fkey foreign key (created_by) references auth.users(id) on delete set null,
+  constraint commerce_provider_connections_provider_check check (provider in ('amazon_sp_api','shopify','alibaba_com','aliexpress','ebay','walmart_marketplace','woocommerce','tiktok_shop','etsy','bigcommerce','jumia','mercado_libre')),
+  constraint commerce_provider_connections_connection_status_check check (connection_status in ('pending_authorization','authorized','paused','revoked','error')),
+  constraint commerce_provider_connections_metadata_object check (jsonb_typeof(metadata) = 'object')
 );
 
+create sequence private.commerce_integration_audit_id_seq;
+
 create table private.commerce_integration_audit (
-  id uuid primary key default gen_random_uuid(),
+  id bigint primary key,
   organization_id uuid not null,
   connection_id uuid,
   actor_user_id uuid,
   event_type text not null,
   outcome text not null,
-  details jsonb not null default '{}'::jsonb
+  details jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  constraint commerce_integration_audit_organization_id_fkey foreign key (organization_id) references public.organizations(id) on delete cascade,
+  constraint commerce_integration_audit_connection_id_fkey foreign key (connection_id) references private.commerce_provider_connections(id) on delete set null,
+  constraint commerce_integration_audit_actor_user_id_fkey foreign key (actor_user_id) references auth.users(id) on delete set null,
+  constraint commerce_integration_audit_outcome_check check (outcome in ('success','denied','failed','pending')),
+  constraint commerce_integration_audit_details_object check (jsonb_typeof(details) = 'object')
 );
+
+alter sequence private.commerce_integration_audit_id_seq
+  owned by private.commerce_integration_audit.id;
+
+insert into public.organizations(id)
+values ('22222222-2222-4222-8222-222222222222'),
+       ('77777777-7777-4777-8777-777777777777');
+
+insert into auth.users(id)
+values ('33333333-3333-4333-8333-333333333333'),
+       ('88888888-8888-4888-8888-888888888888');
 
 create table vault.secrets (
   id uuid primary key,
