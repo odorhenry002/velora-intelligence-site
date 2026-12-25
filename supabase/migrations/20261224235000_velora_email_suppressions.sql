@@ -5,7 +5,7 @@ create table if not exists public.velora_email_suppressions (
   email_normalized text not null
     check (email_normalized = lower(btrim(email_normalized))),
   reason text not null
-    check (reason in ('hard_bounce','complaint','unsubscribe','manual_do_not_contact','temporary_deferral')),
+    check (reason in ('hard_bounce','complaint','unsubscribe','manual_do_not_contact')),
   status text not null default 'active'
     check (status in ('active','cleared')),
   hold_until timestamptz,
@@ -18,9 +18,8 @@ create table if not exists public.velora_email_suppressions (
   cleared_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint velora_email_suppressions_hold_reason_check
-    check ((reason = 'temporary_deferral' and hold_until is not null)
-        or (reason <> 'temporary_deferral' and hold_until is null))
+  constraint velora_email_suppressions_no_hold_check
+    check (hold_until is null)
 );
 
 create unique index if not exists velora_email_suppressions_one_active_reason
@@ -35,7 +34,7 @@ revoke all on table public.velora_email_suppressions from public, anon, authenti
 grant select, insert, update, delete on table public.velora_email_suppressions to service_role;
 
 comment on table public.velora_email_suppressions is
-  'Private outbound email suppression and temporary deferral register. Access is service-role only; no client policies are defined.';
+  'Private outbound email suppression register for confirmed permanent or explicit opt-out signals. Temporary delivery delays are review-only and are not suppressions. Access is service-role only; no client policies are defined.';
 
 -- Browser-side prospect status fields are workflow hints, not trusted proof.
 -- Only the workspace owner (or server-side service role) may approve or alter
