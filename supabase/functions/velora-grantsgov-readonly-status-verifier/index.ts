@@ -137,7 +137,7 @@ export default {
       .eq("source_name", SOURCE)
       .not("source_record_id", "is", null)
       .order("created_at", { ascending: true })
-      .limit(limit);
+      .limit(ids?.length ?? limit);
     if (ids !== undefined) query = query.in("id", ids);
     const { data, error } = await query;
     if (error) return Response.json({ error: "Opportunity read failed: " + error.message }, { status: 500 });
