@@ -4,7 +4,7 @@
 -- This intentionally models only the existing tables/functions the migration depends on.
 create role anon nologin;
 create role authenticated nologin;
-create role service_role nologin;
+create role service_role nologin bypassrls;
 
 create schema auth;
 create schema private;
@@ -22,16 +22,17 @@ as $$
 $$;
 
 create table private.commerce_oauth_states (
-  id uuid primary key,
+  id uuid primary key default gen_random_uuid(),
   organization_id uuid not null,
   user_id uuid not null,
   provider text not null,
   shop_domain text not null,
-  requested_scopes text[] not null,
+  requested_scopes text[] not null default '{}'::text[],
   state_hash text not null,
   redirect_uri text not null,
   expires_at timestamptz not null,
   consumed_at timestamptz,
+  created_at timestamptz not null default now(),
   constraint commerce_oauth_states_state_hash_key unique (state_hash),
   constraint commerce_oauth_states_provider_check check (provider = 'shopify'),
   constraint commerce_oauth_states_organization_id_fkey foreign key (organization_id) references public.organizations(id) on delete cascade,
@@ -43,12 +44,15 @@ create table private.commerce_provider_connections (
   organization_id uuid not null,
   provider text not null,
   display_name text not null,
-  external_account_ref text not null,
+  external_account_ref text,
   connection_status text not null,
   granted_scopes text[] not null,
   token_secret_id uuid,
+  provider_region text,
+  last_sync_at timestamptz,
   created_by uuid,
   metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   last_error_code text,
   last_error_at timestamptz,
@@ -80,6 +84,58 @@ create table private.commerce_integration_audit (
 
 alter sequence private.commerce_integration_audit_id_seq
   owned by private.commerce_integration_audit.id;
+
+-- Match the live Supabase access boundary: private tables have RLS enabled,
+-- no browser policies, no anon/authenticated table grants, and backend-only
+-- service_role privileges. service_role bypasses RLS as in Supabase.
+alter table private.commerce_oauth_states enable row level security;
+alter table private.commerce_provider_connections enable row level security;
+alter table private.commerce_integration_audit enable row level security;
+
+grant usage on schema private to authenticated, service_role;
+revoke all on table private.commerce_oauth_states,
+  private.commerce_provider_connections,
+  private.commerce_integration_audit from public, anon, authenticated;
+grant select, insert, update, delete on table private.commerce_oauth_states to service_role;
+grant select, insert, update, delete on table private.commerce_provider_connections to service_role;
+grant select, insert on table private.commerce_integration_audit to service_role;
+grant usage, select on sequence private.commerce_integration_audit_id_seq to service_role;
+
+do $
+begin
+  if not (select relrowsecurity from pg_class where oid='private.commerce_oauth_states'::regclass)
+     or not (select relrowsecurity from pg_class where oid='private.commerce_provider_connections'::regclass)
+     or not (select relrowsecurity from pg_class where oid='private.commerce_integration_audit'::regclass) then
+    raise exception 'Production parity failure: RLS must be enabled on all commerce private tables';
+  end if;
+  if has_schema_privilege('anon','private','USAGE')
+     or not has_schema_privilege('authenticated','private','USAGE')
+     or not has_schema_privilege('service_role','private','USAGE') then
+    raise exception 'Production parity failure: private schema usage grants differ';
+  end if;
+  if has_table_privilege('anon','private.commerce_oauth_states','SELECT')
+     or has_table_privilege('authenticated','private.commerce_oauth_states','SELECT')
+     or has_table_privilege('anon','private.commerce_provider_connections','SELECT')
+     or has_table_privilege('authenticated','private.commerce_provider_connections','SELECT')
+     or has_table_privilege('anon','private.commerce_integration_audit','SELECT')
+     or has_table_privilege('authenticated','private.commerce_integration_audit','SELECT') then
+    raise exception 'Browser role unexpectedly has direct commerce table access';
+  end if;
+  if not has_table_privilege('service_role','private.commerce_oauth_states','SELECT')
+     or not has_table_privilege('service_role','private.commerce_provider_connections','INSERT')
+     or not has_table_privilege('service_role','private.commerce_integration_audit','INSERT')
+     or not (select rolbypassrls from pg_roles where rolname='service_role') then
+    raise exception 'service_role commerce privileges or BYPASSRLS do not match production';
+  end if;
+  if exists (
+    select 1 from pg_policies
+    where schemaname='private'
+      and tablename in ('commerce_oauth_states','commerce_provider_connections','commerce_integration_audit')
+  ) then
+    raise exception 'Unexpected browser-facing policy exists on private commerce tables';
+  end if;
+end;
+$;
 
 insert into public.organizations(id)
 values ('22222222-2222-4222-8222-222222222222'),
@@ -121,6 +177,16 @@ begin
   update vault.secrets set secret=$2, name=$3, description=$4 where id=$1;
 end;
 $$;
+
+
+-- Match the production Vault privilege boundary: backend service role only.
+grant usage on schema vault to service_role;
+revoke all on table vault.secrets, vault.decrypted_secrets from public, anon, authenticated;
+grant select on table vault.secrets, vault.decrypted_secrets to service_role;
+revoke all on function vault.create_secret(text,text,text,uuid) from public, anon, authenticated;
+revoke all on function vault.update_secret(uuid,text,text,text,uuid) from public, anon, authenticated;
+grant execute on function vault.create_secret(text,text,text,uuid) to service_role;
+grant execute on function vault.update_secret(uuid,text,text,text,uuid) to service_role;
 
 -- Apply the candidate migration to this disposable PostgreSQL instance.
 \ir ../migrations/20261224180000_shopify_oauth_finalize.sql
