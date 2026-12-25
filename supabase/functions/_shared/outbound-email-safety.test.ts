@@ -4,10 +4,20 @@ Deno.test("normalizes recipient case and whitespace", () => {
 });
 const base = { id:"p1", organization_id:"o1", email:"sales@example.com", contact_basis:"public_business_contact", verification_status:"verified", lead_status:"approved_to_contact", source_url:"https://example.com/contact" };
 Deno.test("validates evidence URLs with a real HTTPS host", () => {
-  for (const value of ["https://", "https://   ", "https://?x=1", "http://example.com", "https://user:pass@example.com"]) {
+  for (const value of [
+    "https://", "https://   ", "https://?x=1", "http://example.com",
+    "https://user:pass@example.com", "https://-bad.example", "https://bad-.example",
+    "https://bad..example", "https://bad host.example", "https://bad_.example",
+    "https://example.com:443/path", " https://example.com", "https://example.com "
+  ]) {
     if (isValidEvidenceUrl(value)) throw new Error("invalid evidence URL accepted: " + value);
   }
-  if (!isValidEvidenceUrl("https://example.com/contact")) throw new Error("valid HTTPS URL rejected");
+  for (const value of [
+    "https://example.com/contact",
+    "HTTPS://sub.example.com/path?source=directory#contact"
+  ]) {
+    if (!isValidEvidenceUrl(value)) throw new Error("valid HTTPS URL rejected: " + value);
+  }
 });
 Deno.test("allows only matching verified, approved public business prospect", () => {
   const result = evaluateProspectSafety(base, "o1", "p1", "SALES@example.com");
