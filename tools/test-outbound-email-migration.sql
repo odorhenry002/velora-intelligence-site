@@ -289,6 +289,44 @@ begin
 end $$;
 reset role;
 
+-- Database evidence URL validator regression matrix; keep this in sync with
+-- isValidEvidenceUrl() in outbound-email-safety.ts. Explicit ports are excluded.
+set role authenticated;
+select set_config('request.jwt.claim.role','authenticated',false);
+select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
+do $
+declare
+  candidate text;
+  invalid_urls text[] := array[
+    'http://example.com',
+    'https://-bad.example',
+    'https://bad-.example',
+    'https://bad..example',
+    'https://bad host.example',
+    'https://user:pass@example.com',
+    'https://bad_.example',
+    'https://example.com:8443/path'
+  ];
+begin
+  foreach candidate in array invalid_urls loop
+    begin
+      update public.global_sales_prospects
+      set lead_status='approved_to_contact', source_url=candidate
+      where id='33333333-3333-4333-8333-333333333333';
+      raise exception 'FAIL: invalid evidence URL unexpectedly accepted: %',candidate;
+    exception when others then
+      if sqlerrm like 'FAIL:%' then raise; end if;
+      if sqlerrm not like 'Contact approval requires%' then raise; end if;
+    end;
+  end loop;
+
+  update public.global_sales_prospects
+  set lead_status='approved_to_contact', source_url='HTTPS://sub.example.com/path?source=directory#contact'
+  where id='33333333-3333-4333-8333-333333333333';
+  if not found then raise exception 'FAIL: valid HTTPS evidence URL was not accepted'; end if;
+end $;
+reset role;
+
 -- Effective privileges: verify both ACL grants and inherited PUBLIC access.
 do $$
 declare
