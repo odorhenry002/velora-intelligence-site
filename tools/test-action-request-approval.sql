@@ -24,7 +24,7 @@ $$;
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
-grant usage on schema auth to authenticated;
+grant usage on schema auth to authenticated, service_role;
 grant execute on function auth.role() to authenticated, service_role;
 grant execute on function auth.uid() to authenticated, service_role;
 
