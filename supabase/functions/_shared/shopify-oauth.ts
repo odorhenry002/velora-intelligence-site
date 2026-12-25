@@ -3,7 +3,7 @@ export const SHOP_RE = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/;
 export function canonicalizeShopifyQuery(params: URLSearchParams): string {
   return [...params.entries()]
     .filter(([key]) => key !== "hmac" && key !== "signature")
-    .sort(([ak, av], [bk, bv]) => ak.localeCompare(bk) || av.localeCompare(bv))
+    .sort(([ak, av], [bk, bv]) => ak < bk ? -1 : ak > bk ? 1 : av < bv ? -1 : av > bv ? 1 : 0)
     .map(([key, value]) => `${key}=${value}`)
     .join("&");
 }
@@ -13,6 +13,13 @@ export function isShopifyAuthorizationDenied(params: URLSearchParams): boolean {
 }
 
 export function isValidShopifyCallbackFields(params: URLSearchParams): boolean {
+  // Reject duplicate keys so validation, HMAC canonicalization, and later field
+  // reads cannot disagree about which value a parameter represents.
+  const seen = new Set<string>();
+  for (const key of params.keys()) {
+    if (seen.has(key)) return false;
+    seen.add(key);
+  }
   const shop = (params.get("shop") || "").toLowerCase();
   const state = params.get("state") || "";
   const timestamp = Number(params.get("timestamp") || "0");
