@@ -60,3 +60,11 @@ test("Gemini CV fallback is disabled unless the explicit opt-in is exactly true"
  assert.match(provider,/options\.allowGeminiFallback/);
  assert.match(routing,/return value === "true"/);
 });
+
+test("saved draft with failed queue transition is terminal and never scheduled for provider retry",()=>{
+ assert.match(source,/let draftSaved = false/);
+ assert.match(source,/draftSaved = true/);
+ assert.match(source,/const terminal = draftSaved \|\| !retryable \|\| attempt >= 3/);
+ assert.match(source,/draft_saved_queue_reconciliation/);
+ assert.match(source,/draft_saved_queue_reconciliation_required/);
+});

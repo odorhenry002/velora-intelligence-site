@@ -46,6 +46,7 @@ export default {
     const claimed = jobs || [];
     const processJob = async (job: any) => {
       const appId = job.application_id;
+      let draftSaved = false;
       try {
         const { data: app, error: appErr } = await db.from("job_applications")
           .select("id,organization_id,created_by,source_opportunity_id,opportunity_id,role_title,organisation,country,source_url,deadline,cv_document_id,status")
@@ -132,6 +133,7 @@ EVIDENCE: ${String(opp.evidence_excerpt || "").slice(0,1200)}`;
           updated_at: new Date().toISOString()
         }).eq("id", app.id).eq("organization_id", ORG_ID).eq("created_by", OWNER_ID).eq("status", "Queued").select("id");
         if (saveErr || !saved?.length) throw new Error("Draft save failed or application state changed: " + (saveErr?.message || "no row updated"));
+        draftSaved = true;
         const { error: queueErr } = await db.from("application_preparation_jobs").update({
           status: "ready", locked_at: null, locked_by: null, last_error: null, updated_at: new Date().toISOString()
         }).eq("id", job.job_id).eq("status", "preparing").eq("locked_by", worker);
@@ -150,7 +152,7 @@ EVIDENCE: ${String(opp.evidence_excerpt || "").slice(0,1200)}`;
         const quota = /quota|resource_exhausted|rate.?limit|http 429|provider_http_429/.test(lower);
         const temporaryDemand = /high demand|temporarily|try again later|http 408|http 425|http 500|http 502|http 503|http 504|provider_http_(408|425|500|502|503|504)|provider_timeout|provider_network_error|timed out|fetch failed/.test(lower);
         const retryable = quota || temporaryDemand;
-        const terminal = !retryable || attempt >= 3;
+        const terminal = draftSaved || !retryable || attempt >= 3;
         const delayMs = quota
           ? 24 * 60 * 60 * 1000
           : Math.min(2 * 60 * 60 * 1000, 10 * 60 * 1000 * Math.pow(2, Math.max(0, attempt - 1)));
@@ -160,7 +162,7 @@ EVIDENCE: ${String(opp.evidence_excerpt || "").slice(0,1200)}`;
           available_at: retryAt || new Date().toISOString(),
           locked_at: null, locked_by: null, last_error: message, updated_at: new Date().toISOString()
         }).eq("id", job.job_id).eq("status", "preparing").eq("locked_by", worker);
-        const eventType = quota ? "quota_exhausted" : temporaryDemand ? "temporary_capacity_error" : "permanent_error";
+        const eventType = draftSaved ? "draft_saved_queue_reconciliation" : quota ? "quota_exhausted" : temporaryDemand ? "temporary_capacity_error" : "permanent_error";
         try {
           await db.from("application_provider_capacity_events").insert({
             organization_id: ORG_ID, provider: "groq_or_gemini", model: "provider-routing",
@@ -169,7 +171,7 @@ EVIDENCE: ${String(opp.evidence_excerpt || "").slice(0,1200)}`;
             metadata: { retryable, terminal, queue_update_error: failErr?.message || null }
           });
         } catch (_) { /* Monitoring must never replace the original job result. */ }
-        return { application_id: appId, status: terminal ? "failed" : "retry_scheduled", error: message,
+        return { application_id: appId, status: draftSaved ? "draft_saved_queue_reconciliation_required" : terminal ? "failed" : "retry_scheduled", error: message,
           retry_at: retryAt, attempt, queue_update_error: failErr?.message || null };
       }
     };
