@@ -5,6 +5,17 @@ export type ProspectSafetyRow = {
 };
 export const normalizeRecipient = (value: unknown): string =>
   String(value ?? "").trim().toLowerCase();
+export function isValidEvidenceUrl(value: unknown): boolean {
+  const raw = String(value ?? "").trim();
+  if (!raw || /\\s/.test(raw)) return false;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "https:" && !!parsed.hostname &&
+      !parsed.username && !parsed.password && parsed.hostname.includes(".");
+  } catch {
+    return false;
+  }
+}
 export function evaluateProspectSafety(
   row: ProspectSafetyRow | null,
   organizationId: string,
@@ -24,7 +35,7 @@ export function evaluateProspectSafety(
     return { ok: false, reason: "prospect_do_not_contact" };
   if (String(row.lead_status || "").toLowerCase() !== "approved_to_contact")
     return { ok: false, reason: "prospect_not_approved_to_contact" };
-  if (!/^https:\/\//i.test(String(row.source_url || "")))
+  if (!isValidEvidenceUrl(row.source_url))
     return { ok: false, reason: "prospect_evidence_url_missing_or_invalid" };
   return { ok: true };
 }
