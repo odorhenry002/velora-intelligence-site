@@ -64,3 +64,15 @@ export function uniqueActionIdForThread(actions, threadId) {
   );
   return matches.length === 1 ? String(matches[0].id) : null;
 }
+
+
+/** Select only pending, unlinked delivery notices with exactly one matching action.
+ * Reviewed, dismissed, already-linked, and ambiguous notices are never candidates.
+ */
+export function pendingDeliveryLinkCandidates(rows, actions) {
+  return (rows || []).flatMap(row => {
+    if (row?.review_status !== "pending" || row?.action_request_id || !row?.gmail_thread_id || !row?.id) return [];
+    const actionId = uniqueActionIdForThread(actions, row.gmail_thread_id);
+    return actionId ? [{ id: String(row.id), actionRequestId: actionId }] : [];
+  });
+}
