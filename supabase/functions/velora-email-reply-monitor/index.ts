@@ -1,5 +1,5 @@
 import { withSupabase } from "npm:@supabase/server@1";
-import { chooseUniqueSentMatch, headerValue, classifySuppression, classifyDeliveryNotification, extractDeliveryRecipient } from "./core.mjs";
+import { chooseUniqueSentMatch, headerValue, classifySuppression, classifyDeliveryNotification, extractDeliveryRecipient, uniqueActionIdForThread } from "./core.mjs";
 
 const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
 const OWNER_ID = "b07f388c-71a4-42d4-9656-71167f21a8fc";
@@ -40,11 +40,6 @@ async function scanDeliveryNotifications(db: any, token: string, actions: any[])
   if (existingError) throw new Error("Could not check previously reviewed delivery notifications.");
   const seen = new Set((existing || []).map((x: any) => x.gmail_message_id));
   result.already_seen = seen.size;
-  const actionByThread = new Map<string, string>();
-  for (const action of actions || []) {
-    const threadId = action.result?.thread_id;
-    if (threadId) actionByThread.set(String(threadId), String(action.id));
-  }
   const pending = refs.filter((m: any) => !seen.has(String(m.id)));
   for (let i = 0; i < pending.length; i += 10) {
     const batch = await Promise.all(pending.slice(i, i + 10).map(async (ref: any) => {
@@ -61,7 +56,7 @@ async function scanDeliveryNotifications(db: any, token: string, actions: any[])
         const diagnosticText = body.slice(0, 12000);
         const recipient = extractDeliveryRecipient(diagnosticText);
         const notificationKind = classifyDeliveryNotification(subject + "\n" + diagnosticText);
-        const actionId = actionByThread.get(String(message.threadId || ref.threadId || ""));
+        const actionId = uniqueActionIdForThread(actions, String(message.threadId || ref.threadId || ""));
         return {
           organization_id: ORG_ID, mailbox_email: SENDER, gmail_message_id: String(message.id || ref.id),
           gmail_thread_id: String(message.threadId || ref.threadId || "") || null,
