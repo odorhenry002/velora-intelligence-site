@@ -29,7 +29,9 @@ jobs:
       - name: Type-check Shopify OAuth callback
         run: deno check --no-lock supabase/functions/commerce-connection-callback/index.ts
       - name: Test Shopify OAuth callback security helpers
-        run: deno test --no-check supabase/functions/_shared/shopify-oauth_test.ts\n      - name: Validate HTML links, IDs, inline JavaScript and obvious secret literals\n        run: node tools/validate-site.mjs
+        run: deno test --no-check supabase/functions/_shared/shopify-oauth_test.ts
+      - name: Validate HTML links, IDs, inline JavaScript and obvious secret literals
+        run: node tools/validate-site.mjs
       - name: Check critical integration contracts
         run: node tools/test-source-contracts.mjs
       - name: Test submission reconciliation matching and duplicate safety
