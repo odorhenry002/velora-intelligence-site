@@ -84,9 +84,11 @@ export default {
       : {};
     const limitValue = Number(body.limit);
     const limit = Math.max(1, Math.min(10, Number.isFinite(limitValue) ? Math.floor(limitValue) : 5));
-    if (body.ids !== undefined && (!Array.isArray(body.ids) || body.ids.length > 10 || body.ids.some(id => typeof id !== "string" || id.length > 64))) {
+    const requestedIds = body.ids;
+    if (requestedIds !== undefined && (!Array.isArray(requestedIds) || requestedIds.length > 10 || requestedIds.some(id => typeof id !== "string" || id.length > 64))) {
       return Response.json({ error: "ids must contain at most 10 string record IDs." }, { status: 400 });
     }
+    const ids = Array.isArray(requestedIds) ? requestedIds as string[] : undefined;
 
     let query = ctx.supabaseAdmin.from("sector_opportunities")
       .select("id,source_record_id,title,match_explanation")
@@ -95,7 +97,7 @@ export default {
       .not("source_record_id", "is", null)
       .order("created_at", { ascending: true })
       .limit(limit);
-    if (body.ids?.length) query = query.in("id", body.ids);
+    if (ids?.length) query = query.in("id", ids);
     const { data, error } = await query;
     if (error) return Response.json({ error: "Opportunity read failed: " + error.message }, { status: 500 });
 
