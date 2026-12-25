@@ -51,3 +51,16 @@ Deno.test("draft save failure prevents the queue-ready transition", async () => 
   );
   assertEquals(queueCalls, 0);
 });
+
+Deno.test("thrown queue transition failure is also surfaced for reconciliation after the draft is saved", async () => {
+  let applicationStatus = "Queued";
+  const result = await saveDraftAndTransitionQueue({
+    saveDraft: async () => { applicationStatus = "Ready for review"; },
+    markQueueReady: async () => { throw new Error("simulated transport failure"); },
+  });
+  assertEquals(applicationStatus, "Ready for review");
+  assertEquals(result, {
+    status: "draft_saved_queue_reconciliation_required",
+    queueError: "simulated transport failure",
+  });
+});
