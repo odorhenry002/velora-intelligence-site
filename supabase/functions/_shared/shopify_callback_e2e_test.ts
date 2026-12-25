@@ -41,10 +41,29 @@ Deno.test("real callback -> PostgREST service-role RPCs -> migrated PostgreSQL +
         SHOPIFY_CLIENT_ID:"e2e-client-id",
         SHOPIFY_CLIENT_SECRET:SHOPIFY_SECRET,
       } as Record<string,string>)[name] || "",
-      createAdmin:(_url:string,key:string)=>createClient(postgrestUrl,key,{
-        auth:{persistSession:false,autoRefreshToken:false},
-        global:{headers:{apikey:key}},
-      }),
+      createAdmin:(_url:string,key:string)=>{
+        const client=createClient(postgrestUrl,key,{
+          auth:{persistSession:false,autoRefreshToken:false},
+          global:{headers:{apikey:key}},
+        });
+        return {
+          rpc:async(name:string,args:Record<string,unknown>)=>{
+            const result=await client.rpc(name,args);
+            // Diagnostic metadata only: never emit request args, JWTs, or secret values.
+            console.log("E2E_RPC_RESULT",JSON.stringify({
+              name,
+              error:result.error ? {
+                code:result.error.code,
+                message:result.error.message,
+                details:result.error.details,
+                hint:result.error.hint,
+              } : null,
+              rowCount:Array.isArray(result.data) ? result.data.length : (result.data===null ? 0 : 1),
+            }));
+            return result;
+          },
+        };
+      },
       fetcher:async (input:RequestInfo|URL,init?:RequestInit)=>{
         if(String(input)!=="https://"+SHOP+"/admin/oauth/access_token") throw new Error("Unexpected external request: "+String(input));
         if(init?.method!=="POST") throw new Error("Shopify token exchange must be POST");
