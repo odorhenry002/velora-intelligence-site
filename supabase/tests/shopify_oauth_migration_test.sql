@@ -143,6 +143,26 @@ begin
   );
   if v_rows <> 0 then raise exception 'Wrong-shop state lookup returned a row'; end if;
 
+  insert into private.commerce_oauth_states(
+    id, organization_id, user_id, provider, shop_domain, requested_scopes,
+    state_hash, redirect_uri, expires_at
+  ) values (
+    '44444444-4444-4444-8444-444444444444',
+    '22222222-2222-4222-8222-222222222222',
+    '33333333-3333-4333-8333-333333333333',
+    'shopify', 'velora-demo.myshopify.com',
+    array['read_products','read_orders'],
+    repeat('b',64),
+    'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback',
+    now() + interval '10 minutes'
+  );
+  select count(*) into v_rows
+  from public.velora_consume_shopify_oauth_state(
+    repeat('b',64), 'velora-demo.myshopify.com',
+    'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback'
+  );
+  if v_rows <> 0 then raise exception 'State with non-allowlisted scopes was consumed'; end if;
+
   select public.velora_finalize_shopify_oauth(
     '11111111-1111-4111-8111-111111111111',
     'velora-demo.myshopify.com',
