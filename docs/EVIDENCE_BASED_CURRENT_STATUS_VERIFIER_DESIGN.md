@@ -238,3 +238,28 @@ Official source: CCS, Guide to Open Contracting Data Standard Implementation on 
 **API retrieval nuance:** the guide describes the search endpoint as a GET endpoint, gives `publishedFrom`, `publishedTo`, `stages`, `orderBy`, `order`, `size` (maximum 100), and `page` parameters, and shows a response with `hitsCount`, `maxPage`, and `Releases[]`. It separately documents process-record retrieval by OCID and release retrieval by notice/release ID. Confirm the deployed service's actual HTTP parameter/body behavior and response envelope with live requests before coding; the guide's example request representation should not be treated as proof of the live transport contract.
 
 **Decision refinement:** Contracts Finder now has official documented status mappings that are stronger than a generic OCDS codelist alone. It remains unapproved because no live response was captured in this audit. A first adapter must reconstruct the latest process state and use notice type + latest release tag + mapped tender status + relevant end-date semantics; unknown or conflicting combinations remain `unverified`. Forecast and early-engagement notices must never be promoted to bid-ready open opportunities.
+## UK procurement regime split — material source-routing constraint (2026-12-25)
+
+Current Cabinet Office guidance, updated 15 December 2026, identifies Find a Tender as the Central Digital Platform (CDP) under the Procurement Act 2023. It says procurement notices under the Act are published in one place on the CDP, which supports public viewing of notices and procurement data; supplier core organisational information is not freely accessible and is shared only with contracting authorities chosen by the supplier. The guidance also documents process identifiers linking notices through the procurement lifecycle, with exceptions for transitions to direct award and open frameworks.
+
+Official current guidance: https://www.gov.uk/government/publications/procurement-act-2023-guidance-documents-procure-phase/guidance-central-digital-platform-and-publication-of-information-html
+
+Government e-learning guidance states that Contracts Finder is no longer used to publish notices under the Procurement Act 2023 regime, but remains available during the transition for procurements commenced under previous regimes. Therefore:
+
+- Route new Procurement Act 2023 regime notices to the CDP / Find a Tender source integration, not to Contracts Finder.
+- Keep Contracts Finder as a legacy/transition source only, and preserve the procurement regime and commencement date when known.
+- Do not interpret absence from Contracts Finder as evidence that a procurement is closed or does not exist.
+- Do not assume that all supplier qualification/core information on the CDP is public or scrapeable; access is controlled and supplier data is shared selectively.
+- Do not conflate the public notice API with supplier registration, qualification, eligibility, or bid submission permissions.
+
+Official e-learning guidance: https://www.gov.uk/government/publications/the-official-procurement-act-2023-e-learning/module-2-transparency
+
+### Contracts Finder API documentation nuance
+
+The Crown Commercial Service Contracts Finder OCDS guide (version 2.0/2.1) confirms public GET endpoints for search, process records and individual releases. It describes search parameters publishedFrom, publishedTo, stages, orderBy, order, size (maximum 100), and page; the example response contains hitsCount, maxPage, and releases. The guide's search example, however, presents a JSON request body despite labelling the endpoint GET. The live endpoint could not be retrieved by the web reader during this audit. The actual deployed transport contract (query parameters versus body, response casing/envelope, pagination behavior) must therefore be proven with a real successful GET before coding. Do not invent request semantics from the example alone.
+
+Official guide: https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/880060/Guide-to-Open-Contracting-Data-Standard-implementation-on-Contracts-Finder-V.2.1.pdf
+
+### Revised UK source decision
+
+Contracts Finder remains a candidate only for legacy/transition procurement records. It is not the default source for current Procurement Act 2023 notices. The CDP / Find a Tender is the priority source family for current regime public notices, subject to separate live API validation and a documented record-level status contract. Neither integration is approved yet. No runtime code, production write, migration, cron, queue release, or submission is authorized.
