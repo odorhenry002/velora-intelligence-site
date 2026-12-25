@@ -40,9 +40,13 @@ function dependencies(
   } = {},
 ) {
   const rpcArgs: Record<string, Record<string, unknown>> = {};
+  const fetchMethods: string[] = [];
+  const fetchBodies: string[] = [];
   const expectedScopes = ["read_products", "read_inventory"];
   return {
     rpcArgs,
+    fetchMethods,
+    fetchBodies,
     env: (name: string) => ({
       SUPABASE_URL: "https://project.supabase.co",
       SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
@@ -61,6 +65,8 @@ function dependencies(
     }),
     fetcher: async (input: RequestInfo | URL, init?: RequestInit) => {
       fetchCalls.push(String(input));
+      fetchMethods.push(String(init?.method || "GET"));
+      fetchBodies.push(String(init?.body || ""));
       return {
         ok: options.tokenResponseOk ?? true,
         status: options.tokenResponseOk === false ? 401 : 200,
@@ -131,6 +137,13 @@ Deno.test("successful callback exchanges once, finalizes exact read-only scopes,
   if (fetchCalls.length !== 1 ||
       fetchCalls[0] !== "https://velora-demo.myshopify.com/admin/oauth/access_token") {
     throw new Error(`Expected one token exchange at the verified shop endpoint, got ${fetchCalls.join(",")}`);
+  }
+
+  if (deps.fetchMethods[0] !== "POST") throw new Error("Shopify token exchange did not use POST");
+  const exchangeBody = JSON.parse(deps.fetchBodies[0]);
+  if (exchangeBody.client_id !== "test-client" || exchangeBody.client_secret !== SECRET ||
+      exchangeBody.code !== "one-time-authorization-code") {
+    throw new Error("Shopify token exchange body did not contain the expected mocked OAuth credentials/code");
   }
 
   const finalizeArgs = deps.rpcArgs.velora_finalize_shopify_oauth;
