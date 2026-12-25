@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { checkOutboundRecipientSafety, sendWithOutboundSafety, claimQueuedEmailAction } from "../_shared/outbound-email-safety.ts";
+import { classifySendFailure, classifyProviderOutcome } from "../_shared/outbound-email-reconciliation.ts";
 import { withSupabase } from "npm:@supabase/server@1";
 import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
@@ -225,7 +226,7 @@ export default { fetch: withSupabase({auth:"secret:velora_scheduler"}, async(req
         skipped++; results.push({id:action.id,status:"held",reason:guardedSend.reason}); continue;
       }
       const {response,data}=guardedSend.value;
-      if(!response.ok||!data.id) {
+      if(classifyProviderOutcome(response.ok, data?.id) !== "accepted") {
         const providerError = String(data?.error?.message || data?.error_description || data?.message || "Gmail did not return a message ID").slice(0,400);
         const providerCode = String(data?.error?.status || data?.error?.code || "").slice(0,80);
         const diagnostic = {error:"Gmail did not confirm message acceptance. Do not retry automatically.",provider_response_status:response.status,provider_error_code:providerCode,provider_error_message:providerError};
@@ -242,7 +243,7 @@ export default { fetch: withSupabase({auth:"secret:velora_scheduler"}, async(req
       sent++; results.push({id:action.id,status:"provider_accepted",cv_attached:!!attachment});
     } catch(e) {
       if(attemptId) await db.from("velora_portal_submission_attempts").update({status:sendStarted?"unknown":"failed",error_summary:String((e as Error).message||e).slice(0,500),evidence:{channel:"gmail_official_email",send_started:sendStarted,manual_verification_required:sendStarted},updated_at:new Date().toISOString()}).eq("id",attemptId);
-      await db.from("velora_action_requests").update({status:sendStarted?"send_uncertain":"held",result:{error:String((e as Error).message||e).slice(0,500)},updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
+      await db.from("velora_action_requests").update({status:classifySendFailure(sendStarted),result:{error:String((e as Error).message||e).slice(0,500)},updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
       results.push({id:action.id,status:"held",reason:String((e as Error).message||e).slice(0,250)});
     }
   }
