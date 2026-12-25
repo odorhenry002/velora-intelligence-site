@@ -1,8 +1,12 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";\nimport { canonicalizeShopifyQuery, isShopifyAuthorizationDenied, isValidShopifyCallbackFields, SHOP_RE } from "../_shared/shopify-oauth.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  canonicalizeShopifyQuery,
+  isShopifyAuthorizationDenied,
+  isValidShopifyCallbackFields,
+} from "../_shared/shopify-oauth.ts";
 
 const CALLBACK_PATH = "/functions/v1/commerce-connection-callback";
 const APP_RETURN_URL = "https://velora-intelligence-site.vercel.app/commerce-integrations.html";
-const SHOP_RE = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/;
 
 function env(name: string): string { return Deno.env.get(name) || ""; }
 function secretKey(): string {
@@ -46,8 +50,7 @@ Deno.serve(async (req: Request) => {
     return callbackMessage("The server-side Shopify app configuration is incomplete. No merchant connection was created.", 503);
   }
 
-  const url = new URL(req.url);
-  const params = url.searchParams;
+  const params = new URL(req.url).searchParams;
   const shop = (params.get("shop") || "").toLowerCase();
   const state = params.get("state") || "";
   const code = params.get("code") || "";
@@ -62,12 +65,7 @@ Deno.serve(async (req: Request) => {
     return callbackMessage("The provider callback timestamp has expired. Restart authorization.");
   }
 
-  const canonical = [...params.entries()]
-    .filter(([key]) => key !== "hmac" && key !== "signature")
-    .sort(([aKey, aValue], [bKey, bValue]) => aKey.localeCompare(bKey) || aValue.localeCompare(bValue))
-    .map(([key, value]) => `${key}=${value}`)
-    .join("&");
-  const expectedHmac = await hmacSha256(clientSecret, canonical);
+  const expectedHmac = await hmacSha256(clientSecret, canonicalizeShopifyQuery(params));
   if (!safeEqual(suppliedHmac, expectedHmac)) {
     return callbackMessage("Shopify callback signature validation failed. No credentials were stored.", 401);
   }
@@ -75,24 +73,22 @@ Deno.serve(async (req: Request) => {
   const redirectUri = supabaseUrl + CALLBACK_PATH;
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const stateHash = await sha256(state);
-  const consumedAt = new Date().toISOString();
-  const { data: oauthState, error: stateError } = await admin.schema("private")
-    .from("commerce_oauth_states")
-    .update({ consumed_at: consumedAt })
-    .eq("state_hash", stateHash)
-    .eq("provider", "shopify")
-    .eq("shop_domain", shop)
-    .eq("redirect_uri", redirectUri)
-    .is("consumed_at", null)
-    .gt("expires_at", consumedAt)
-    .select("id, organization_id, user_id, requested_scopes, expires_at")
-    .maybeSingle();
-
+  const { data: consumedStates, error: stateError } = await admin.rpc("velora_consume_shopify_oauth_state", {
+    p_state_hash: stateHash,
+    p_shop_domain: shop,
+    p_redirect_uri: redirectUri,
+  });
+  const oauthState = Array.isArray(consumedStates) ? consumedStates[0] : null;
   if (stateError || !oauthState) {
     return callbackMessage("This authorization request is invalid, expired, or already used. Restart the connection from Velora.", 409);
   }
 
-  if (isShopifyAuthorizationDenied(params)) {\n    return callbackMessage("Shopify authorization was declined. No merchant credentials were requested or stored.", 403);\n  }\n  if (!code) return callbackMessage("Shopify did not return an authorization code.", 400);\n\n  let tokenData: any;
+  if (isShopifyAuthorizationDenied(params)) {
+    return callbackMessage("Shopify authorization was declined. No merchant credentials were requested or stored.", 403);
+  }
+  if (!code) return callbackMessage("Shopify did not return an authorization code.", 400);
+
+  let tokenData: any;
   try {
     const tokenResponse = await fetch(`https://${shop}/admin/oauth/access_token`, {
       method: "POST",
@@ -107,6 +103,7 @@ Deno.serve(async (req: Request) => {
   } catch {
     return callbackMessage("Shopify token exchange failed or returned an unreadable response. Restart authorization.", 502);
   }
+
   const accessToken = String(tokenData?.access_token || "");
   const grantedScopes = String(tokenData?.scope || "").split(",").map((s: string) => s.trim()).filter(Boolean);
   const requestedScopes = Array.isArray(oauthState.requested_scopes) ? oauthState.requested_scopes : [];
