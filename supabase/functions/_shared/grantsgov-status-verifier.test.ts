@@ -5,7 +5,7 @@ const stored = { id: "12345", opportunityNumber: "ABC-2026-01", title: "Research
 const checkedAt = "2026-12-25T22:00:00.000Z";
 const evidenceCapturedAt = "2026-12-25T21:59:00.000Z";
 
-function payloads(status = "posted") {
+function payloads(status = "posted"): any {
   return {
     searchPayload: { errorcode: 0, data: { hitCount: 1, oppHits: [
       { id: 12345, number: stored.opportunityNumber, title: "Research & Development Award", oppStatus: status },
