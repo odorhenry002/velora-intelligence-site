@@ -23,7 +23,7 @@ Add a private, service-role-only table (proposed name: `velora_email_suppression
 - `id` UUID primary key
 - `organization_id` UUID not null
 - `email_normalized` text not null (lowercase, trimmed)
-- `reason` enum-like checked text: `hard_bounce`, `complaint`, `unsubscribe`, `manual_do_not_contact`, `temporary_deferral`
+- `reason` enum-like checked text: `hard_bounce`, `complaint`, `unsubscribe`, `manual_do_not_contact`
 - `status` checked text: `active`, `cleared`
 - `source` text, `source_message_id` text, `source_thread_id` text
 - `first_seen_at`, `last_seen_at`, `cleared_at`, `created_at`, `updated_at`
@@ -31,7 +31,7 @@ Add a private, service-role-only table (proposed name: `velora_email_suppression
 
 Enable RLS. Revoke table access from `anon` and `authenticated`; grant only the service role required privileges. Do not add a public read policy. Keep the table in a schema reachable by the Edge Functions' server-side client, and verify Data API exposure and grants explicitly.
 
-Temporary deferrals should carry an expiry/hold-until timestamp and must not be treated as permanent hard bounces. Hard bounces, complaints, and opt-outs remain blocked until explicitly reviewed and cleared.
+Temporary delivery deferrals remain in the review queue only; they are not written to the suppression register. Hard bounces, complaints, and opt-outs remain blocked until explicitly reviewed and cleared.
 
 ### 2. Shared recipient eligibility check
 
