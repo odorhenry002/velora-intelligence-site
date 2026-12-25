@@ -67,7 +67,7 @@ Deno.test("real callback -> PostgREST service-role RPCs -> migrated PostgreSQL +
     global:{headers:{apikey:anonJwt}},
   });
   const denied=await anon.rpc("velora_consume_shopify_oauth_state",{
-    p_state_hash:"e8c5cbb1ac0e7899412400f9977f197fa46df42a77116e5de541708147628d70",
+    p_state_hash:"ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb",
     p_shop_domain:SHOP,
     p_redirect_uri:"https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback",
   });
