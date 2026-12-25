@@ -85,6 +85,25 @@ create table private.commerce_integration_audit (
 alter sequence private.commerce_integration_audit_id_seq
   owned by private.commerce_integration_audit.id;
 
+-- Match the production indexes that support state expiry, tenant lookups,
+-- provider-account uniqueness, and audit drill-downs.
+create index commerce_oauth_states_expiry_idx
+  on private.commerce_oauth_states (expires_at) where consumed_at is null;
+create index commerce_oauth_states_organization_id_idx
+  on private.commerce_oauth_states (organization_id);
+create index commerce_oauth_states_user_id_idx
+  on private.commerce_oauth_states (user_id);
+create index commerce_connections_org_provider_idx
+  on private.commerce_provider_connections (organization_id, provider, connection_status);
+create index commerce_provider_connections_created_by_idx
+  on private.commerce_provider_connections (created_by);
+create index commerce_integration_audit_actor_user_id_idx
+  on private.commerce_integration_audit (actor_user_id);
+create index commerce_integration_audit_connection_id_idx
+  on private.commerce_integration_audit (connection_id);
+create index commerce_integration_audit_org_created_idx
+  on private.commerce_integration_audit (organization_id, created_at desc);
+
 -- Match the live Supabase access boundary: private tables have RLS enabled,
 -- no browser policies, no anon/authenticated table grants, and backend-only
 -- service_role privileges. service_role bypasses RLS as in Supabase.
