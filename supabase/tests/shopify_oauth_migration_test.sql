@@ -88,7 +88,7 @@ end;
 $$;
 
 -- Apply the candidate migration to this disposable PostgreSQL instance.
-\\ir ../migrations/20261224180000_shopify_oauth_finalize.sql
+\ir ../migrations/20261224180000_shopify_oauth_finalize.sql
 
 do $$
 declare
