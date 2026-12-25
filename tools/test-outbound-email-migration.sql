@@ -305,7 +305,10 @@ declare
     'https://bad host.example',
     'https://user:pass@example.com',
     'https://bad_.example',
-    'https://example.com:8443/path'
+    'https://example.com:8443/path',
+    'https://example.com:443/path',
+    ' https://example.com',
+    'https://example.com '
   ];
 begin
   foreach candidate in array invalid_urls loop
