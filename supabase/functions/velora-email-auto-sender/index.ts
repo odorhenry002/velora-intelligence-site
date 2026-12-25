@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { checkOutboundRecipientSafety, sendWithOutboundSafety, claimQueuedEmailAction } from "../_shared/outbound-email-safety.ts";
+import { claimAndSendEmailAction, sendWithOutboundSafety } from "../_shared/outbound-email-safety.ts";
 import { classifySendFailure, classifyProviderOutcome } from "../_shared/outbound-email-reconciliation.ts";
 import { withSupabase } from "npm:@supabase/server@1";
 import { PDFDocument } from "npm:pdf-lib@1.17.1";
@@ -179,15 +179,16 @@ export default { fetch: withSupabase({auth:"secret:velora_scheduler"}, async(req
     if(category==="business_outreach"&&(action.payload?.prospect_verified!==true||action.payload?.contact_basis!=="public_business_contact"||!action.payload?.prospect_id||String(action.payload?.prospect_email||"").toLowerCase()!==String(action.recipient).toLowerCase())) {
       skipped++; results.push({id:action.id,status:"held",reason:"Business outreach requires a verified public business contact recorded on the action, with a matching recipient."}); continue;
     }
-    const safety=await checkOutboundRecipientSafety(db,{organizationId:ORG_ID,recipient:action.recipient,businessOutreach:category==="business_outreach",prospectId:action.payload?.prospect_id||null});
-    if(!safety.ok) {
-      const holdResult={error:"Outbound safety gate blocked this recipient.",reason:safety.reason};
-      await db.from("velora_action_requests").update({status:"held",result:holdResult,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","queued");
-      await db.from("velora_action_audit").insert({organization_id:ORG_ID,action_request_id:action.id,actor_id:OWNER_ID,event_type:"email_auto_blocked_safety_gate",details:{reason:safety.reason,recipient_normalized:action.recipient.trim().toLowerCase(),business_outreach:category==="business_outreach"}});
-      skipped++; results.push({id:action.id,status:"held",reason:safety.reason}); continue;
+    const preflight=await claimAndSendEmailAction(db,{organizationId:ORG_ID,recipient:action.recipient,businessOutreach:category==="business_outreach",prospectId:action.payload?.prospect_id||null},action.id,"queued",async()=>true);
+    if(!preflight.ok) {
+      if(preflight.phase==="safety") {
+        const holdResult={error:"Outbound safety gate blocked this recipient.",reason:preflight.reason};
+        await db.from("velora_action_requests").update({status:"held",result:holdResult,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","queued");
+        await db.from("velora_action_audit").insert({organization_id:ORG_ID,action_request_id:action.id,actor_id:OWNER_ID,event_type:"email_auto_blocked_safety_gate",details:{reason:preflight.reason,recipient_normalized:action.recipient.trim().toLowerCase(),business_outreach:category==="business_outreach"}});
+        skipped++; results.push({id:action.id,status:"held",reason:preflight.reason}); continue;
+      }
+      skipped++; results.push({id:action.id,status:"skipped",reason:preflight.reason}); continue;
     }
-    const claim=await claimQueuedEmailAction(db,action.id);
-    if(!claim.ok) { skipped++; results.push({id:action.id,status:"skipped",reason:claim.reason}); continue; }
     let attemptId:string|null=null;
     let sendStarted=false;
     try {
