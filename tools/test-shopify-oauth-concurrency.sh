@@ -29,7 +29,7 @@ insert into private.commerce_oauth_states(
   state_hash, redirect_uri, expires_at, consumed_at
 ) values
 (
-  '99999999-9999-4999-8999-999999999991',
+  '99999999-9999-4999-8999-999999999996',
   '77777777-7777-4777-8777-777777777777',
   '88888888-8888-4888-8888-888888888888',
   'shopify', 'velora-race.myshopify.com',
@@ -38,7 +38,7 @@ insert into private.commerce_oauth_states(
   now() + interval '10 minutes', now()
 ),
 (
-  '99999999-9999-4999-8999-999999999992',
+  '99999999-9999-4999-8999-999999999997',
   '77777777-7777-4777-8777-777777777777',
   '88888888-8888-4888-8888-888888888888',
   'shopify', 'velora-race.myshopify.com',
@@ -54,7 +54,7 @@ insert into private.commerce_oauth_states(
   id, organization_id, user_id, provider, shop_domain, requested_scopes,
   state_hash, redirect_uri, expires_at, consumed_at
 ) values (
-  '99999999-9999-4999-8999-999999999993',
+  '99999999-9999-4999-8999-999999999998',
   '77777777-7777-4777-8777-777777777777',
   '88888888-8888-4888-8888-888888888888',
   'shopify', 'velora-consume-race.myshopify.com',
@@ -108,9 +108,9 @@ call_finalizer() {
   "
 }
 
-call_finalizer '99999999-9999-4999-8999-999999999991' 'parallel-token-a' > /tmp/shopify-finalize-a.txt &
+call_finalizer '99999999-9999-4999-8999-999999999996' 'parallel-token-a' > /tmp/shopify-finalize-a.txt &
 pid_a=$!
-call_finalizer '99999999-9999-4999-8999-999999999992' 'parallel-token-b' > /tmp/shopify-finalize-b.txt &
+call_finalizer '99999999-9999-4999-8999-999999999997' 'parallel-token-b' > /tmp/shopify-finalize-b.txt &
 pid_b=$!
 
 wait "$pid_a"
