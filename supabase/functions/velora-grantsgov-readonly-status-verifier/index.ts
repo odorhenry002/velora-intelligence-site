@@ -52,7 +52,11 @@ async function verifyOne(row: StoredOpportunity) {
     if (!Array.isArray(searchData.oppHits)) {
       return { id: row.id, outcome: "unverified", reason: "search_hits_missing_or_malformed" };
     }
-    const hitCount = Number(searchData.hitCount);\n    if (!Number.isSafeInteger(hitCount) || hitCount < 0 || hitCount > searchData.oppHits.length) {\n      return { id: row.id, outcome: "unverified", reason: "search_hit_count_inconsistent_or_truncated" };\n    }\n    const result = classifyGrantsGovRecord(
+    const hitCount = Number(searchData.hitCount);
+    if (!Number.isSafeInteger(hitCount) || hitCount < 0 || hitCount > searchData.oppHits.length) {
+      return { id: row.id, outcome: "unverified", reason: "search_hit_count_inconsistent_or_truncated" };
+    }
+    const result = classifyGrantsGovRecord(
       row,
       detail,
       searchData.oppHits as SearchHit[],
