@@ -101,4 +101,36 @@ insert into private.commerce_oauth_states(
   'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback',
   now()+interval '10 minutes'
 );
+
+-- A second state drives the combined callback/finalizer failure rehearsal.
+-- The trigger raises only for this shop, forcing the finalizer's audit INSERT
+-- to fail after it has created the actual Vault secret and connection row.
+insert into private.commerce_oauth_states(
+  id,organization_id,user_id,provider,shop_domain,requested_scopes,state_hash,redirect_uri,expires_at
+) values (
+  '44444444-4444-4444-8444-444444444444',
+  '22222222-2222-4222-8222-222222222222',
+  '33333333-3333-4333-8333-333333333333',
+  'shopify','velora-rollback.myshopify.com',
+  array['read_products','read_inventory'],
+  'a0fab1377f49a759b57f63318262ebe89fabfc990e8e93ceac2984561482b9d4',
+  'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback',
+  now()+interval '10 minutes'
+);
+
+create or replace function private.fail_rollback_shop_audit()
+returns trigger language plpgsql
+as $
+begin
+  if new.event_type='authorization_completed'
+     and new.details->>'shop_domain'='velora-rollback.myshopify.com' then
+    raise exception 'INJECTED_CALLBACK_FINALIZER_AUDIT_FAILURE';
+  end if;
+  return new;
+end;
+$;
+create trigger fail_rollback_shop_audit_before_insert
+before insert on private.commerce_integration_audit
+for each row execute function private.fail_rollback_shop_audit();
+
 notify pgrst, 'reload schema';
