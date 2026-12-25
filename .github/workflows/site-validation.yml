@@ -8,6 +8,47 @@ on:
 permissions:
   contents: read
 jobs:
+  postgres-migration-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_DB: velora_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d velora_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply migration and test trigger, RLS grants, and suppression RPC in disposable PostgreSQL
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: velora_test
+        run: psql -v ON_ERROR_STOP=1 -f tools/test-outbound-email-migration.sql
+      - name: Test concurrent atomic email-action claims in disposable PostgreSQL
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: velora_test
+        run: psql -v ON_ERROR_STOP=1 -f tools/test-outbound-email-claim-concurrency.sql
+
   validate-source:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -25,7 +66,7 @@ jobs:
       - name: Check validator syntax
         run: node --check tools/validate-site.mjs
       - name: Type-check production Edge Function sources
-        run: deno check --no-lock supabase/functions/velora-scheduled-application-preparer/index.ts supabase/functions/velora-email-auto-sender/index.ts supabase/functions/velora-canadabuys-official-reconcile/index.ts
+        run: deno check --no-lock supabase/functions/velora-scheduled-application-preparer/index.ts supabase/functions/velora-email-auto-sender/index.ts supabase/functions/velora-canadabuys-official-reconcile/index.ts supabase/functions/velora-email-reconciliation-review/index.ts
       - name: Type-check Shopify OAuth callback
         run: deno check --no-lock supabase/functions/commerce-connection-callback/index.ts
       - name: Type-check Shopify connection-start authorization
@@ -54,6 +95,12 @@ jobs:
         run: node --test tools/test-groq-queue-worker.mjs
       - name: Test real PDF extraction fixtures
         run: deno test --no-check --allow-net=www.w3.org supabase/functions/velora-scheduled-application-preparer/pdf-extraction.test.ts
+      - name: Test outbound email suppression, route gates, and permanent-only schema alignment
+        run: deno test --no-check supabase/functions/velora-email-reply-monitor/core.test.ts supabase/functions/_shared/outbound-email-safety.test.ts supabase/functions/_shared/outbound-email-reconciliation.test.ts
+      - name: Test isolated Gmail reconciliation review handler with mocked auth, database, and Gmail
+        run: deno test --no-check supabase/functions/_shared/email-reconciliation-review-handler.test.ts
+      - name: Test outbound email no-send and migration safety contracts
+        run: node --test tools/test-outbound-email-safety.mjs
       - name: Test CanadaBuys CSV reconciliation matching and closing-date rules
         run: deno test --no-check supabase/functions/velora-canadabuys-official-reconcile/csv-utils.test.ts
 
