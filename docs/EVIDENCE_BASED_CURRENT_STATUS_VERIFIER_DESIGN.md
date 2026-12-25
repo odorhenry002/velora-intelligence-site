@@ -378,3 +378,23 @@ Read-only inspection of the current `main` branch functions found existing TED a
 - Do not reuse the World Bank provenance RPC as a current-status verifier. Do not infer open status from a future deadline, a non-award notice type, successful API response, or source provenance.
 - Before extending either importer, reconcile Git main with deployed function versions and recent source-run records; verify pagination and source record semantics with bounded public fixtures; preserve lot-level state; and test that inconclusive evidence never changes current-status freshness or releases application queues.
 - No runtime code, migration, cron, deployment, production write, queue release, email, or application submission was performed as part of this audit.
+
+
+## Production World Bank deployment reconciliation — 2026-12-25
+
+Read-only inspection of Supabase project `gecptrxvdjwdtlktmmry` confirms the following live state:
+
+- `velora-scheduled-worldbank-discovery` is ACTIVE at deployed Edge Function version 17. Its deployed source SHA-256 is `8ae0063c4e966758e6c9ee2642175e3bbf3c3c33459fc65a6fcb229ecddfe6ea`.
+- The deployed source code requests `rows=200&os=0` and sets `pagesToFetch = 1`; it therefore fetches at most the latest 200 records per scheduled invocation, not 12,000.
+- Cron job `velora-worldbank-discovery-hourly` is active with schedule `17 * * * *` (once hourly).
+- The source registry row used by this function is `World Bank Group Procurement Notice dataset`, URL `https://projects.worldbank.org/en/projects-operations/procurement?srce=both`. It currently has `enabled=false`, `rights_status=open_data`, `health_status=degraded`; last error is the generic scheduled-import failure and last success is 2026-12-24 19:17:06 UTC.
+- The deployed function preflight requires enabled=true, rights_status=open_data and health_status=healthy. Because the current row fails two of these conditions, the function returns HTTP 409 before making a publisher request. Edge request logs show repeated scheduled POST 409 responses on 2026-12-25.
+- The latest source-run records show the last successful scheduled run at 2026-12-24 19:17 UTC: 200 fetched, 63 candidates, 0 inserted, 63 duplicates, and source_verified_count=0. The 20:17 UTC run failed. The hourly scheduler continued to invoke the function, but later invocations were rejected by preflight and created no new run records.
+- A separate registry row for the retired Data Catalog endpoint records historical HTTP 403/417 failures and is disabled/degraded. Do not treat its historical 12,000-row configuration as current capacity or reactivate it.
+- The source registry's current notes explicitly state one latest page of 200 notices per run. This aligns with deployed code and the successful run summaries.
+
+### Operational decision
+
+The immediate production blocker is the source registry gate, not the scheduler. Do not flip enabled or health status merely to clear the 409. First independently revalidate the current publisher endpoint and applicable terms/rights, record a successful bounded read-only health check, and then obtain authorized source-registry approval. Separately, any future pagination expansion requires bounded page limits, deduplication, rate-limit handling, backfill strategy, and tests; do not attempt to fetch 12,000 records in a single hourly execution by assumption.
+
+No registry row, function, schedule, source-run record, opportunity row, queue, migration or production setting was changed during this audit. All queries were read-only.
