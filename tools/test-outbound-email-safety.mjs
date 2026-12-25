@@ -10,13 +10,13 @@ const cases = [
 for (const [name, path] of cases) {
   test(name + " checks suppression/live prospect safety before Gmail send", async () => {
     const source = await readFile(path, "utf8");
-    assert.match(source, /import\\s*\\{[^}]*\\b(?:checkAndClaimEmailAction|claimAndSendEmailAction|sendWithOutboundSafety)\\b/s);
+    assert.match(source, /import\s*\{[^}]*\b(?:checkAndClaimEmailAction|claimAndSendEmailAction|sendWithOutboundSafety)\b/s);
     const guardCandidates = ["await claimAndSendEmailAction(", "await checkAndClaimEmailAction(", "await sendWithOutboundSafety("].map(value => source.indexOf(value)).filter(value => value >= 0);
     const guard = guardCandidates.length ? Math.min(...guardCandidates) : -1;
     if (name === "automatic sender") {
       assert.match(source, /checkAndClaimEmailAction/, "automatic route must use the shared suppression-and-claim preflight");
-      assert.match(source, /await checkAndClaimEmailAction\\([\\s\\S]*?action\\.id,"queued"\\)/, "automatic route must atomically claim queued actions after safety checks");
-      assert.match(source, /if\\(!preflight\\.ok\\)/, "automatic route must stop when safety or claim fails");
+      assert.match(source, /await checkAndClaimEmailAction\([\s\S]*?action\.id,"queued"\)/, "automatic route must atomically claim queued actions after safety checks");
+      assert.match(source, /if\(!preflight\.ok\)/, "automatic route must stop when safety or claim fails");
     }
     const providerSend = source.indexOf("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
     assert.ok(guard >= 0, "safety guard must be present");
