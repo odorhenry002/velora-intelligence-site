@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 -- Isolated callback-to-PostgREST-to-PostgreSQL/Vault integration fixture.
 -- This file runs only in a disposable GitHub Actions Supabase Postgres container.
