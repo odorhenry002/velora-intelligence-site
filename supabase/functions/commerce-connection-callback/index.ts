@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";\nimport { canonicalizeShopifyQuery, isShopifyAuthorizationDenied, isValidShopifyCallbackFields, SHOP_RE } from "../_shared/shopify-oauth.ts";
 
 const CALLBACK_PATH = "/functions/v1/commerce-connection-callback";
 const APP_RETURN_URL = "https://velora-intelligence-site.vercel.app/commerce-integrations.html";
@@ -55,7 +55,7 @@ Deno.serve(async (req: Request) => {
   const timestamp = Number(params.get("timestamp") || "0");
   const nowSeconds = Math.floor(Date.now() / 1000);
 
-  if (!SHOP_RE.test(shop) || !/^[a-f0-9]{64}$/i.test(state) || !code || !Number.isSafeInteger(timestamp)) {
+  if (!isValidShopifyCallbackFields(params)) {
     return callbackMessage("The provider callback is missing required authorization fields.");
   }
   if (Math.abs(nowSeconds - timestamp) > 600) {
@@ -92,7 +92,7 @@ Deno.serve(async (req: Request) => {
     return callbackMessage("This authorization request is invalid, expired, or already used. Restart the connection from Velora.", 409);
   }
 
-  let tokenData: any;
+  if (isShopifyAuthorizationDenied(params)) {\n    return callbackMessage("Shopify authorization was declined. No merchant credentials were requested or stored.", 403);\n  }\n  if (!code) return callbackMessage("Shopify did not return an authorization code.", 400);\n\n  let tokenData: any;
   try {
     const tokenResponse = await fetch(`https://${shop}/admin/oauth/access_token`, {
       method: "POST",
