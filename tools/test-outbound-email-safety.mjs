@@ -60,3 +60,29 @@ test("unmatched Gmail delivery notices enter a review queue without suppressing 
   assert.match(migration, /create table if not exists public\.velora_email_delivery_review/i);
   assert.match(migration, /revoke all on table public\.velora_email_delivery_review from public, anon, authenticated/i);
 });
+
+
+test("manual dispatcher restores approval only for pre-provider OAuth failure and quarantines uncertain provider outcomes", async () => {
+  const source = await readFile("supabase/functions/velora-action-dispatcher/index.ts", "utf8");
+  const claim = source.indexOf("claimApprovedEmailAction(db,action.id)");
+  const gate = source.indexOf("await sendWithOutboundSafety(");
+  const provider = source.indexOf("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
+  assert.ok(claim >= 0 && gate > claim && provider > gate, "manual action must be claimed before safety gate and provider call");
+  assert.match(source, /kind==="oauth_error"[\s\S]*?status:"approved"/, "OAuth failure before Gmail send may safely restore approval");
+  assert.match(source, /kind==="provider_error"[\s\S]*?status:"send_uncertain"/, "provider failure must enter send_uncertain");
+  assert.match(source, /status:"executed",executed_at:[\s\S]*?provider_message_id:sent\.id/, "execution requires a provider message ID");
+  assert.doesNotMatch(source, /kind==="provider_error"[\s\S]{0,500}status:"approved"/, "provider failure must never reset to approved");
+});
+
+test("automatic sender quarantines all post-send-start failures and never retries them as queued", async () => {
+  const source = await readFile("supabase/functions/velora-email-auto-sender/index.ts", "utf8");
+  const claim = source.indexOf("claimQueuedEmailAction(db,action.id)");
+  const sendStarted = source.indexOf("sendStarted=true;");
+  const provider = source.indexOf("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
+  assert.ok(claim >= 0 && sendStarted > claim && provider > sendStarted, "automatic action must be claimed before provider call");
+  assert.match(source, /if\(!response\.ok\)[\s\S]*?status:"send_uncertain"/, "non-success provider response must be quarantined");
+  assert.match(source, /status:sendStarted\?"unknown":"failed"/, "attempt record must distinguish pre-send from uncertain send");
+  assert.match(source, /status:sendStarted\?"send_uncertain":"held"/, "exceptions after send start must be quarantined, pre-send failures held");
+  assert.match(source, /\.eq\("status","sending"\)/, "final state update must only affect the claimed sending row");
+  assert.doesNotMatch(source, /status:sendStarted\?"queued"/, "uncertain sends must not be requeued automatically");
+});
