@@ -68,12 +68,12 @@ update public.global_sales_prospects
 update public.global_sales_prospects
   set lead_status='approved_to_contact'
   where id='22222222-2222-4222-8222-222222222222';
-do $$
+update public.global_sales_prospects
+  set lead_status='do_not_contact'
+  where id='22222222-2222-4222-8222-222222222222';
+do $
 begin
   begin
-    update public.global_sales_prospects
-      set lead_status='do_not_contact'
-      where id='22222222-2222-4222-8222-222222222222';
     update public.global_sales_prospects
       set lead_status='approved_to_contact'
       where id='22222222-2222-4222-8222-222222222222';
@@ -82,7 +82,7 @@ begin
     if sqlerrm like 'FAIL:%' then raise; end if;
     if sqlerrm not like 'Do Not Contact is locked%' then raise; end if;
   end;
-end $$;
+end $;
 reset role;
 
 -- Client roles have no direct table access; service role can record an idempotent suppression.
