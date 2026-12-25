@@ -33,7 +33,7 @@ insert into private.commerce_oauth_states(
   '77777777-7777-4777-8777-777777777777',
   '88888888-8888-4888-8888-888888888888',
   'shopify', 'velora-race.myshopify.com',
-  array['read_products','read_inventory'], repeat('9',64),
+  array['read_products','read_inventory'], md5('velora-shopify-race-state-a') || md5('velora-shopify-race-state-a-2'),
   'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback',
   now() + interval '10 minutes', now()
 ),
@@ -42,7 +42,7 @@ insert into private.commerce_oauth_states(
   '77777777-7777-4777-8777-777777777777',
   '88888888-8888-4888-8888-888888888888',
   'shopify', 'velora-race.myshopify.com',
-  array['read_products','read_inventory'], repeat('8',64),
+  array['read_products','read_inventory'], md5('velora-shopify-race-state-b') || md5('velora-shopify-race-state-b-2'),
   'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback',
   now() + interval '10 minutes', now()
 );
@@ -58,7 +58,7 @@ insert into private.commerce_oauth_states(
   '77777777-7777-4777-8777-777777777777',
   '88888888-8888-4888-8888-888888888888',
   'shopify', 'velora-consume-race.myshopify.com',
-  array['read_products','read_inventory'], repeat('1',64),
+  array['read_products','read_inventory'], md5('velora-shopify-consume-race-state') || md5('velora-shopify-consume-race-state-2'),
   'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback',
   now() + interval '10 minutes', null
 );
