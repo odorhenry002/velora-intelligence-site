@@ -63,3 +63,14 @@ export async function checkOutboundRecipientSafety(
   if (prospectError) return { ok: false, reason: "prospect_lookup_failed" };
   return evaluateProspectSafety(prospect, input.organizationId, input.prospectId, email);
 }
+
+/** Run the provider callback only after the live recipient safety gate passes. */
+export async function sendWithOutboundSafety<T>(
+  db: any,
+  input: { organizationId: string; recipient: string; businessOutreach: boolean; prospectId?: string | null },
+  send: () => Promise<T>
+): Promise<{ ok: true; value: T } | { ok: false; reason: string }> {
+  const safety = await checkOutboundRecipientSafety(db, input);
+  if (!safety.ok) return { ok: false, reason: safety.reason || "outbound_safety_blocked" };
+  return { ok: true, value: await send() };
+}
