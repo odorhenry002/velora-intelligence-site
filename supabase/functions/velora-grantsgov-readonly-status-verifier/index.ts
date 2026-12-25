@@ -77,10 +77,14 @@ async function verifyOne(row: StoredOpportunity) {
 export default {
   fetch: withSupabase({ auth: "secret:velora_scheduler" }, async (req, ctx) => {
     if (req.method !== "POST") return Response.json({ error: "POST required." }, { status: 405 });
-    let body: { limit?: number; ids?: string[] } = {};
-    try { body = await req.json(); } catch { /* empty body uses bounded default */ }
-    const limit = Math.max(1, Math.min(10, Number.isFinite(Number(body.limit)) ? Math.floor(Number(body.limit)) : 5));
-    if (body.ids && (!Array.isArray(body.ids) || body.ids.length > 10 || body.ids.some(id => typeof id !== "string" || id.length > 64))) {
+    let parsedBody: unknown = {};
+    try { parsedBody = await req.json(); } catch { /* empty body uses bounded default */ }
+    const body = parsedBody && typeof parsedBody === "object" && !Array.isArray(parsedBody)
+      ? parsedBody as { limit?: number; ids?: unknown }
+      : {};
+    const limitValue = Number(body.limit);
+    const limit = Math.max(1, Math.min(10, Number.isFinite(limitValue) ? Math.floor(limitValue) : 5));
+    if (body.ids !== undefined && (!Array.isArray(body.ids) || body.ids.length > 10 || body.ids.some(id => typeof id !== "string" || id.length > 64))) {
       return Response.json({ error: "ids must contain at most 10 string record IDs." }, { status: 400 });
     }
 
@@ -100,7 +104,7 @@ export default {
     for (const row of rows) results.push(await verifyOne(row));
 
     return Response.json({
-      ok: results.every(result => result.outcome !== "unverified"),
+      ok: results.length > 0 && results.every(result => result.outcome !== "unverified"),
       verifier: "Grants.gov read-only current-status verifier",
       mode: "read_only_no_persistence",
       checked: results.length,
