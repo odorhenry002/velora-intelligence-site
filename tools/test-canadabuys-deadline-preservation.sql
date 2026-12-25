@@ -22,16 +22,16 @@ CREATE TABLE public.sector_opportunities (
   updated_at timestamptz
 );
 
-\i supabase/migrations/20261225130000_preserve_unknown_canadabuys_status.sql
+\\i supabase/migrations/20261225130000_preserve_unknown_canadabuys_status.sql
 
 INSERT INTO public.sector_opportunities
-  (id, organization_id, source_name, source_record_id, title, deadline_at)
+  (id, organization_id, source_name, source_record_id, title, current_status_verification, current_status_checked_at, deadline_at)
 VALUES
-  ('00000000-0000-4000-8000-000000000001','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-NULL','Missing date','2027-02-01T18:00:00Z'),
-  ('00000000-0000-4000-8000-000000000002','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-BAD','Malformed date','2027-02-02T18:00:00Z'),
-  ('00000000-0000-4000-8000-000000000003','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-EXP','Expired date','2027-02-03T18:00:00Z'),
-  ('00000000-0000-4000-8000-000000000004','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-OPEN','Explicit open','2027-02-04T18:00:00Z'),
-  ('00000000-0000-4000-8000-000000000005','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-CLOSED','Explicit closed','2027-02-05T18:00:00Z');
+  ('00000000-0000-4000-8000-000000000001','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-NULL','Missing date','verified_open','2026-12-20T12:00:00Z','2027-02-01T18:00:00Z'),
+  ('00000000-0000-4000-8000-000000000002','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-BAD','Malformed date','verified_open','2026-12-20T12:00:00Z','2027-02-02T18:00:00Z'),
+  ('00000000-0000-4000-8000-000000000003','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-EXP','Expired date',NULL,NULL,'2027-02-03T18:00:00Z'),
+  ('00000000-0000-4000-8000-000000000004','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-OPEN','Explicit open',NULL,NULL,'2027-02-04T18:00:00Z'),
+  ('00000000-0000-4000-8000-000000000005','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-CLOSED','Explicit closed',NULL,NULL,'2027-02-05T18:00:00Z');
 
 SELECT public.velora_reconcile_canadabuys_records(
   '[
@@ -48,16 +48,22 @@ SELECT public.velora_reconcile_canadabuys_records(
 DO $$
 DECLARE r record;
 BEGIN
-  SELECT deadline_at, current_status_verification INTO r
-  FROM public.sector_opportunities WHERE source_record_id = 'REF-NULL';
-  IF r.deadline_at IS DISTINCT FROM '2027-02-01T18:00:00Z'::timestamptz OR r.current_status_verification <> 'unverified' THEN
-    RAISE EXCEPTION 'FAIL: null incoming date erased stored deadline or status was not unverified';
+  SELECT deadline_at, current_status_verification, current_status_checked_at,
+         match_explanation->'source_verification'->>'outcome' AS attempt_outcome
+  INTO r FROM public.sector_opportunities WHERE source_record_id = 'REF-NULL';
+  IF r.deadline_at IS DISTINCT FROM '2027-02-01T18:00:00Z'::timestamptz
+     OR r.current_status_verification <> 'verified_open'
+     OR r.current_status_checked_at IS DISTINCT FROM '2026-12-20T12:00:00Z'::timestamptz
+     OR r.attempt_outcome <> 'unverified' THEN
+    RAISE EXCEPTION 'FAIL: null-date inconclusive attempt changed prior status/freshness or failed to record attempt';
   END IF;
 
-  SELECT deadline_at, current_status_verification INTO r
-  FROM public.sector_opportunities WHERE source_record_id = 'REF-BAD';
-  IF r.deadline_at IS DISTINCT FROM '2027-02-02T18:00:00Z'::timestamptz OR r.current_status_verification <> 'unverified' THEN
-    RAISE EXCEPTION 'FAIL: malformed incoming date (normalized to null) erased stored deadline';
+  SELECT deadline_at, current_status_verification, current_status_checked_at
+  INTO r FROM public.sector_opportunities WHERE source_record_id = 'REF-BAD';
+  IF r.deadline_at IS DISTINCT FROM '2027-02-02T18:00:00Z'::timestamptz
+     OR r.current_status_verification <> 'verified_open'
+     OR r.current_status_checked_at IS DISTINCT FROM '2026-12-20T12:00:00Z'::timestamptz THEN
+    RAISE EXCEPTION 'FAIL: malformed-date inconclusive attempt erased deadline or refreshed/downgraded prior status';
   END IF;
 
   SELECT deadline_at, current_status_verification INTO r
@@ -79,4 +85,4 @@ BEGIN
   END IF;
 END $$;
 
-SELECT 'PASS: CanadaBuys null/malformed deadline preservation and tri-state status regression' AS result;
+SELECT 'PASS: CanadaBuys deadline preservation, tri-state status, and inconclusive freshness regression' AS result;
