@@ -1,0 +1,126 @@
+-- Shopify OAuth callback finalization. Service-role-only; never expose provider tokens to browser roles.
+create or replace function public.velora_finalize_shopify_oauth(
+  p_state_id uuid,
+  p_shop_domain text,
+  p_granted_scopes text[],
+  p_token_secret text,
+  p_access_expires_at timestamptz,
+  p_refresh_expires_at timestamptz
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_state record;
+  v_secret_id uuid;
+  v_connection_id uuid;
+  v_secret_name text;
+begin
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
+    raise insufficient_privilege using message = 'Service role required';
+  end if;
+
+  if p_state_id is null
+     or p_shop_domain !~ '^[a-z0-9][a-z0-9-]*[.]myshopify[.]com$'
+     or coalesce(array_length(p_granted_scopes, 1), 0) = 0
+     or nullif(p_token_secret, '') is null
+     or length(p_token_secret) > 20000 then
+    raise invalid_parameter_value using message = 'Invalid Shopify OAuth finalization input';
+  end if;
+
+  select s.id, s.organization_id, s.user_id, s.provider, s.shop_domain,
+         s.requested_scopes, s.expires_at, s.consumed_at
+    into v_state
+  from private.commerce_oauth_states s
+  where s.id = p_state_id
+  for update;
+
+  if not found
+     or v_state.provider <> 'shopify'
+     or v_state.shop_domain <> p_shop_domain
+     or v_state.consumed_at is null
+     or v_state.consumed_at > v_state.expires_at
+     or not (p_granted_scopes @> v_state.requested_scopes
+             and v_state.requested_scopes @> p_granted_scopes) then
+    raise insufficient_privilege using message = 'OAuth state or granted scopes are invalid';
+  end if;
+
+  v_secret_name := 'velora-shopify-' || v_state.organization_id::text || '-' || p_shop_domain;
+
+  select c.id, c.token_secret_id
+    into v_connection_id, v_secret_id
+  from private.commerce_provider_connections c
+  where c.organization_id = v_state.organization_id
+    and c.provider = 'shopify'
+    and c.external_account_ref = p_shop_domain
+  for update;
+
+  if v_secret_id is null then
+    select vault.create_secret(
+      p_token_secret,
+      v_secret_name,
+      'Velora Shopify offline access credentials; managed only by the server-side commerce connector.',
+      null
+    ) into v_secret_id;
+  else
+    perform vault.update_secret(
+      v_secret_id,
+      p_token_secret,
+      v_secret_name,
+      'Velora Shopify offline access credentials; managed only by the server-side commerce connector.',
+      null
+    );
+  end if;
+
+  insert into private.commerce_provider_connections (
+    organization_id, provider, display_name, external_account_ref,
+    connection_status, granted_scopes, token_secret_id,
+    created_by, metadata, updated_at
+  ) values (
+    v_state.organization_id, 'shopify', p_shop_domain, p_shop_domain,
+    'authorized', p_granted_scopes, v_secret_id,
+    v_state.user_id,
+    jsonb_build_object(
+      'authorization_method', 'oauth',
+      'token_type', 'offline',
+      'access_expires_at', p_access_expires_at,
+      'refresh_expires_at', p_refresh_expires_at,
+      'last_authorized_at', now()
+    ),
+    now()
+  )
+  on conflict (organization_id, provider, external_account_ref)
+  do update set
+    display_name = excluded.display_name,
+    connection_status = 'authorized',
+    granted_scopes = excluded.granted_scopes,
+    token_secret_id = excluded.token_secret_id,
+    metadata = private.commerce_provider_connections.metadata || excluded.metadata,
+    last_error_code = null,
+    last_error_at = null,
+    updated_at = now()
+  returning id into v_connection_id;
+
+  insert into private.commerce_integration_audit (
+    organization_id, connection_id, actor_user_id,
+    event_type, outcome, details
+  ) values (
+    v_state.organization_id, v_connection_id, v_state.user_id,
+    'authorization_completed', 'success',
+    jsonb_build_object(
+      'provider', 'shopify',
+      'shop_domain', p_shop_domain,
+      'granted_scopes', p_granted_scopes,
+      'access_expires_at', p_access_expires_at,
+      'refresh_expires_at', p_refresh_expires_at
+    )
+  );
+
+  return v_connection_id;
+end;
+$function$;
+
+revoke all on function public.velora_finalize_shopify_oauth(uuid,text,text[],text,timestamptz,timestamptz) from public, anon, authenticated;
+grant execute on function public.velora_finalize_shopify_oauth(uuid,text,text[],text,timestamptz,timestamptz) to service_role;
