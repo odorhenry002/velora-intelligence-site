@@ -27,7 +27,7 @@ create table public.global_sales_prospects (
 create table public.velora_action_requests (id uuid primary key default gen_random_uuid());
 grant select, update on public.global_sales_prospects to authenticated;
 
-\ir supabase/migrations/20261224235000_velora_email_suppressions.sql
+\i supabase/migrations/20261224235000_velora_email_suppressions.sql
 
 insert into public.organizations(id, owner_id)
 values ('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
