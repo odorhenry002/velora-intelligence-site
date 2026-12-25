@@ -10,7 +10,7 @@ const CALLBACK_PATH = "/functions/v1/commerce-connection-callback";
 const APP_RETURN_URL = "https://velora-intelligence-site.vercel.app/commerce-integrations.html";
 
 type RpcResult = { data: any; error: any };
-type AdminClient = { rpc: (name: string, args: Record<string, unknown>) => Promise<RpcResult> };
+type AdminClient = { rpc: (name: string, args: Record<string, unknown>) => PromiseLike<RpcResult> };
 export type ShopifyCallbackDependencies = {
   env: (name: string) => string;
   createAdmin: (url: string, key: string) => AdminClient;
