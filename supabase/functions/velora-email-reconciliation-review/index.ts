@@ -19,9 +19,6 @@ function response(req: Request, status: number, body: Record<string, unknown>) {
 function decode64(value: string): Uint8Array {
   return Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
 }
-function encodeBase64Url(value: string): string {
-  return value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4);
-}
 async function gmailAccessToken(db: any, organizationId: string, ownerId: string) {
   const clientId = env("GOOGLE_CLIENT_ID");
   const clientSecret = env("GOOGLE_CLIENT_SECRET");
