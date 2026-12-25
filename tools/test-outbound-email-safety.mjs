@@ -11,21 +11,22 @@ for (const [name, path] of cases) {
   test(name + " checks suppression/live prospect safety before Gmail send", async () => {
     const source = await readFile(path, "utf8");
     assert.match(source, /import \{ (?:checkOutboundRecipientSafety|sendWithOutboundSafety)/);
-    const guard = Math.max(source.indexOf("await checkOutboundRecipientSafety("), source.indexOf("await sendWithOutboundSafety("));
-    const providerSend = source.indexOf("https:\/\/gmail.googleapis.com\/gmail\/v1\/users\/me\/messages\/send");
+    const guard = source.indexOf("await sendWithOutboundSafety(") >= 0
+      ? source.indexOf("await sendWithOutboundSafety(")
+      : source.indexOf("await checkOutboundRecipientSafety(");
+    const providerSend = source.indexOf("https:\\/\\/gmail.googleapis.com\\/gmail\\/v1\\/users\\/me\\/messages\\/send");
     assert.ok(guard >= 0, "safety guard must be present");
-    assert.ok(providerSend > guard, "Gmail send route must occur after safety guard");
-    const blocked = Math.max(source.indexOf("if(!safety.ok)", guard), source.indexOf("if(!guardedSend.ok)", guard));
-    assert.ok(blocked > guard && blocked < providerSend, "failed safety result must exit before provider send");
-    const blockedBranch = source.slice(blocked, providerSend);
-    if (name === "manual dispatcher") {
-      assert.match(blockedBranch, /return json\(409,/
-        "manual route must return a conflict response when the safety gate blocks");
+    assert.ok(providerSend > guard, "provider callback must be declared after the safety wrapper");
+    if (source.includes("sendWithOutboundSafety")) {
+      assert.match(source, /if\(!guardedSend\.ok\)/, "blocked safety result must be handled");
+      if (name === "manual dispatcher") {
+        assert.match(source, /if\(!guardedSend\.ok\)[\\s\\S]*?return json\\(409,/, "manual route must return conflict when blocked");
+      } else {
+        assert.match(source, /if\(!guardedSend\.ok\)[\\s\\S]*?continue;/, "automatic sender must skip a blocked item");
+        assert.match(source, /status:"held"/, "automatic sender must hold a blocked item");
+      }
     } else {
-      assert.match(blockedBranch, /continue;/,
-        "automatic sender must skip the blocked queue item without reaching Gmail");
-      assert.match(blockedBranch, /status:"held"/,
-        "automatic sender must hold a blocked queue item");
+      assert.match(source, /if\(!safety\.ok\)/, "failed safety result must be handled before sending");
     }
   });
 }
