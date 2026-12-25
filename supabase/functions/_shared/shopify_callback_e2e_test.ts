@@ -26,7 +26,7 @@ async function postgrestRpc(
   name:string,
   args:Record<string,unknown>,
 ):Promise<{data:any;error:any}> {
-  const response=await fetch(baseUrl.replace(/\\/$/,"")+"/rpc/"+encodeURIComponent(name),{
+  const response=await fetch(baseUrl.replace(/\/$/,"")+"/rpc/"+encodeURIComponent(name),{
     method:"POST",
     headers:{
       "apikey":jwt,
