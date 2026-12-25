@@ -97,7 +97,7 @@ begin
     connection_status = 'authorized',
     granted_scopes = excluded.granted_scopes,
     token_secret_id = excluded.token_secret_id,
-    metadata = private.commerce_provider_connections.metadata || excluded.metadata,
+    metadata = commerce_provider_connections.metadata || excluded.metadata,
     last_error_code = null,
     last_error_at = null,
     updated_at = now()
