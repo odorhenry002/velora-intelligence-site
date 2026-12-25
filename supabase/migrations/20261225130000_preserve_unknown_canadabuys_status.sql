@@ -41,15 +41,18 @@ BEGIN
       current_status_verification = CASE
         WHEN incoming.is_open IS TRUE THEN 'verified_open'
         WHEN incoming.is_open IS FALSE THEN 'verified_not_open'
-        ELSE 'unverified'
+        ELSE so.current_status_verification
       END,
-      current_status_checked_at = now(),
+      current_status_checked_at = CASE
+        WHEN incoming.is_open IS NULL THEN so.current_status_checked_at
+        ELSE now()
+      END,
       deadline_at = COALESCE(incoming.deadline_at, so.deadline_at),
       match_explanation = COALESCE(so.match_explanation, '{}'::jsonb)
         || jsonb_build_object(
           'source_verification',
           jsonb_build_object(
-            'checked_at', now(),
+            'attempted_at', now(),
             'method', 'official_canadabuys_csv_reference_and_title_match',
             'outcome', CASE
               WHEN incoming.is_open IS TRUE THEN 'verified_open'
@@ -64,7 +67,7 @@ BEGIN
             'detail', CASE
               WHEN incoming.is_open IS TRUE THEN 'Official CanadaBuys reference/title matched; tender status is Open and a valid future closing date exists. Bidder eligibility remains unverified.'
               WHEN incoming.is_open IS FALSE THEN 'Official CanadaBuys reference/title matched; source explicitly indicates a non-open or expired tender. Bidder eligibility remains unverified.'
-              ELSE 'Official CanadaBuys reference/title matched, but status or closing-date evidence is insufficient to classify the notice as open or closed. Current status remains unverified.'
+              ELSE 'Official CanadaBuys reference/title matched, but status or closing-date evidence is insufficient to classify the notice as open or closed. The inconclusive attempt is recorded without changing the last status decision or refreshing its freshness timestamp.'
             END
           )
         ),
@@ -74,21 +77,21 @@ BEGIN
       AND so.organization_id = 'fe577b61-ce5a-4a47-9663-32cf9a19b2d7'::uuid
       AND so.source_name = 'CanadaBuys — Open Tender Notices CSV'
       AND (
-        upper(regexp_replace(COALESCE(so.source_record_id, ''), '\s', '', 'g')) =
-          upper(regexp_replace(COALESCE(incoming.matched_reference, ''), '\s', '', 'g'))
+        upper(regexp_replace(COALESCE(so.source_record_id, ''), '\\s', '', 'g')) =
+          upper(regexp_replace(COALESCE(incoming.matched_reference, ''), '\\s', '', 'g'))
         OR
-        upper(regexp_replace(COALESCE(so.source_reference_id, ''), '\s', '', 'g')) =
-          upper(regexp_replace(COALESCE(incoming.matched_reference, ''), '\s', '', 'g'))
+        upper(regexp_replace(COALESCE(so.source_reference_id, ''), '\\s', '', 'g')) =
+          upper(regexp_replace(COALESCE(incoming.matched_reference, ''), '\\s', '', 'g'))
       )
-      AND lower(regexp_replace(btrim(so.title), '\s+', ' ', 'g')) =
-          lower(regexp_replace(btrim(incoming.title), '\s+', ' ', 'g'))
-    RETURNING so.current_status_verification
+      AND lower(regexp_replace(btrim(so.title), '\\s+', ' ', 'g')) =
+          lower(regexp_replace(btrim(incoming.title), '\\s+', ' ', 'g'))
+    RETURNING incoming.is_open AS incoming_is_open
   )
   SELECT
     count(*)::integer,
-    count(*) FILTER (WHERE current_status_verification = 'verified_open')::integer,
-    count(*) FILTER (WHERE current_status_verification = 'verified_not_open')::integer,
-    count(*) FILTER (WHERE current_status_verification = 'unverified')::integer
+    count(*) FILTER (WHERE incoming_is_open IS TRUE)::integer,
+    count(*) FILTER (WHERE incoming_is_open IS FALSE)::integer,
+    count(*) FILTER (WHERE incoming_is_open IS NULL)::integer
   INTO v_updated, v_verified_open, v_verified_not_open, v_unverified
   FROM updated;
 
