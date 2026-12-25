@@ -51,6 +51,35 @@ jobs:
       - name: Test CanadaBuys CSV reconciliation matching and closing-date rules
         run: deno test --no-check supabase/functions/velora-canadabuys-official-reconcile/csv-utils.test.ts
 
+  validate-shopify-vault-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      supabase-postgres:
+        image: supabase/postgres:17.12.0.013
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+          POSTGRES_USER: supabase_admin
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U supabase_admin -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Verify real Supabase Vault create and update rollback
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/shopify_vault_runtime_test.sql
+
   validate-shopify-migration:
     runs-on: ubuntu-latest
     timeout-minutes: 10
