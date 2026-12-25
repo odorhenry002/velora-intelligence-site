@@ -1,4 +1,4 @@
 /** Fail-closed email automation switch. Only the exact string "false" releases the pause. */
-export function isEmailAutomationPaused(value: string | null | undefined): boolean {
+export function isEmailAutomationPaused(value) {
   return value !== "false";
 }
