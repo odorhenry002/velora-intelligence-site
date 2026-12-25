@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { claimAndSendEmailAction, sendWithOutboundSafety } from "../_shared/outbound-email-safety.ts";
+import { claimAndSendEmailAction } from "../_shared/outbound-email-safety.ts";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
 const json=(status:number,body:Record<string,unknown>)=>new Response(JSON.stringify(body),{status,headers:cors});
 const env=(key:string)=>Deno.env.get(key)||"";
