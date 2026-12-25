@@ -5,7 +5,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
-END $$;
+END $$$;
 
 CREATE TABLE public.sector_opportunities (
   id uuid PRIMARY KEY,
@@ -85,9 +85,9 @@ BEGIN
   IF r.deadline_at IS DISTINCT FROM '2027-02-05T18:00:00Z'::timestamptz OR r.current_status_verification <> 'verified_not_open' THEN
     RAISE EXCEPTION 'FAIL: explicitly closed tender did not preserve its prior valid deadline';
   END IF;
-END $;
+END $$;
 
-DO $
+DO $$
 DECLARE r record;
 BEGIN
   SELECT deadline_at, current_status_verification
@@ -96,6 +96,6 @@ BEGIN
      OR r.current_status_verification <> 'verified_open' THEN
     RAISE EXCEPTION 'FAIL: whitespace-normalized reference/title match did not reconcile the CanadaBuys record';
   END IF;
-END $;
+END $$;
 
 SELECT 'PASS: CanadaBuys deadline preservation, tri-state status, and inconclusive freshness regression' AS result;
