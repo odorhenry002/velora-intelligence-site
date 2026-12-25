@@ -1,7 +1,17 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { claimAndSendEmailAction } from "../_shared/outbound-email-safety.ts";
-const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
-const json=(status:number,body:Record<string,unknown>)=>new Response(JSON.stringify(body),{status,headers:cors});
+const ALLOWED_ORIGINS = new Set([
+ "https://velora-intelligence-site.vercel.app",
+ "https://odorhenry002.github.io",
+ "https://velora-intelligence-site.netlify.app"
+]);
+const cors=(req:Request)=>{
+ const headers=new Headers({"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json","Vary":"Origin"});
+ const origin=req.headers.get("Origin")||"";
+ if(ALLOWED_ORIGINS.has(origin))headers.set("Access-Control-Allow-Origin",origin);
+ return headers;
+};
+const json=(req:Request,status:number,body:Record<string,unknown>)=>new Response(JSON.stringify(body),{status,headers:cors(req)});
 const env=(key:string)=>Deno.env.get(key)||"";
 const b64url=(v:string)=>btoa(unescape(encodeURIComponent(v))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
 function decode64url(v:string){const s=v.replace(/-/g,"+").replace(/_/g,"/");const bin=atob(s+"=".repeat((4-s.length%4)%4));return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));}
@@ -9,23 +19,24 @@ async function gmailAccessToken(db:any,organizationId:string){const clientId=env
 function headersOf(m:any){const out:Record<string,string>={};for(const h of m.payload?.headers||[])out[String(h.name||"").toLowerCase()]=h.value||"";return out;}
 function bodyOf(payload:any):string{const all:any[]=[];const walk=(p:any)=>{if(p?.body?.data)all.push({mime:p.mimeType||"",data:p.body.data});for(const x of p?.parts||[])walk(x);};walk(payload);const part=all.find(x=>x.mime==="text/plain")||all.find(x=>x.mime==="text/html")||all[0];if(!part)return "";const value=decode64url(part.data);return part.mime==="text/html"?value.replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim():value;}
 Deno.serve(async(req:Request)=>{
- if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
- if(req.method!=="POST")return json(405,{error:"POST required"});
+ if(req.method==="OPTIONS"){const origin=req.headers.get("Origin")||"";if(origin&&!ALLOWED_ORIGINS.has(origin))return new Response("Origin not allowed",{status:403});return new Response("ok",{headers:cors(req)});}
+ if(req.method!=="POST")return json(req,405,{error:"POST required"});
+ const origin=req.headers.get("Origin")||"";if(origin&&!ALLOWED_ORIGINS.has(origin))return json(req,403,{error:"Origin not allowed"});
  const url=env("SUPABASE_URL"),anon=env("SUPABASE_ANON_KEY"),service=env("SUPABASE_SERVICE_ROLE_KEY");
- if(!url||!anon||!service)return json(503,{error:"Backend configuration unavailable"});
- const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");if(!token)return json(401,{error:"Sign-in required"});
+ if(!url||!anon||!service)return json(req,503,{error:"Backend configuration unavailable"});
+ const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");if(!token)return json(req,401,{error:"Sign-in required"});
  const userClient=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${token}`}}});
- const {data:userData,error:userError}=await userClient.auth.getUser(token);if(userError||!userData.user)return json(401,{error:"Invalid session"});
- let body:any;try{body=await req.json();}catch{return json(400,{error:"Valid JSON required"});}
+ const {data:userData,error:userError}=await userClient.auth.getUser(token);if(userError||!userData.user)return json(req,401,{error:"Invalid session"});
+ let body:any;try{body=await req.json();}catch{return json(req,400,{error:"Valid JSON required"});}
  const db=createClient(url,service,{auth:{persistSession:false}});
 
  if(body.mode==="gmail_sync"){
-   if(!body.organization_id||!/^[0-9a-f-]{36}$/i.test(body.organization_id))return json(400,{error:"Valid organization_id required"});
+   if(!body.organization_id||!/^[0-9a-f-]{36}$/i.test(body.organization_id))return json(req,400,{error:"Valid organization_id required"});
    const {data:org}=await db.from("organizations").select("id,owner_id").eq("id",body.organization_id).maybeSingle();
-   if(!org||org.owner_id!==userData.user.id)return json(403,{error:"Workspace owner approval required"});
-   let gmail:{accessToken:string,email:string};try{gmail=await gmailAccessToken(db,org.id);}catch(e){return json(503,{error:(e as Error).message});}const access=gmail.accessToken;const sender=gmail.email;
+   if(!org||org.owner_id!==userData.user.id)return json(req,403,{error:"Workspace owner approval required"});
+   let gmail:{accessToken:string,email:string};try{gmail=await gmailAccessToken(db,org.id);}catch(e){return json(req,503,{error:(e as Error).message});}const access=gmail.accessToken;const sender=gmail.email;
    const {data:threads,error:threadErr}=await db.from("velora_negotiation_threads").select("id,provider_thread_id,subject,counterparty_email").eq("organization_id",org.id).not("provider_thread_id","is",null).limit(50);
-   if(threadErr)return json(500,{error:"Could not load negotiation threads"});
+   if(threadErr)return json(req,500,{error:"Could not load negotiation threads"});
    let imported=0,checked=0,failures=0;
    for(const t of threads||[]){
      checked++;
@@ -45,21 +56,21 @@ Deno.serve(async(req:Request)=>{
      }
    }
    await db.from("velora_action_audit").insert({organization_id:org.id,actor_id:userData.user.id,event_type:"gmail_negotiation_sync",details:{threads_checked:checked,inbound_messages_imported:imported,failures}});
-   return json(200,{ok:true,threads_checked:checked,inbound_messages_imported:imported,thread_fetch_failures:failures});
+   return json(req,200,{ok:true,threads_checked:checked,inbound_messages_imported:imported,thread_fetch_failures:failures});
  }
- if(!body.action_id||!/^[0-9a-f-]{36}$/i.test(body.action_id))return json(400,{error:"Valid action_id required"});
- if(!["email_send","portal_submit"].includes(body.mode||""))return json(400,{error:"Unsupported execution mode"});
+ if(!body.action_id||!/^[0-9a-f-]{36}$/i.test(body.action_id))return json(req,400,{error:"Valid action_id required"});
+ if(!["email_send","portal_submit"].includes(body.mode||""))return json(req,400,{error:"Unsupported execution mode"});
  const {data:action,error:actionError}=await db.from("velora_action_requests").select("*").eq("id",body.action_id).maybeSingle();
- if(actionError||!action)return json(404,{error:"Action not found"});
+ if(actionError||!action)return json(req,404,{error:"Action not found"});
  const {data:org}=await db.from("organizations").select("id,owner_id").eq("id",action.organization_id).maybeSingle();
- if(!org||org.owner_id!==userData.user.id)return json(403,{error:"Workspace owner approval required"});
- if(action.status!=="approved")return json(409,{error:"Action must be approved before execution"});
- if(action.executed_at)return json(409,{error:"This action already has an execution record",result:action.result});
+ if(!org||org.owner_id!==userData.user.id)return json(req,403,{error:"Workspace owner approval required"});
+ if(action.status!=="approved")return json(req,409,{error:"Action must be approved before execution"});
+ if(action.executed_at)return json(req,409,{error:"This action already has an execution record",result:action.result});
  if(body.mode==="email_send"){
-   if(!["email","negotiation"].includes(action.action_type))return json(400,{error:"This action is not an email or negotiation message"});
-   if(!action.recipient||!action.subject||!action.message_body)return json(400,{error:"Recipient, subject and message body are required"});
+   if(!["email","negotiation"].includes(action.action_type))return json(req,400,{error:"This action is not an email or negotiation message"});
+   if(!action.recipient||!action.subject||!action.message_body)return json(req,400,{error:"Recipient, subject and message body are required"});
    const {data:policy}=await db.from("velora_communication_policies").select("*").eq("organization_id",action.organization_id).maybeSingle();
-   if(!policy?.email_enabled)return json(409,{error:"Email workflow is disabled in workspace policy"});
+   if(!policy?.email_enabled)return json(req,409,{error:"Email workflow is disabled in workspace policy"});
    const businessOutreach=String(action.payload?.auto_send_category||"")==="business_outreach"||!!action.payload?.prospect_id;
    const guardedSend=await claimAndSendEmailAction(db,{organizationId:action.organization_id,recipient:action.recipient,businessOutreach,prospectId:action.payload?.prospect_id||null},action.id,"approved",async()=>{
      let gmail:{accessToken:string,email:string};
@@ -75,18 +86,18 @@ Deno.serve(async(req:Request)=>{
      }
    });
    if(!guardedSend.ok){
-     if(guardedSend.phase==="claim") return json(409,{error:"This email action is already being executed or is no longer approved.",reason:guardedSend.reason});
+     if(guardedSend.phase==="claim") return json(req,409,{error:"This email action is already being executed or is no longer approved.",reason:guardedSend.reason});
      await db.from("velora_action_requests").update({status:"failed",result:{error:"Outbound safety gate blocked this recipient.",reason:guardedSend.reason},updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","approved");
      await db.from("velora_action_audit").insert({organization_id:action.organization_id,action_request_id:action.id,actor_id:userData.user.id,event_type:"email_send_blocked_safety_gate",details:{reason:guardedSend.reason,recipient_normalized:action.recipient.trim().toLowerCase(),business_outreach:businessOutreach}});
-     return json(409,{error:"Outbound safety gate blocked this recipient.",reason:guardedSend.reason});
+     return json(req,409,{error:"Outbound safety gate blocked this recipient.",reason:guardedSend.reason});
    }
    if(guardedSend.value.kind==="oauth_error"){
      await db.from("velora_action_requests").update({status:"approved",result:{error:guardedSend.value.message},updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
-     return json(503,{error:guardedSend.value.message});
+     return json(req,503,{error:guardedSend.value.message});
    }
    if(guardedSend.value.kind==="provider_error"){
      await db.from("velora_action_requests").update({status:"send_uncertain",result:{error:"Gmail did not confirm message acceptance. Do not retry automatically; check the mailbox."},updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
-     return json(502,{error:"Gmail did not confirm message acceptance; check the mailbox before retrying"});
+     return json(req,502,{error:"Gmail did not confirm message acceptance; check the mailbox before retrying"});
    }
    const {sent,sender}=guardedSend.value;
    const result={provider:"gmail",provider_message_id:sent.id,thread_id:sent.threadId||null,note:"Gmail confirmed message acceptance."};
@@ -94,19 +105,19 @@ Deno.serve(async(req:Request)=>{
    if(finalizeError||!finalized?.id){
      const diagnostic={error:"Gmail accepted the message, but Velora could not confirm the action record was finalized. Do not retry; reconcile the Sent mailbox and action record.",provider_message_id:sent.id,thread_id:sent.threadId||null,finalization_error:String(finalizeError?.message||"claimed action row was not updated").slice(0,300)};
      await db.from("velora_action_requests").update({status:"send_uncertain",result:diagnostic,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
-     return json(502,{error:"Gmail accepted the message, but action finalization is unconfirmed. Do not retry.",result:diagnostic});
+     return json(req,502,{error:"Gmail accepted the message, but action finalization is unconfirmed. Do not retry.",result:diagnostic});
    }
    if(action.action_type==="negotiation"&&sent.threadId){
      const {data:thread}=await db.from("velora_negotiation_threads").upsert({organization_id:action.organization_id,action_request_id:action.id,application_id:action.application_id||null,counterparty_email:action.recipient,subject:action.subject,channel:"email",state:"active",provider_thread_id:sent.threadId,created_by:userData.user.id,updated_at:new Date().toISOString()},{onConflict:"organization_id,provider_thread_id"}).select("id").single();
      if(thread)await db.from("velora_negotiation_messages").insert({organization_id:action.organization_id,thread_id:thread.id,direction:"outbound",provider_message_id:sent.id,sender,recipient:action.recipient,subject:action.subject,body:action.message_body,approval_status:"sent",sent_at:new Date().toISOString(),created_by:userData.user.id,metadata:{action_request_id:action.id}});
    }
    await db.from("velora_action_audit").insert({organization_id:action.organization_id,action_request_id:action.id,actor_id:userData.user.id,event_type:"email_sent",details:result});
-   return json(200,{ok:true,result});
+   return json(req,200,{ok:true,result});
  }
  const connectorId=action.payload?.connector_id;
- if(connectorId){const {data:c}=await db.from("velora_portal_connectors").select("*").eq("id",connectorId).eq("organization_id",action.organization_id).maybeSingle();if(c?.integration_enabled&&c.integration_status==="verified"&&(c.supported_actions||[]).includes("submit"))return json(501,{error:"No executable adapter is registered in this dispatcher. Execution safely blocked."});}
+ if(connectorId){const {data:c}=await db.from("velora_portal_connectors").select("*").eq("id",connectorId).eq("organization_id",action.organization_id).maybeSingle();if(c?.integration_enabled&&c.integration_status==="verified"&&(c.supported_actions||[]).includes("submit"))return json(req,501,{error:"No executable adapter is registered in this dispatcher. Execution safely blocked."});}
  const {data:attempt,error:attemptError}=await db.from("velora_portal_submission_attempts").insert({organization_id:action.organization_id,action_request_id:action.id,connector_id:connectorId||null,initiated_by:userData.user.id,attempt_mode:"manual_handoff",status:"awaiting_human",evidence:{target_url:action.target_url||null,note:"No verified portal adapter is configured. Human portal hand-off required."}}).select("id,status").single();
- if(attemptError)return json(500,{error:"Could not record portal hand-off"});
+ if(attemptError)return json(req,500,{error:"Could not record portal hand-off"});
  await db.from("velora_action_audit").insert({organization_id:action.organization_id,action_request_id:action.id,actor_id:userData.user.id,event_type:"portal_manual_handoff_prepared",details:{attempt_id:attempt.id,target_url:action.target_url||null}});
- return json(200,{ok:true,mode:"manual_handoff",attempt,note:"No portal form was submitted. Continue in the official portal and record its confirmation reference."});
+ return json(req,200,{ok:true,mode:"manual_handoff",attempt,note:"No portal form was submitted. Continue in the official portal and record its confirmation reference."});
 });
