@@ -120,7 +120,7 @@ insert into private.commerce_oauth_states(
 
 create or replace function private.fail_rollback_shop_audit()
 returns trigger language plpgsql
-as $
+as $$
 begin
   if new.event_type='authorization_completed'
      and new.details->>'shop_domain'='velora-rollback.myshopify.com' then
@@ -128,7 +128,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 create trigger fail_rollback_shop_audit_before_insert
 before insert on private.commerce_integration_audit
 for each row execute function private.fail_rollback_shop_audit();
