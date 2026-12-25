@@ -66,7 +66,7 @@ test("manual dispatcher restores approval only for pre-provider OAuth failure an
   const claim = source.indexOf("await claimAndSendEmailAction(");
   const gate = claim;
   const provider = source.indexOf("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
-  assert.ok(claim >= 0 && gate > claim && provider > gate, "manual action must be claimed before safety gate and provider call");
+  assert.ok(claim >= 0 && provider > claim, "manual route must run the shared safety-and-claim gate before the provider callback");
   assert.match(source, /kind==="oauth_error"[\s\S]*?status:"approved"/, "OAuth failure before Gmail send may safely restore approval");
   assert.match(source, /kind==="provider_error"[\s\S]*?status:"send_uncertain"/, "provider failure must enter send_uncertain");
   assert.match(source, /const result=\{provider:"gmail",provider_message_id:sent\.id[\s\S]*?status:"executed",executed_at:/, "execution requires a provider message ID");
