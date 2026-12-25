@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { checkOutboundRecipientSafety } from "../_shared/outbound-email-safety.ts";
+import { checkOutboundRecipientSafety, sendWithOutboundSafety } from "../_shared/outbound-email-safety.ts";
 import { withSupabase } from "npm:@supabase/server@1";
 import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
@@ -211,11 +211,20 @@ export default { fetch: withSupabase({auth:"secret:velora_scheduler"}, async(req
           attemptId=attempt.id;
         }
       }
-      const access=await accessToken(db,ORG_ID);
-      const raw=buildRaw(action.recipient,cleanHeader(action.subject),String(action.message_body),attachment);
-      sendStarted=true;
-      const response=await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send",{method:"POST",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},body:JSON.stringify({raw})});
-      const data=await response.json();
+      const guardedSend=await sendWithOutboundSafety(db,{organizationId:ORG_ID,recipient:action.recipient,businessOutreach:category==="business_outreach",prospectId:action.payload?.prospect_id||null},async()=>{
+        const access=await accessToken(db,ORG_ID);
+        const raw=buildRaw(action.recipient,cleanHeader(action.subject),String(action.message_body),attachment);
+        sendStarted=true;
+        const response=await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send",{method:"POST",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},body:JSON.stringify({raw})});
+        return {response,data:await response.json()};
+      });
+      if(!guardedSend.ok) {
+        const holdResult={error:"Outbound safety gate blocked this recipient.",reason:guardedSend.reason};
+        await db.from("velora_action_requests").update({status:"held",result:holdResult,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
+        await db.from("velora_action_audit").insert({organization_id:ORG_ID,action_request_id:action.id,actor_id:OWNER_ID,event_type:"email_auto_blocked_safety_gate",details:{reason:guardedSend.reason,recipient_normalized:action.recipient.trim().toLowerCase(),business_outreach:category==="business_outreach"}});
+        skipped++; results.push({id:action.id,status:"held",reason:guardedSend.reason}); continue;
+      }
+      const {response,data}=guardedSend.value;
       if(!response.ok||!data.id) {
         const providerError = String(data?.error?.message || data?.error_description || data?.message || "Gmail did not return a message ID").slice(0,400);
         const providerCode = String(data?.error?.status || data?.error?.code || "").slice(0,80);
