@@ -44,24 +44,34 @@ export async function checkOutboundRecipientSafety(
   input: { organizationId: string; recipient: string; businessOutreach: boolean; prospectId?: string | null }
 ): Promise<{ ok: boolean; reason?: string }> {
   const email = normalizeRecipient(input.recipient);
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))
     return { ok: false, reason: "recipient_invalid" };
   const now = new Date().toISOString();
-  const { data: suppression, error: suppressionError } = await db
-    .from("velora_email_suppressions").select("id,reason,hold_until")
-    .eq("organization_id", input.organizationId).eq("email_normalized", email)
-    .eq("status", "active").or("hold_until.is.null,hold_until.gt." + now)
-    .limit(1).maybeSingle();
-  if (suppressionError) return { ok: false, reason: "suppression_lookup_failed" };
+  let suppression: any;
+  try {
+    const result = await db
+      .from("velora_email_suppressions").select("id,reason,hold_until")
+      .eq("organization_id", input.organizationId).eq("email_normalized", email)
+      .eq("status", "active").or("hold_until.is.null,hold_until.gt." + now)
+      .limit(1).maybeSingle();
+    if (result.error) return { ok: false, reason: "suppression_lookup_failed" };
+    suppression = result.data;
+  } catch {
+    return { ok: false, reason: "suppression_lookup_failed" };
+  }
   if (suppression) return { ok: false, reason: "recipient_suppressed:" + String(suppression.reason || "active") };
   if (!input.businessOutreach) return { ok: true };
   if (!input.prospectId) return { ok: false, reason: "prospect_id_missing" };
-  const { data: prospect, error: prospectError } = await db
-    .from("global_sales_prospects")
-    .select("id,organization_id,email,contact_basis,verification_status,lead_status,source_url")
-    .eq("id", input.prospectId).eq("organization_id", input.organizationId).maybeSingle();
-  if (prospectError) return { ok: false, reason: "prospect_lookup_failed" };
-  return evaluateProspectSafety(prospect, input.organizationId, input.prospectId, email);
+  try {
+    const result = await db
+      .from("global_sales_prospects")
+      .select("id,organization_id,email,contact_basis,verification_status,lead_status,source_url")
+      .eq("id", input.prospectId).eq("organization_id", input.organizationId).maybeSingle();
+    if (result.error) return { ok: false, reason: "prospect_lookup_failed" };
+    return evaluateProspectSafety(result.data, input.organizationId, input.prospectId, email);
+  } catch {
+    return { ok: false, reason: "prospect_lookup_failed" };
+  }
 }
 
 /** Run the provider callback only after the live recipient safety gate passes. */
