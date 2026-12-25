@@ -420,7 +420,7 @@ select public.velora_record_email_suppression(
  '11111111-1111-4111-8111-111111111111','person@example.com','hard_bounce',
  'test_harness','message-1','thread-1','{"repeat":true}'::jsonb
 );
-do $
+do $$
 begin
   begin
     perform public.velora_record_email_suppression(
@@ -431,13 +431,13 @@ begin
     if sqlerrm like 'FAIL:%' then raise; end if;
     if sqlerrm <> 'Invalid suppression reason' then raise; end if;
   end;
-end $;
+end $$;
 reset role;
 
 -- Temporary delivery deferrals are review-only and cannot enter the suppression register.
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
-do $
+do $$
 begin
   begin
     insert into public.velora_email_suppressions(
@@ -449,10 +449,10 @@ begin
     raise exception 'FAIL: temporary deferral was inserted into suppression register';
   exception when check_violation then null;
   end;
-end $;
+end $$;
 reset role;
 
-do $
+do $$
 declare n integer;
 begin
   select count(*) into n from public.velora_email_suppressions
