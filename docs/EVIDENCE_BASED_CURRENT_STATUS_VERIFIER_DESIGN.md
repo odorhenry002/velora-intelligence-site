@@ -112,6 +112,16 @@ The existing `velora-grantsgov-detail-enrichment` fetches the official `fetchOpp
 - Keep applicant eligibility separate: Grants.gov status does not establish that a Nigerian or other non-US applicant is eligible.
 - Keep the adapter read-only with respect to external actions; it must not create or submit grant applications.
 
+### Public documentation validation — lookup remains unproven
+
+The current official Search2 documentation was re-inspected on 2026-12-25. It provides a sample request containing both `keyword` and `oppNum`, but the paired sample response reports an empty `searchParams.oppNum` and returns a hit whose `number` differs from the requested sample opportunity number. This is not evidence that the exact-number filter was applied. The same sample response includes `oppStatusOptions` counts for all four statuses, but its actual `oppHits` sample contains only a posted record; it does not demonstrate retrieval of closed or archived records through a combined status filter. The public API landing page also describes Search2 as returning open Opportunity Packages. These documentation examples are insufficient to approve the proposed two-sided status adapter.
+
+Consequently:
+- Do not treat `oppNum` as an exact identity lookup until a live request/response pair demonstrates that the returned opportunity number equals the requested value, including negative/nonexistent-number tests.
+- Do not assume `oppStatuses:"posted|forecasted|closed|archived"` returns all four states. Validate each status separately and in combinations, and compare with the publisher UI or an authoritative controlled fixture.
+- Do not build a production status writer from the present documentation alone. The Grants.gov adapter remains a candidate only; if live behavior cannot be independently demonstrated, reject it and select a source with a testable record-level status endpoint.
+- Any API validation must be read-only, bounded, unauthenticated only where officially documented, and must not mutate Velora records or submit applications.
+
 ### Why not TED or World Bank first?
 
 The inspected TED importer requests publication number, notice type, title and tender deadline, but not a documented current application-status field. A future TED deadline alone is insufficient to mark a notice open. The official World Bank Procurement Notice dataset documents notice ID, notice type, publication date and deadline date, but its published dataset field list does not expose a clearly documented open/closed status field. The World Bank endpoint may be useful for deadline-based terminal-state evidence only after exact record and deadline semantics are validated; it is not the first choice for a full open/closed adapter.
