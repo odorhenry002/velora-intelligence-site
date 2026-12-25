@@ -117,3 +117,18 @@ The existing `velora-grantsgov-detail-enrichment` fetches the official `fetchOpp
 The inspected TED importer requests publication number, notice type, title and tender deadline, but not a documented current application-status field. A future TED deadline alone is insufficient to mark a notice open. The official World Bank Procurement Notice dataset documents notice ID, notice type, publication date and deadline date, but its published dataset field list does not expose a clearly documented open/closed status field. The World Bank endpoint may be useful for deadline-based terminal-state evidence only after exact record and deadline semantics are validated; it is not the first choice for a full open/closed adapter.
 
 **Selection remains provisional until the Grants.gov record-lookup method, response freshness, identity matching, and API status behavior are covered by fixtures and a read-only canary.** No production integration or API call was made as part of this assessment.
+
+### Secondary API candidate assessment — Simpler.Grants.gov
+
+The official Simpler.Grants.gov API documentation describes a separate opportunity-search API that exposes `opportunity_id` (UUID), `opportunity_number`, `opportunity_title`, and `opportunity_status`, with status filters for `forecasted`, `posted`, `closed`, and `archived`. It also documents a UUID-addressed detail endpoint, `GET /v1/opportunities/{opportunity_id}`.
+
+This is a possible alternative status source if the Grants.gov Search2 lookup ambiguity cannot be resolved. It is not yet approved as an adapter:
+- The documented requests require an `X-API-Key`; key issuance, terms, quotas, and any cost implications must be confirmed before use. Do not assume public unauthenticated access.
+- Search results are documented as hourly cached and capped at 10,000 opportunities; freshness and completeness must be acceptable for the intended status-check use.
+- Existing Velora records use the legacy Grants.gov numeric ID and opportunity number, not the Simpler.Grants.gov UUID. A publisher-supported, exact crosswalk between these identifiers must be demonstrated; title-only matching is not sufficient.
+- Confirm the detail endpoint returns the same status and identity fields as search, and test record-level updates, deleted/withdrawn behavior, freshness metadata, pagination, rate limits, and error handling.
+- Keep all four status meanings and applicant eligibility separate; a `posted` US federal grant does not establish eligibility for a Nigerian applicant.
+
+Official documentation: https://wiki.simpler.grants.gov/product/api/search-opportunities
+
+**Decision:** retain Grants.gov Search2 as the existing discovery feed, but do not implement a current-status adapter against either API until one exact, stable identity path and the freshness/status semantics have been proven with controlled fixtures or read-only tests.
