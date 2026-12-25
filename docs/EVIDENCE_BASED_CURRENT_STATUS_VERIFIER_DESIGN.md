@@ -350,3 +350,31 @@ The deployed `supabase/functions/velora-sector-opportunity-source-verifier/index
 - The generic source verifier is not a tender-status verifier and must not be repurposed as one.
 - Do not count any FTS portal records as API-ingested or status-verified until an approved source-specific adapter is implemented and independently validated.
 - This remains a documentation-only audit update. No source registry, Edge Function, database row, schedule, queue, deployment or production setting was changed.
+
+## TED and World Bank ingestion-pattern audit — 2026-12-25
+
+Read-only inspection of the current `main` branch functions found existing TED and World Bank discovery implementations. These are ingestion patterns only; neither source is approved as a current-status verifier.
+
+### TED
+
+- `supabase/functions/velora-ted-procurement-import/index.ts` calls the public TED v3 Search API and authenticates the invoking Velora user before writing.
+- `supabase/functions/velora-scheduled-ted-discovery/index.ts` uses the scheduler secret and admin client, imports standard contract notices, and records publication number, buyer, buyer country, CPV, publication date, deadline and original notice link.
+- Both implementations request page 1 only, with a maximum of 100 records. The scheduled importer accepts a bounded limit up to 100, but still sends `page: 1`; pagination is not implemented. The user-triggered importer hardcodes 100.
+- Rows are inserted as `source_verified: false`, `eligibility_status: unknown`; the importer does not write `current_status_verification` or `current_status_checked_at`.
+- A TED notice's publication number is a useful source identity, but one publication can have lot-specific deadlines. The importer currently collapses the list of lot deadlines to the earliest date. That is not sufficient to decide that all lots are open or closed.
+- Follow-up work: prove the exact TED search pagination/total-count contract from live fixtures; preserve per-lot identity/deadlines and amendments; distinguish notice types and publication lifecycle; test deduplication/update behavior; keep current-status decisions separate.
+
+### World Bank
+
+- `supabase/functions/velora-scheduled-worldbank-discovery/index.ts` calls the public World Bank procurement-notices API with `rows=200&os=0`, and sets `pagesToFetch = 1`. The current checked-in code therefore imports at most one latest page per scheduled run, not 12,000 rows in that run.
+- The function excludes contract-award notice types and sets an application-facing `status: "expired"` when a parsed deadline is in the past; otherwise it uses `new`. A deadline-derived internal status is not a current publisher-state verification and must not be promoted to `verified_open`.
+- After upsert, the function calls the restricted `mark_worldbank_source_verified` RPC with source notice IDs. This establishes provenance against the official dataset according to the execution/verification documentation; it does not establish that the notice remains open, that its deadline semantics are complete, or that a bidder is eligible.
+- The current scheduled function's registry notes describe a latest 200-record window. However, `docs/VELORA_EXECUTION_LOG.md` and `docs/VELORA_VERIFICATION_REGISTER.md` contain historical claims about a v8 run fetching 12,000 records and verifying 3,128 records. Those statements do not match the current checked-in implementation inspected on `main`. Treat the 12,000 figure as historical evidence, not current per-run capacity, until deployed function version, commit SHA, schedule configuration and live run record are reconciled.
+- A separate user-triggered importer references the Finances One dataset and has a 1,000-record batch description; it is not the same endpoint or execution path as the scheduled World Bank importer. Do not conflate their limits or verification behavior.
+
+### Reusable patterns and guardrails
+
+- Reuse authenticated user-triggered invocation, scheduler-secret invocation, bounded timeouts, source-run records, stable source identifiers, idempotent duplicate keys, source registry health and batched upserts as implementation patterns only after review.
+- Do not reuse the World Bank provenance RPC as a current-status verifier. Do not infer open status from a future deadline, a non-award notice type, successful API response, or source provenance.
+- Before extending either importer, reconcile Git main with deployed function versions and recent source-run records; verify pagination and source record semantics with bounded public fixtures; preserve lot-level state; and test that inconclusive evidence never changes current-status freshness or releases application queues.
+- No runtime code, migration, cron, deployment, production write, queue release, email, or application submission was performed as part of this audit.
