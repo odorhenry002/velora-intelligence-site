@@ -25,6 +25,7 @@ create table public.global_sales_prospects (
   source_url text
 );
 create table public.velora_action_requests (id uuid primary key default gen_random_uuid());
+grant select, update on public.global_sales_prospects to authenticated;
 
 \\ir supabase/migrations/20261224235000_velora_email_suppressions.sql
 
