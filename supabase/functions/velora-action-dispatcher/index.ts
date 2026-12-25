@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { claimApprovedEmailAction, sendWithOutboundSafety } from "../_shared/outbound-email-safety.ts";
+import { claimAndSendEmailAction, sendWithOutboundSafety } from "../_shared/outbound-email-safety.ts";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
 const json=(status:number,body:Record<string,unknown>)=>new Response(JSON.stringify(body),{status,headers:cors});
 const env=(key:string)=>Deno.env.get(key)||"";
@@ -60,10 +60,8 @@ Deno.serve(async(req:Request)=>{
    if(!action.recipient||!action.subject||!action.message_body)return json(400,{error:"Recipient, subject and message body are required"});
    const {data:policy}=await db.from("velora_communication_policies").select("*").eq("organization_id",action.organization_id).maybeSingle();
    if(!policy?.email_enabled)return json(409,{error:"Email workflow is disabled in workspace policy"});
-   const claim=await claimApprovedEmailAction(db,action.id);
-   if(!claim.ok)return json(409,{error:"This email action is already being executed or is no longer approved.",reason:claim.reason});
    const businessOutreach=String(action.payload?.auto_send_category||"")==="business_outreach"||!!action.payload?.prospect_id;
-   const guardedSend=await sendWithOutboundSafety(db,{organizationId:action.organization_id,recipient:action.recipient,businessOutreach,prospectId:action.payload?.prospect_id||null},async()=>{
+   const guardedSend=await claimAndSendEmailAction(db,{organizationId:action.organization_id,recipient:action.recipient,businessOutreach,prospectId:action.payload?.prospect_id||null},action.id,"approved",async()=>{
      let gmail:{accessToken:string,email:string};
      try{gmail=await gmailAccessToken(db,action.organization_id);}catch(e){return {kind:"oauth_error" as const,message:(e as Error).message};}
      const raw=[`From: ${gmail.email}`,`To: ${action.recipient}`,`Subject: =?UTF-8?B?${btoa(unescape(encodeURIComponent(action.subject)))}?=`,"MIME-Version: 1.0","Content-Type: text/plain; charset=UTF-8","Content-Transfer-Encoding: 8bit","",action.message_body].join("\r\n");
@@ -77,7 +75,8 @@ Deno.serve(async(req:Request)=>{
      }
    });
    if(!guardedSend.ok){
-     await db.from("velora_action_requests").update({status:"failed",result:{error:"Outbound safety gate blocked this recipient.",reason:guardedSend.reason},updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
+     if(guardedSend.phase==="claim") return json(409,{error:"This email action is already being executed or is no longer approved.",reason:guardedSend.reason});
+     await db.from("velora_action_requests").update({status:"failed",result:{error:"Outbound safety gate blocked this recipient.",reason:guardedSend.reason},updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","approved");
      await db.from("velora_action_audit").insert({organization_id:action.organization_id,action_request_id:action.id,actor_id:userData.user.id,event_type:"email_send_blocked_safety_gate",details:{reason:guardedSend.reason,recipient_normalized:action.recipient.trim().toLowerCase(),business_outreach:businessOutreach}});
      return json(409,{error:"Outbound safety gate blocked this recipient.",reason:guardedSend.reason});
    }
