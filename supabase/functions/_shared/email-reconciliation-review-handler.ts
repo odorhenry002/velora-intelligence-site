@@ -76,7 +76,7 @@ export function createEmailReconciliationReviewHandler(deps: Dependencies) {
     const anonKey = deps.env("SUPABASE_ANON_KEY");
     const serviceKey = deps.env("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !anonKey || !serviceKey) return jsonResponse(req, 503, { error: "Backend configuration unavailable" });
-    const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!bearer) return jsonResponse(req, 401, { error: "Sign-in required" });
     const userClient = deps.createUserClient(url, anonKey, bearer);
     const { data: authData, error: authError } = await userClient.auth.getUser(bearer);
@@ -100,7 +100,7 @@ export function createEmailReconciliationReviewHandler(deps: Dependencies) {
       return jsonResponse(req, 409, { error: "Only send_uncertain email actions can be reviewed." });
 
     const recipient = String(action.recipient || "").trim();
-    const subject = String(action.subject || "").replace(/[\\r\\n]/g, " ").replace(/\\s+/g, " ").trim();
+    const subject = String(action.subject || "").replace(/[\r\n]/g, " ").replace(/\s+/g, " ").trim();
     const createdAt = Date.parse(action.created_at || "");
     const updatedAt = Date.parse(action.updated_at || "");
     if (!recipient || !subject || !Number.isFinite(createdAt) || !Number.isFinite(updatedAt) || updatedAt < createdAt)
