@@ -16,7 +16,7 @@
 
 ### 1. Central suppression register
 
-Implemented as `supabase/migrations/20261224235000_velora_email_suppressions.sql`. The register is service-role-only, has no client policies, and distinguishes indefinite suppressions from expiring temporary deferrals.
+Implemented as `supabase/migrations/20261224235000_velora_email_suppressions.sql`. The suppression register is service-role-only and contains only indefinite, confirmed suppression reasons. Temporary delivery deferrals are kept separately in the review queue and are not suppression records.
 
 Add a private, service-role-only table (proposed name: `velora_email_suppressions`) with:
 
@@ -31,7 +31,7 @@ Add a private, service-role-only table (proposed name: `velora_email_suppression
 
 Enable RLS. Revoke table access from `anon` and `authenticated`; grant only the service role required privileges. Do not add a public read policy. Keep the table in a schema reachable by the Edge Functions' server-side client, and verify Data API exposure and grants explicitly.
 
-Temporary delivery deferrals remain in the review queue only; they are not written to the suppression register. Hard bounces, complaints, and opt-outs remain blocked until explicitly reviewed and cleared.
+Temporary delivery deferrals remain in the review queue only; they are not written to the suppression register and do not create an automatic recipient hold in this implementation. Confirmed hard bounces, complaints, and opt-outs remain blocked until explicitly reviewed and cleared.
 
 ### 2. Shared recipient eligibility check
 
@@ -40,7 +40,7 @@ Implemented in `supabase/functions/_shared/outbound-email-safety.ts` and importe
 Before either manual or automatic Gmail send:
 
 1. Normalize recipient and validate syntax.
-2. Check active suppression/deferral for the same organization and normalized address.
+2. Check the active suppression register for the same organization and normalized address. Temporary delivery notices are review-only and are not treated as suppression entries.
 3. For `business_outreach`, fetch the live prospect by ID and organization.
 4. Require exact normalized email match, a verified prospect state, an allowed public-business contact basis, and an explicit `approved_to_contact` state.
 5. Reject `do_not_contact`, missing, stale, mismatched, or unverified prospect records.
@@ -72,7 +72,7 @@ Record every attempted outbound decision with action ID, prospect ID, normalized
 
 1. Active hard-bounce suppression blocks manual dispatcher.
 2. Active hard-bounce suppression blocks automatic sender.
-3. Temporary deferral blocks until expiry and becomes eligible only after expiry plus fresh prospect/policy checks.
+3. Temporary delivery notices are retained in the review queue only and do not create an automatic suppression or retry; any future expiring-hold behavior requires a separately reviewed design and tests.
 4. Unsubscribe/complaint blocks both routes.
 5. Missing prospect, wrong organization, mismatched email, unverified prospect, or non-approved contact status blocks both routes.
 6. Prospect marked `do_not_contact` blocks both routes.
