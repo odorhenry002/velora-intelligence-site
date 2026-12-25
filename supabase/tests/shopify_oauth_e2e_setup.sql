@@ -97,7 +97,7 @@ insert into private.commerce_oauth_states(
   '33333333-3333-4333-8333-333333333333',
   'shopify','velora-demo.myshopify.com',
   array['read_products','read_inventory'],
-  'e8c5cbb1ac0e7899412400f9977f197fa46df42a77116e5de541708147628d70',
+  'ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb',
   'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback',
   now()+interval '10 minutes'
 );
