@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { handleShopifyCallback } from "../functions/_shared/shopify-callback-handler.ts";
-import { canonicalizeShopifyQuery, hmacSha256Hex } from "../functions/_shared/shopify-oauth.ts";
+import { handleShopifyCallback } from "./shopify-callback-handler.ts";
+import { canonicalizeShopifyQuery, hmacSha256Hex } from "./shopify-oauth.ts";
 
 const JWT_SECRET = "velora-e2e-only-jwt-secret-never-use-in-production";
 const SHOPIFY_SECRET = "velora-e2e-only-shopify-secret";
@@ -10,12 +10,12 @@ const SHOP = "velora-demo.myshopify.com";
 function base64url(value: Uint8Array): string {
   let binary = "";
   for (const byte of value) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_");
 }
-async function serviceJwt(): Promise<string> {
+async function jwtForRole(role: string): Promise<string> {
   const now = Math.floor(Date.now()/1000);
   const header = base64url(new TextEncoder().encode(JSON.stringify({alg:"HS256",typ:"JWT"})));
-  const payload = base64url(new TextEncoder().encode(JSON.stringify({role:"service_role",iss:"supabase",iat:now,exp:now+300})));
+  const payload = base64url(new TextEncoder().encode(JSON.stringify({role,iss:"supabase",iat:now,exp:now+300})));
   const input = header+"."+payload;
   const key = await crypto.subtle.importKey("raw",new TextEncoder().encode(JWT_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(input)));
@@ -31,7 +31,7 @@ async function signedUrl(): Promise<string> {
 
 Deno.test("real callback -> PostgREST service-role RPCs -> migrated PostgreSQL + Supabase Vault", async () => {
   const postgrestUrl = Deno.env.get("E2E_POSTGREST_URL") || "http://127.0.0.1:3000";
-  const jwt = await serviceJwt();
+  const jwt = await jwtForRole("service_role");
   const response = await handleShopifyCallback(
     new Request(await signedUrl(),{method:"GET"}),
     {
@@ -61,9 +61,10 @@ Deno.test("real callback -> PostgREST service-role RPCs -> migrated PostgreSQL +
   const location=response.headers.get("location")||"";
   if(!location.includes("commerce_connection=shopify_success")) throw new Error("Missing successful callback redirect");
   if(location.includes("isolated-e2e-access-token")) throw new Error("Token leaked into redirect");
-  const anon = createClient(postgrestUrl,"",{
+  const anonJwt = await jwtForRole("anon");
+  const anon = createClient(postgrestUrl,anonJwt,{
     auth:{persistSession:false,autoRefreshToken:false},
-    global:{headers:{apikey:""}},
+    global:{headers:{apikey:anonJwt}},
   });
   const denied=await anon.rpc("velora_consume_shopify_oauth_state",{
     p_state_hash:"e8c5cbb1ac0e7899412400f9977f197fa46df42a77116e5de541708147628d70",
