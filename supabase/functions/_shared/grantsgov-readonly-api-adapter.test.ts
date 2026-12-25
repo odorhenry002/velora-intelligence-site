@@ -51,12 +51,18 @@ Deno.test("one-record adapter sends exact Search2 and detail requests, then veri
   if (!result.ok) return;
   assertEquals(result.result.verification, "verified_open");
   assertEquals(calls.length, 2);
-  assertEquals(calls[0].url, "https://www.grants.gov/api/common/search2");
+  assertEquals(calls[0].url, "https://api.grants.gov/v1/api/search2");
   assertEquals(JSON.parse(String(calls[0].init?.body)), {
+    rows: "10",
+    keyword: "",
     oppNum: stored.opportunityNumber,
+    eligibilities: "",
+    agencies: "",
     oppStatuses: "posted|forecasted|closed|archived",
+    aln: "",
+    fundingCategories: "",
   });
-  assertEquals(calls[1].url, "https://www.grants.gov/api/common/fetchOpportunity");
+  assertEquals(calls[1].url, "https://api.grants.gov/v1/api/fetchOpportunity");
   assertEquals(JSON.parse(String(calls[1].init?.body)), { opportunityId: stored.id });
   assertEquals(calls.every((call) => call.init?.method === "POST"), true);
   assertEquals(calls.every((call) => (call.init?.redirect) === "error"), true);

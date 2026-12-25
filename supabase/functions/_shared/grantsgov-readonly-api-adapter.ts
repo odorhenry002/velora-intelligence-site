@@ -4,8 +4,8 @@ import {
   type GrantsGovVerification,
 } from "./grantsgov-status-verifier.ts";
 
-const SEARCH_URL = "https://www.grants.gov/api/common/search2";
-const DETAIL_URL = "https://www.grants.gov/api/common/fetchOpportunity";
+const SEARCH_URL = "https://api.grants.gov/v1/api/search2";
+const DETAIL_URL = "https://api.grants.gov/v1/api/fetchOpportunity";
 const OPPORTUNITY_STATUSES = "posted|forecasted|closed|archived";
 const MAX_RESPONSE_BYTES = 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -130,8 +130,14 @@ export async function verifyOneGrantsGovOpportunity(
   }
 
   const search = await boundedJson(fetcher, SEARCH_URL, {
+    rows: "10",
+    keyword: "",
     oppNum: stored.opportunityNumber,
+    eligibilities: "",
+    agencies: "",
     oppStatuses: OPPORTUNITY_STATUSES,
+    aln: "",
+    fundingCategories: "",
   }, now);
   if ("error" in search) return failure(search.error, now);
 
