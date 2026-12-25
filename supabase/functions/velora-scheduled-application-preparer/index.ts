@@ -138,10 +138,12 @@ EVIDENCE: ${String(opp.evidence_excerpt || "").slice(0,1200)}`;
             if (saveErr || !saved?.length) throw new Error("Draft save failed or application state changed: " + (saveErr?.message || "no row updated"));
           },
           markQueueReady: async () => {
-            const { error: queueErr } = await db.from("application_preparation_jobs").update({
+            const { data: transitioned, error: queueErr } = await db.from("application_preparation_jobs").update({
               status: "ready", locked_at: null, locked_by: null, last_error: null, updated_at: new Date().toISOString()
-            }).eq("id", job.job_id).eq("status", "preparing").eq("locked_by", worker);
-            return { error: queueErr?.message || null };
+            }).eq("id", job.job_id).eq("status", "preparing").eq("locked_by", worker).select("id");
+            return {
+              error: queueErr?.message || (!transitioned?.length ? "Queue transition matched no active job" : null),
+            };
           }
         });
         draftSaved = true;
