@@ -82,19 +82,15 @@ Deno.test("fails closed when the live prospect lookup fails", async () => {
   if (result.ok || result.reason !== "prospect_lookup_failed") throw new Error("prospect lookup failure did not fail closed");
 });
 
-Deno.test("expired temporary deferral no longer suppresses the recipient", async () => {
-  const result = await checkOutboundRecipientSafety(fakeDb({
-    data: { reason: "temporary_deferral", hold_until: "2000-01-01T00:00:00.000Z" }, error: null
-  }), { organizationId: "o1", recipient: "sales@example.com", businessOutreach: false });
-  if (!result.ok) throw new Error("expired temporary deferral should not block: " + result.reason);
-});
-Deno.test("unexpired temporary deferral continues to suppress the recipient", async () => {
-  const result = await checkOutboundRecipientSafety(fakeDb({
-    data: { reason: "temporary_deferral", hold_until: "2999-01-01T00:00:00.000Z" }, error: null
-  }), { organizationId: "o1", recipient: "sales@example.com", businessOutreach: false });
-  if (result.ok || !String(result.reason).startsWith("recipient_suppressed:temporary_deferral"))
-    throw new Error("active temporary deferral was not enforced: " + result.reason);
-});
+for (const reason of ["hard_bounce", "complaint", "unsubscribe", "manual_do_not_contact"] as const) {
+  Deno.test("active permanent suppression blocks recipient: " + reason, async () => {
+    const result = await checkOutboundRecipientSafety(fakeDb({
+      data: { reason, hold_until: null }, error: null
+    }), { organizationId: "o1", recipient: "sales@example.com", businessOutreach: false });
+    if (result.ok || !String(result.reason).startsWith("recipient_suppressed:" + reason))
+      throw new Error("active permanent suppression was not enforced: " + reason + " " + result.reason);
+  });
+}
 
 Deno.test("provider callback is never invoked when suppression lookup fails", async () => {
   let providerCalls = 0;
