@@ -26,6 +26,16 @@ jobs:
         run: node --check tools/validate-site.mjs
       - name: Type-check production Edge Function sources
         run: deno check --no-lock supabase/functions/velora-scheduled-application-preparer/index.ts supabase/functions/velora-email-auto-sender/index.ts supabase/functions/velora-canadabuys-official-reconcile/index.ts
+      - name: Type-check Shopify OAuth callback
+        run: deno check --no-lock supabase/functions/commerce-connection-callback/index.ts
+      - name: Type-check Shopify connection-start authorization
+        run: deno check --no-lock supabase/functions/commerce-connection-start/index.ts
+      - name: Test Shopify OAuth callback security helpers
+        run: deno test --no-check supabase/functions/_shared/shopify-oauth_test.ts supabase/functions/_shared/shopify-callback-handler_test.ts
+      - name: Test Shopify workspace authorization isolation
+        run: deno test --no-check supabase/functions/_shared/commerce-connection-start-auth_test.ts
+      - name: Test fail-closed Shopify authorization audit writes
+        run: deno test --no-check supabase/functions/_shared/commerce-connection-start-audit_test.ts
       - name: Validate HTML links, IDs, inline JavaScript and obvious secret literals
         run: node tools/validate-site.mjs
       - name: Check critical integration contracts
@@ -46,3 +56,133 @@ jobs:
         run: deno test --no-check --allow-net=www.w3.org supabase/functions/velora-scheduled-application-preparer/pdf-extraction.test.ts
       - name: Test CanadaBuys CSV reconciliation matching and closing-date rules
         run: deno test --no-check supabase/functions/velora-canadabuys-official-reconcile/csv-utils.test.ts
+
+  validate-shopify-vault-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      supabase-postgres:
+        image: supabase/postgres:17.12.0.013
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+          POSTGRES_USER: supabase_admin
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U supabase_admin -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Verify real Supabase Vault create and update rollback
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/shopify_vault_runtime_test.sql
+
+  validate-shopify-migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply migration and test privileges, replay protection, finalization and Vault persistence
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/shopify_oauth_migration_test.sql
+      - name: Test Shopify finalizer transaction rollback for Vault create and update
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/shopify_oauth_rollback_test.sql
+      - name: Test concurrent Shopify OAuth finalization and Vault secret reuse
+        env:
+          PGPASSWORD: postgres
+        run: bash tools/test-shopify-oauth-concurrency.sh
+      - name: Verify migration DDL and grants roll back after an injected failure
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h 127.0.0.1 -U postgres shopify_atomicity_test
+          output=$(psql -h 127.0.0.1 -U postgres -d shopify_atomicity_test -f supabase/tests/shopify_oauth_migration_atomicity_test.sql 2>&1) || {
+            printf '%s\\n' "$output"
+            exit 1
+          }
+          printf '%s\\n' "$output"
+          grep -Fq "MIGRATION_ATOMICITY_PRECONDITION_PASSED" <<< "$output"
+          grep -Fq "INJECTED_MIGRATION_FAILURE_FOR_ATOMICITY_TEST" <<< "$output"
+          grep -Fq "MIGRATION_ATOMICITY_ROLLBACK_VERIFIED" <<< "$output"
+
+  validate-shopify-oauth-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      supabase-postgres:
+        image: supabase/postgres:17.12.0.013
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+          POSTGRES_USER: supabase_admin
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U supabase_admin -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply candidate migration to isolated Supabase Postgres with actual Vault
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/shopify_oauth_e2e_setup.sql
+      - name: Start isolated PostgREST after database roles and RPCs exist
+        run: docker run -d --name velora-e2e-postgrest --network host -e PGRST_DB_URI=postgres://supabase_admin:postgres@127.0.0.1:5432/postgres -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET=velora-e2e-only-jwt-secret-never-use-in-production -e PGRST_SERVER_PORT=3000 -e PGRST_LOG_LEVEL=info postgrest/postgrest:v16.8
+      - name: Wait for isolated PostgREST
+        run: |
+          for attempt in $(seq 1 30); do
+            status=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/ || true)
+            if [ "$status" = "200" ] || [ "$status" = "404" ]; then exit 0; fi
+            sleep 2
+          done
+          echo "PostgREST did not become ready"
+          exit 1
+      - name: Exercise signed callback through real PostgREST RPCs
+        env:
+          E2E_POSTGREST_URL: http://127.0.0.1:3000
+        run: deno test --allow-net --allow-env supabase/functions/_shared/shopify_callback_e2e_test.ts
+      - name: Verify private connection, audit and actual Vault persistence without exposing private schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/shopify_oauth_e2e_verify.sql
