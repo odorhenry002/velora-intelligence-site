@@ -471,6 +471,43 @@ begin
     raise exception 'Tenant B authorization changed tenant A Vault credentials';
   end if;
 
-  raise notice 'PASS: grants, one-time consumption, wrong-shop rejection, finalization, audit, Vault create/update, reauthorization, and stale-secret fail-closed behavior, cross-tenant same-shop isolation';
+  -- A consumed state must still be within its expiry window when finalization runs.
+  -- This is defense in depth if a service-role caller delays or retries finalization.
+  insert into private.commerce_oauth_states(
+    id, organization_id, user_id, provider, shop_domain, requested_scopes,
+    state_hash, redirect_uri, expires_at, consumed_at
+  ) values (
+    '99999999-9999-4999-8999-999999999991',
+    '22222222-2222-4222-8222-222222222222',
+    '33333333-3333-4333-8333-333333333333',
+    'shopify', 'expired-state.myshopify.com',
+    array['read_products','read_inventory'], repeat('f',64),
+    'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback',
+    now() - interval '2 minutes', now() - interval '3 minutes'
+  );
+
+  begin
+    perform public.velora_finalize_shopify_oauth(
+      '99999999-9999-4999-8999-999999999991',
+      'expired-state.myshopify.com',
+      array['read_products','read_inventory'],
+      '{"access_token":"expired-state-must-not-authorize","provider":"shopify"}',
+      now() + interval '1 hour', now() + interval '30 days'
+    );
+    raise exception 'Finalizer accepted an expired OAuth state';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'OAuth state or granted scopes are invalid' then raise; end if;
+  end;
+
+  if exists (select 1 from private.commerce_provider_connections
+             where external_account_ref='expired-state.myshopify.com') then
+    raise exception 'Expired OAuth state created a connection';
+  end if;
+  if exists (select 1 from vault.secrets
+             where secret like '%expired-state-must-not-authorize%') then
+    raise exception 'Expired OAuth state created a Vault secret';
+  end if;
+
+  raise notice 'PASS: grants, one-time consumption, wrong-shop rejection, finalization, audit, Vault create/update, reauthorization, and stale-secret fail-closed behavior, cross-tenant same-shop isolation, expired-state finalization rejection';
 end;
 $$;
