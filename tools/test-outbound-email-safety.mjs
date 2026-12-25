@@ -10,14 +10,13 @@ const cases = [
 for (const [name, path] of cases) {
   test(name + " checks suppression/live prospect safety before Gmail send", async () => {
     const source = await readFile(path, "utf8");
-    assert.match(source, /import\s*\{[^}]*\b(?:checkOutboundRecipientSafety|sendWithOutboundSafety)\b/s);
-    const guard = source.indexOf("await sendWithOutboundSafety(") >= 0
-      ? source.indexOf("await sendWithOutboundSafety(")
-      : source.indexOf("await checkOutboundRecipientSafety(");
+    assert.match(source, /import\\s*\\{[^}]*\\b(?:checkAndClaimEmailAction|claimAndSendEmailAction|sendWithOutboundSafety)\\b/s);
+    const guardCandidates = ["await claimAndSendEmailAction(", "await checkAndClaimEmailAction(", "await sendWithOutboundSafety("].map(value => source.indexOf(value)).filter(value => value >= 0);
+    const guard = guardCandidates.length ? Math.min(...guardCandidates) : -1;
     if (name === "automatic sender") {
-      assert.match(source, /claimQueuedEmailAction/, "automatic route must use the shared atomic queued-claim helper");
-      assert.match(source, /const claim=await claimQueuedEmailAction\(db,action\.id\)/);
-      assert.match(source, /if\(!claim\.ok\)/, "automatic route must stop when another worker owns the action");
+      assert.match(source, /checkAndClaimEmailAction/, "automatic route must use the shared suppression-and-claim preflight");
+      assert.match(source, /await checkAndClaimEmailAction\\([\\s\\S]*?action\\.id,"queued"\\)/, "automatic route must atomically claim queued actions after safety checks");
+      assert.match(source, /if\\(!preflight\\.ok\\)/, "automatic route must stop when safety or claim fails");
     }
     const providerSend = source.indexOf("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
     assert.ok(guard >= 0, "safety guard must be present");
@@ -64,8 +63,8 @@ test("unmatched Gmail delivery notices enter a review queue without suppressing 
 
 test("manual dispatcher restores approval only for pre-provider OAuth failure and quarantines uncertain provider outcomes", async () => {
   const source = await readFile("supabase/functions/velora-action-dispatcher/index.ts", "utf8");
-  const claim = source.indexOf("claimApprovedEmailAction(db,action.id)");
-  const gate = source.indexOf("await sendWithOutboundSafety(");
+  const claim = source.indexOf("await claimAndSendEmailAction(");
+  const gate = claim;
   const provider = source.indexOf("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
   assert.ok(claim >= 0 && gate > claim && provider > gate, "manual action must be claimed before safety gate and provider call");
   assert.match(source, /kind==="oauth_error"[\s\S]*?status:"approved"/, "OAuth failure before Gmail send may safely restore approval");
