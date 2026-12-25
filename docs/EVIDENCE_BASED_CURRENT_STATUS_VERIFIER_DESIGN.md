@@ -104,7 +104,10 @@ The existing `velora-grantsgov-detail-enrichment` fetches the official `fetchOpp
 - `forecasted` maps to `unverified` for application availability (it is a planned opportunity, not an open FOA). It may remain visible as a forecast lead.
 - Missing, unknown, conflicting, or unrecognized statuses map to `unverified`.
 - Do not infer posted/open from a future close date alone.
-- Recheck the official record by a stable identifier. Confirm whether Search2 supports exact lookup by the stored numeric ID or whether the importer must also persist the official opportunity number in `source_reference_id`; do not use title-only search as identity proof.
+- The official Search2 API documents an exact `oppNum` search parameter and returns the opportunity number, numeric ID, title, and `oppStatus`. The official `fetchOpportunity` detail API accepts the numeric ID and returns `opportunityNumber`, but its documented response does not expose `oppStatus`.
+- For existing records, use the stored numeric `source_record_id` to fetch details, validate the returned numeric ID and title, obtain `opportunityNumber`, then query Search2 by that exact `oppNum` with all four statuses requested (`posted|forecasted|closed|archived`). Accept a status only if the Search2 response contains exactly one matching record whose numeric ID, opportunity number, and normalized title all match the stored record. Zero, multiple, conflicting, or malformed matches remain `unverified`.
+- For new imports, persist the official opportunity number in the existing `source_reference_id` column as well as the numeric ID in `source_record_id`. The current importer stores the number only in evidence text; detail enrichment obtains it from `fetchOpportunity` but also currently stores it only in evidence. Do not parse identity out of free-text evidence as the primary lookup path.
+- Do not use title-only search as identity proof. The API's documented exact-number lookup and response fields are the identity path; numeric-ID-to-detail lookup is the bridge for existing records.
 - Keep applicant eligibility separate: Grants.gov status does not establish that a Nigerian or other non-US applicant is eligible.
 - Keep the adapter read-only with respect to external actions; it must not create or submit grant applications.
 
