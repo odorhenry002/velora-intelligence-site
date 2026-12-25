@@ -107,6 +107,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
+      - name: Apply migration and test privileges, replay protection, finalization and Vault persistence
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/shopify_oauth_migration_test.sql
+      - name: Test Shopify finalizer transaction rollback for Vault create and update
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/shopify_oauth_rollback_test.sql
+      - name: Test concurrent Shopify OAuth finalization and Vault secret reuse
+        env:
+          PGPASSWORD: postgres
+        run: bash tools/test-shopify-oauth-concurrency.sh
       - name: Verify migration DDL and grants roll back after an injected failure
         env:
           PGPASSWORD: postgres
@@ -120,18 +132,6 @@ jobs:
           grep -Fq "MIGRATION_ATOMICITY_PRECONDITION_PASSED" <<< "$output"
           grep -Fq "INJECTED_MIGRATION_FAILURE_FOR_ATOMICITY_TEST" <<< "$output"
           grep -Fq "MIGRATION_ATOMICITY_ROLLBACK_VERIFIED" <<< "$output"
-      - name: Apply migration and test privileges, replay protection, finalization and Vault persistence
-        env:
-          PGPASSWORD: postgres
-        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/shopify_oauth_migration_test.sql
-      - name: Test Shopify finalizer transaction rollback for Vault create and update
-        env:
-          PGPASSWORD: postgres
-        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/shopify_oauth_rollback_test.sql
-      - name: Test concurrent Shopify OAuth finalization and Vault secret reuse
-        env:
-          PGPASSWORD: postgres
-        run: bash tools/test-shopify-oauth-concurrency.sh
 
   validate-shopify-oauth-e2e:
     runs-on: ubuntu-latest
