@@ -54,3 +54,31 @@ Deno.test("leaves ambiguous and missing thread matches unlinked", () => {
   if (uniqueActionIdForThread(actions, "t1") !== null) throw new Error("ambiguous match was linked");
   if (uniqueActionIdForThread(actions, "t2") !== null) throw new Error("missing match was linked");
 });
+
+
+import { pendingDeliveryLinkCandidates } from "./core.mjs";
+Deno.test("pending delivery notifications are revisited and linked only for one matching action", () => {
+  const rows = [
+    { id: "r1", gmail_thread_id: "t1", review_status: "pending", action_request_id: null },
+    { id: "r2", gmail_thread_id: "t2", review_status: "pending", action_request_id: null },
+    { id: "r3", gmail_thread_id: "t3", review_status: "pending", action_request_id: null }
+  ];
+  const actions = [
+    { id: "a1", result: { thread_id: "t1" } },
+    { id: "a2", result: { thread_id: "t2" } },
+    { id: "a3", result: { thread_id: "t2" } }
+  ];
+  const candidates = pendingDeliveryLinkCandidates(rows, actions);
+  if (JSON.stringify(candidates) !== JSON.stringify([{ id: "r1", actionRequestId: "a1" }]))
+    throw new Error("pending notice candidates were not uniquely resolved: " + JSON.stringify(candidates));
+});
+Deno.test("pending delivery relinking never overwrites reviewed, dismissed, or already linked notices", () => {
+  const rows = [
+    { id: "r1", gmail_thread_id: "t1", review_status: "reviewed", action_request_id: null },
+    { id: "r2", gmail_thread_id: "t1", review_status: "dismissed", action_request_id: null },
+    { id: "r3", gmail_thread_id: "t1", review_status: "pending", action_request_id: "existing-action" }
+  ];
+  const actions = [{ id: "a1", result: { thread_id: "t1" } }];
+  if (pendingDeliveryLinkCandidates(rows, actions).length !== 0)
+    throw new Error("reviewed/dismissed/already-linked notice was selected for mutation");
+});
