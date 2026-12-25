@@ -49,3 +49,12 @@ Deno.test("compares only valid 64-character hexadecimal HMAC values", () => {
   if (safeHexEqual(valid, "b".repeat(64))) throw new Error("tampered HMAC accepted");
   if (safeHexEqual(valid, "not-a-signature")) throw new Error("malformed HMAC accepted");
 });
+
+Deno.test("rejects duplicate callback parameters to prevent ambiguous signed fields", () => {
+  const duplicateShop = new URLSearchParams(`shop=velora.myshopify.com&shop=attacker.myshopify.com&state=${"a".repeat(64)}&timestamp=1700000000&code=auth-code`);
+  const duplicateHmac = new URLSearchParams(`shop=velora.myshopify.com&state=${"a".repeat(64)}&timestamp=1700000000&code=auth-code&hmac=${"b".repeat(64)}&hmac=${"c".repeat(64)}`);
+  const duplicateError = new URLSearchParams(`error=access_denied&error=other&shop=velora.myshopify.com&state=${"a".repeat(64)}&timestamp=1700000000`);
+  for (const params of [duplicateShop, duplicateHmac, duplicateError]) {
+    if (isValidShopifyCallbackFields(params)) throw new Error("duplicate callback parameter accepted");
+  }
+});
