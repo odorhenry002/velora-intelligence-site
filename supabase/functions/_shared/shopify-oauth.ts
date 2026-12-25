@@ -20,3 +20,18 @@ export function isValidShopifyCallbackFields(params: URLSearchParams): boolean {
     Number.isSafeInteger(timestamp) && timestamp > 0 &&
     (isShopifyAuthorizationDenied(params) || Boolean(params.get("code")));
 }
+
+export function safeHexEqual(a: string, b: string): boolean {
+  if (!/^[a-f0-9]{64}$/i.test(a) || !/^[a-f0-9]{64}$/i.test(b)) return false;
+  let diff = 0;
+  for (let i = 0; i < 64; i++) diff |= a.toLowerCase().charCodeAt(i) ^ b.toLowerCase().charCodeAt(i);
+  return diff === 0;
+}
+
+export async function hmacSha256Hex(secret: string, message: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
+  return [...digest].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
