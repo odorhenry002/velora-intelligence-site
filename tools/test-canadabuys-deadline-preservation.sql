@@ -1,0 +1,82 @@
+-- Isolated PostgreSQL 17 regression test for CanadaBuys reconciliation.
+-- This file is run only in a disposable CI database; it does not touch production.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
+END $$;
+
+CREATE TABLE public.sector_opportunities (
+  id uuid PRIMARY KEY,
+  organization_id uuid NOT NULL,
+  source_name text NOT NULL,
+  source_record_id text,
+  source_reference_id text,
+  title text NOT NULL,
+  source_verified boolean NOT NULL DEFAULT false,
+  current_status_verification text,
+  current_status_checked_at timestamptz,
+  deadline_at timestamptz,
+  match_explanation jsonb,
+  updated_at timestamptz
+);
+
+\i supabase/migrations/20261225130000_preserve_unknown_canadabuys_status.sql
+
+INSERT INTO public.sector_opportunities
+  (id, organization_id, source_name, source_record_id, title, deadline_at)
+VALUES
+  ('00000000-0000-4000-8000-000000000001','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-NULL','Missing date','2027-02-01T18:00:00Z'),
+  ('00000000-0000-4000-8000-000000000002','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-BAD','Malformed date','2027-02-02T18:00:00Z'),
+  ('00000000-0000-4000-8000-000000000003','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-EXP','Expired date','2027-02-03T18:00:00Z'),
+  ('00000000-0000-4000-8000-000000000004','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-OPEN','Explicit open','2027-02-04T18:00:00Z'),
+  ('00000000-0000-4000-8000-000000000005','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-CLOSED','Explicit closed','2027-02-05T18:00:00Z');
+
+SELECT public.velora_reconcile_canadabuys_records(
+  '[
+    {"opportunity_id":"00000000-0000-4000-8000-000000000001","matched_reference":"REF-NULL","title":"Missing date","deadline_at":null,"is_open":null},
+    {"opportunity_id":"00000000-0000-4000-8000-000000000002","matched_reference":"REF-BAD","title":"Malformed date","deadline_at":null,"is_open":null},
+    {"opportunity_id":"00000000-0000-4000-8000-000000000003","matched_reference":"REF-EXP","title":"Expired date","deadline_at":"2026-12-01T18:00:00Z","is_open":false},
+    {"opportunity_id":"00000000-0000-4000-8000-000000000004","matched_reference":"REF-OPEN","title":"Explicit open","deadline_at":"2027-01-04T18:00:00Z","is_open":true},
+    {"opportunity_id":"00000000-0000-4000-8000-000000000005","matched_reference":"REF-CLOSED","title":"Explicit closed","deadline_at":null,"is_open":false}
+  ]'::jsonb,
+  200,
+  'text/csv'
+);
+
+DO $$
+DECLARE r record;
+BEGIN
+  SELECT deadline_at, current_status_verification INTO r
+  FROM public.sector_opportunities WHERE source_record_id = 'REF-NULL';
+  IF r.deadline_at IS DISTINCT FROM '2027-02-01T18:00:00Z'::timestamptz OR r.current_status_verification <> 'unverified' THEN
+    RAISE EXCEPTION 'FAIL: null incoming date erased stored deadline or status was not unverified';
+  END IF;
+
+  SELECT deadline_at, current_status_verification INTO r
+  FROM public.sector_opportunities WHERE source_record_id = 'REF-BAD';
+  IF r.deadline_at IS DISTINCT FROM '2027-02-02T18:00:00Z'::timestamptz OR r.current_status_verification <> 'unverified' THEN
+    RAISE EXCEPTION 'FAIL: malformed incoming date (normalized to null) erased stored deadline';
+  END IF;
+
+  SELECT deadline_at, current_status_verification INTO r
+  FROM public.sector_opportunities WHERE source_record_id = 'REF-EXP';
+  IF r.deadline_at IS DISTINCT FROM '2026-12-01T18:00:00Z'::timestamptz OR r.current_status_verification <> 'verified_not_open' THEN
+    RAISE EXCEPTION 'FAIL: expired date was not retained/classified closed';
+  END IF;
+
+  SELECT deadline_at, current_status_verification INTO r
+  FROM public.sector_opportunities WHERE source_record_id = 'REF-OPEN';
+  IF r.deadline_at IS DISTINCT FROM '2027-01-04T18:00:00Z'::timestamptz OR r.current_status_verification <> 'verified_open' THEN
+    RAISE EXCEPTION 'FAIL: explicitly open future tender was not classified open';
+  END IF;
+
+  SELECT deadline_at, current_status_verification INTO r
+  FROM public.sector_opportunities WHERE source_record_id = 'REF-CLOSED';
+  IF r.deadline_at IS DISTINCT FROM '2027-02-05T18:00:00Z'::timestamptz OR r.current_status_verification <> 'verified_not_open' THEN
+    RAISE EXCEPTION 'FAIL: explicitly closed tender did not preserve its prior valid deadline';
+  END IF;
+END $$;
+
+SELECT 'PASS: CanadaBuys null/malformed deadline preservation and tri-state status regression' AS result;
