@@ -313,3 +313,58 @@ Deno.test("scheduled sender preflight atomically claims a valid queued action", 
   if (!result.ok || db.row.status !== "sending")
     throw new Error("scheduled sender did not atomically claim approved queued action: " + JSON.stringify({ result, row: db.row }));
 });
+
+
+// Scheduled-sender route contract: preflight must claim first, then the provider
+// callback remains behind the same live recipient gate. These are mocked calls only.
+for (const [name, suppression, prospect] of [
+  ["active suppression", { data: { reason: "hard_bounce", hold_until: null }, error: null }, { data: base, error: null }],
+  ["suppression lookup failure", { data: null, error: { message: "database unavailable" } }, { data: base, error: null }],
+  ["prospect lookup failure", { data: null, error: null }, { data: null, error: { message: "database unavailable" } }],
+  ["missing prospect", { data: null, error: null }, { data: null, error: null }],
+] as const) {
+  Deno.test("scheduled-sender route never calls provider for " + name, async () => {
+    const db = fakeRouteDb(suppression, prospect, "queued");
+    let providerCalls = 0;
+    const preflight = await checkAndClaimEmailAction(
+      db,
+      { organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1" },
+      "action-1",
+      "queued"
+    );
+    if (preflight.ok) {
+      await sendWithOutboundSafety(
+        db,
+        { organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1" },
+        async () => { providerCalls++; return { id: "mock-only" }; }
+      );
+    }
+    if (providerCalls !== 0)
+      throw new Error(name + " reached the mocked provider: " + providerCalls);
+  });
+}
+
+Deno.test("expired temporary deferral does not block scheduled sender provider callback", async () => {
+  const db = fakeRouteDb(
+    { data: { reason: "temporary_deferral", hold_until: "2000-01-01T00:00:00.000Z" }, error: null },
+    { data: base, error: null },
+    "queued"
+  );
+  let providerCalls = 0;
+  const preflight = await checkAndClaimEmailAction(
+    db,
+    { organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1" },
+    "action-1",
+    "queued"
+  );
+  if (preflight.ok) {
+    const result = await sendWithOutboundSafety(
+      db,
+      { organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1" },
+      async () => { providerCalls++; return { id: "mock-only" }; }
+    );
+    if (!result.ok) throw new Error("expired temporary deferral remained active: " + result.reason);
+  }
+  if (!preflight.ok || providerCalls !== 1)
+    throw new Error("expired deferral should permit exactly one mocked provider callback: " + JSON.stringify({ preflight, providerCalls }));
+});
