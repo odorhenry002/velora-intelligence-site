@@ -44,7 +44,7 @@ BEGIN
         ELSE 'unverified'
       END,
       current_status_checked_at = now(),
-      deadline_at = COALESCE(incoming.deadline_at, so.deadline_at),
+      deadline_at = incoming.deadline_at,
       match_explanation = COALESCE(so.match_explanation, '{}'::jsonb)
         || jsonb_build_object(
           'source_verification',
