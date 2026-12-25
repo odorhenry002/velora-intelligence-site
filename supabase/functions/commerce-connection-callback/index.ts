@@ -65,8 +65,8 @@ Deno.serve(async (req: Request) => {
     return callbackMessage("The provider callback timestamp has expired. Restart authorization.");
   }
 
-  const expectedHmac = await hmacSha256(clientSecret, canonicalizeShopifyQuery(params));
-  if (!safeEqual(suppliedHmac, expectedHmac)) {
+  const expectedHmac = await hmacSha256Hex(clientSecret, canonicalizeShopifyQuery(params));
+  if (!safeHexEqual(suppliedHmac, expectedHmac)) {
     return callbackMessage("Shopify callback signature validation failed. No credentials were stored.", 401);
   }
 
