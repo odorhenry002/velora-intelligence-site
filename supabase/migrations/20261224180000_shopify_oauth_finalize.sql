@@ -24,7 +24,7 @@ begin
 
   if p_state_id is null
      or p_shop_domain !~ '^[a-z0-9][a-z0-9-]*[.]myshopify[.]com$'
-     or coalesce(array_length(p_granted_scopes, 1), 0) = 0
+     or p_granted_scopes is distinct from array['read_inventory','read_products']::text[]
      or nullif(p_token_secret, '') is null
      or length(p_token_secret) > 20000 then
     raise invalid_parameter_value using message = 'Invalid Shopify OAuth finalization input';
@@ -162,6 +162,8 @@ begin
      and s.provider = 'shopify'
      and s.shop_domain = p_shop_domain
      and s.redirect_uri = p_redirect_uri
+     and s.requested_scopes @> array['read_products','read_inventory']::text[]
+     and array['read_products','read_inventory']::text[] @> s.requested_scopes
      and s.consumed_at is null
      and s.expires_at > now()
   returning s.id, s.organization_id, s.user_id, s.requested_scopes, s.expires_at;
