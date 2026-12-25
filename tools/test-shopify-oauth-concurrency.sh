@@ -67,7 +67,7 @@ SQL
 call_consumer() {
   psql -X -A -t -q -v ON_ERROR_STOP=1 -c "
     begin;
-    set local request.jwt.claims = '{\\"role\\":\\"service_role\\"}';
+    set local request.jwt.claims = '{\"role\":\"service_role\"}';
     select id from public.velora_consume_shopify_oauth_state(
       repeat('1',64),
       'velora-consume-race.myshopify.com',
