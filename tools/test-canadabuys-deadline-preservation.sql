@@ -22,7 +22,7 @@ CREATE TABLE public.sector_opportunities (
   updated_at timestamptz
 );
 
-\\i supabase/migrations/20261225130000_preserve_unknown_canadabuys_status.sql
+\i supabase/migrations/20261225130000_preserve_unknown_canadabuys_status.sql
 
 INSERT INTO public.sector_opportunities
   (id, organization_id, source_name, source_record_id, title, current_status_verification, current_status_checked_at, deadline_at)
