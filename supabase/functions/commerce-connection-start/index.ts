@@ -1,4 +1,4 @@
-import { canManageWorkspace } from "../_shared/commerce-connection-start-auth.ts";
+import { authorizeWorkspaceConnection } from "../_shared/commerce-connection-start-auth.ts";
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -96,7 +96,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const admin = createClient(supabaseUrl, secret, { auth: { persistSession: false, autoRefreshToken: false } });
-  const authorized = await canManageWorkspace(organizationId, userData.user.id, {
+  const authorizationDecision = await authorizeWorkspaceConnection(organizationId, userData.user.id, {
     findOrganization: async (id) => {
       const { data, error } = await admin.from("organizations")
         .select("id, owner_id").eq("id", id).maybeSingle();
@@ -108,7 +108,8 @@ Deno.serve(async (req: Request) => {
       return { data, error };
     },
   });
-  if (!authorized) return json({ error: "Only this workspace's owner or an administrator can connect a marketplace." }, 403);
+  if (authorizationDecision === "not_found") return json({ error: "Workspace not found." }, 404);
+  if (authorizationDecision !== "allowed") return json({ error: "Only this workspace's owner or an administrator can connect a marketplace." }, 403);
 
   const redirectUri = supabaseUrl.replace(/\/$/, "") + "/functions/v1/commerce-connection-callback";
   const state = randomState();
