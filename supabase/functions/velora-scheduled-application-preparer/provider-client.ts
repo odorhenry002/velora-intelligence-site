@@ -58,7 +58,8 @@ export async function generateDraft(prompt: string, system: string, options: Pro
   const maxAttempts = bounded(options.maxAttempts ?? 2, 1, 3, 2);
   const maxOutputTokens = bounded(options.maxOutputTokens, 256, 4200, 2800);
   const started = Date.now();
-  let groqError = "groq_not_configured";\n  let groqAttempts = 0;
+  let groqError = "groq_not_configured";
+  let groqAttempts = 0;
   if (options.groqKey) {
     try {
       const { payload, attempts } = await requestJson("https://api.groq.com/openai/v1/chat/completions", {
