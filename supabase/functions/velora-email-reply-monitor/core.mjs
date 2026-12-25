@@ -55,3 +55,12 @@ export function classifyDeliveryNotification(text) {
   if (/(4\.\d+\.\d+|temporary problem|temporary failure|delivery delayed|delivery delay|retry for|try again later)/i.test(value)) return "temporary_delay";
   return "ambiguous_failure";
 }
+
+/** Return an action ID only when a Gmail thread maps to exactly one action. */
+export function uniqueActionIdForThread(actions, threadId) {
+  if (!threadId) return null;
+  const matches = (actions || []).filter(action =>
+    String(action?.result?.thread_id || "") === String(threadId)
+  );
+  return matches.length === 1 ? String(matches[0].id) : null;
+}
