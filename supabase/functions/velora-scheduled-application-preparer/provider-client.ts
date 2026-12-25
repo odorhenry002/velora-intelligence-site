@@ -24,7 +24,12 @@ async function requestJson(url: string, init: RequestInit, options: Required<Pic
       let payload: any;
       try {
         response = await options.fetchImpl(url, { ...init, signal: controller.signal });
-        payload = await response.json().catch(() => ({}));
+        try {
+          payload = await response.json();
+        } catch (bodyError) {
+          if (controller.signal.aborted) throw new Error("provider_timeout");
+          payload = {};
+        }
       } finally { clearTimeout(timeout); }
       if (response.ok) return { payload, attempts: attempt };
       const status = response.status;

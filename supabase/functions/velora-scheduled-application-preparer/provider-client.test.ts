@@ -25,3 +25,19 @@ Deno.test("Gemini fallback requires explicit opt-in and reports fallback", async
 Deno.test("provider failures return sanitized categories, not raw payloads", async () => {
   await assertRejects(()=>generateDraft("p","s",{groqKey:"bad",groqModel:"m",geminiModel:"g",allowGeminiFallback:false,maxOutputTokens:500,fetchImpl:async()=>new Response(JSON.stringify({error:{message:"private provider diagnostic"}}),{status:401}),sleep:async()=>{}}),Error,"provider_authentication_failed");
 });
+
+Deno.test("response-body read remains under timeout and reports timeout rather than empty response", async () => {
+  await assertRejects(() => generateDraft("p", "s", {
+    groqKey: "test", groqModel: "m", geminiModel: "g",
+    allowGeminiFallback: false, maxOutputTokens: 100,
+    timeoutMs: 1000, maxAttempts: 1,
+    fetchImpl: async (_url, init) => {
+      const response = new Response("{}", { status: 200 });
+      response.json = () => new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new Error("body aborted")), { once: true });
+      });
+      return response;
+    },
+    sleep: async () => {},
+  }), Error, "provider_timeout");
+});
