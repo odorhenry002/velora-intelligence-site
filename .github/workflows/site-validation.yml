@@ -49,6 +49,17 @@ jobs:
           PGDATABASE: velora_test
         run: psql -v ON_ERROR_STOP=1 -f tools/test-outbound-email-claim-concurrency.sql
 
+      - name: Test action-request owner approval RPC and privilege boundaries
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: velora_test
+        run: |
+          createdb action_approval_test
+          psql -d action_approval_test -v ON_ERROR_STOP=1 -f tools/test-action-request-approval.sql
+
   validate-source:
     runs-on: ubuntu-latest
     timeout-minutes: 10
