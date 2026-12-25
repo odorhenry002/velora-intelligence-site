@@ -137,3 +137,18 @@ test("uncertain Gmail reconciliation is evidence-only and never promotes action 
     "a Gmail Sent match is not permission to mark the action executed");
   assert.doesNotMatch(block, /provider_acceptance_reconciled:\s*true/);
 });
+
+
+test("read-only Gmail reconciliation endpoint is owner-authenticated and cannot mutate or send", async () => {
+  const route = await readFile("supabase/functions/velora-email-reconciliation-review/index.ts", "utf8");
+  assert.match(route, /auth\.getUser\(bearer\)/);
+  assert.match(route, /organization\.owner_id !== authData\.user\.id/);
+  assert.match(route, /connection\.scopes\.includes\("https:\/\/www\.googleapis\.com\/auth\/gmail\.readonly"\)/);
+  assert.match(route, /buildSentMailboxQuery/);
+  assert.match(route, /findSentMessageForReview/);
+  assert.match(route, /action_status_unchanged: true/);
+  assert.doesNotMatch(route, /\.update\s*\(|\.insert\s*\(|\.upsert\s*\(|\.rpc\s*\(/,
+    "reconciliation review must not write to Supabase");
+  assert.doesNotMatch(route, /messages\/send|status:\s*["']executed["']/,
+    "reconciliation review must never send or promote an action");
+});
