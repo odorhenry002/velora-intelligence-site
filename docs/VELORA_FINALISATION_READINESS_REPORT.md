@@ -35,11 +35,16 @@
 | 71 | Open draft | `95f8f8b9372406f8ca477a421062049d22cc07ad` | `main` / `reconcile/outbound-safety-from-main` | Success | Main reconciliation branch | Review as candidate authoritative outbound implementation |
 | 73 | Open draft | `ef5854434370881f8ca19197c0cf808a0eb71502` | `main` / `replay/canadabuys-tristate-on-main` | Migration and source checks success | Replays CanadaBuys fix on main | Add isolated parser follow-up; do not merge until independent review |
 | 77 | Open draft | `33b18679c5fb25d1f734a1872205604f3acd307e` | `main` / `security/action-request-owner-approval-rpc` | One migration test failure | Owner-approval migration; isolated failure was a test-harness privilege omission | Follow-up fix branch `fix/action-request-owner-approval-test` at `480034e` passes locally |
+| 79 | Open | `11e8024d62b51edf0c3b588ee60e078af26e796a` | `replay/canadabuys-tristate-on-main` / `fix/canadabuys-deadline-parser` | No workflow checks; feature-branch PR base | Date-only deadline parser fix | Mergeable; run exact CI through the replay branch before release |
+| 80 | Open | `480034e4e5312f50a5d53a28c9bf31a245b6d520` | `security/action-request-owner-approval-rpc` / `fix/action-request-owner-approval-test` | No workflow checks; feature-branch PR base | Test-harness privilege grant fix | Mergeable; rerun exact PR workflow from the security branch before release |
+| 81 | Open | `6c8b32c1e1aeef483fe225270926f526ddcb8ebc` | `reconcile/outbound-safety-from-main` / `fix/outbound-email-pause-mjs` | No workflow checks; feature-branch PR base | `.mjs` pause-helper syntax fix | Mergeable; Node syntax and pause tests pass locally |
 
 ## Changes completed
 
 - Added a dedicated fix branch for PR 77’s SQL test harness: `fix/action-request-owner-approval-test`, exact SHA `480034e`, pushed, not merged.
 - Added a dedicated CanadaBuys parser fix: `fix/canadabuys-deadline-parser`, exact SHA `11e8024`, pushed, not merged.
+- Added a dedicated outbound pause-helper syntax fix: `fix/outbound-email-pause-mjs`, exact SHA `6c8b32c`, pushed, not merged.
+- PR #71’s latest source-validation failure was traced to TypeScript-only annotations in `_shared/email-automation-pause.mjs`; the `.mjs` helper now has JavaScript syntax and its 3 Node tests pass.
 - The CanadaBuys parser now accepts valid `YYYY-MM-DD` deadlines, while null, malformed and unknown evidence remain unverified.
 - No repository PR was merged and no production migration or deployment was performed.
 
