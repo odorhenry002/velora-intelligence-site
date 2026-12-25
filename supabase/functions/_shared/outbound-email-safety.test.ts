@@ -1,4 +1,4 @@
-import { checkOutboundRecipientSafety, evaluateProspectSafety, normalizeRecipient, isValidEvidenceUrl, sendWithOutboundSafety, claimApprovedEmailAction } from "./outbound-email-safety.ts";
+import { checkOutboundRecipientSafety, evaluateProspectSafety, normalizeRecipient, isValidEvidenceUrl, sendWithOutboundSafety, claimApprovedEmailAction, claimQueuedEmailAction } from "./outbound-email-safety.ts";
 Deno.test("normalizes recipient case and whitespace", () => {
   if (normalizeRecipient("  Sales@Example.com ") !== "sales@example.com") throw new Error("normalization failed");
 });
@@ -156,4 +156,21 @@ Deno.test("atomic email action claim rejects non-approved or already-executed ac
   const pending = await claimApprovedEmailAction(fakeClaimDb("pending_approval"), "action-1");
   const executed = await claimApprovedEmailAction(fakeClaimDb("approved", "2026-12-24T00:00:00Z"), "action-1");
   if (pending.ok || executed.ok) throw new Error("claim accepted an ineligible action");
+});
+
+
+Deno.test("atomic queued email claim succeeds once and rejects a competing claimant", async () => {
+  const db = fakeClaimDb("queued");
+  const [first, second] = await Promise.all([
+    claimQueuedEmailAction(db, "action-1"),
+    claimQueuedEmailAction(db, "action-1")
+  ]);
+  if (!first.ok || second.ok || db.row.status !== "sending")
+    throw new Error("concurrent queued claim was not exclusive: " + JSON.stringify({ first, second, row: db.row }));
+});
+
+Deno.test("atomic queued email claim rejects non-queued actions", async () => {
+  const approved = await claimQueuedEmailAction(fakeClaimDb("approved"), "action-1");
+  const sending = await claimQueuedEmailAction(fakeClaimDb("sending"), "action-1");
+  if (approved.ok || sending.ok) throw new Error("queued claim accepted an ineligible action");
 });
