@@ -172,9 +172,6 @@ grant select,insert,update on public.velora_action_requests to authenticated;
 grant select on public.organizations, public.organization_members to service_role;
 grant select,insert,update,delete on public.global_sales_prospects, public.velora_action_requests to service_role;
 
--- Apply the exact migration under test.
-\i supabase/migrations/20261224235000_velora_email_suppressions.sql
-
 -- Synthetic identities and organization membership: owner plus ordinary member.
 insert into auth.users(id) values
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
@@ -200,6 +197,9 @@ insert into public.velora_action_requests(
  '44444444-4444-4444-8444-444444444444','11111111-1111-4111-8111-111111111111',
  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','email','Fixture action','{}','send_uncertain','normal',true
 );
+
+-- Apply migration after seeding legacy rows, mirroring an existing production database.
+\i supabase/migrations/20261224235000_velora_email_suppressions.sql
 
 -- Member RLS is intentionally broad enough to reach the row; trigger must enforce owner-only protected edits.
 set role authenticated;
