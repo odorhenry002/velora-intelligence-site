@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { claimAndSendEmailAction, sendWithOutboundSafety } from "../_shared/outbound-email-safety.ts";
+import { checkAndClaimEmailAction, sendWithOutboundSafety } from "../_shared/outbound-email-safety.ts";
 import { classifySendFailure, classifyProviderOutcome } from "../_shared/outbound-email-reconciliation.ts";
 import { withSupabase } from "npm:@supabase/server@1";
 import { PDFDocument } from "npm:pdf-lib@1.17.1";
@@ -179,7 +179,7 @@ export default { fetch: withSupabase({auth:"secret:velora_scheduler"}, async(req
     if(category==="business_outreach"&&(action.payload?.prospect_verified!==true||action.payload?.contact_basis!=="public_business_contact"||!action.payload?.prospect_id||String(action.payload?.prospect_email||"").toLowerCase()!==String(action.recipient).toLowerCase())) {
       skipped++; results.push({id:action.id,status:"held",reason:"Business outreach requires a verified public business contact recorded on the action, with a matching recipient."}); continue;
     }
-    const preflight=await claimAndSendEmailAction(db,{organizationId:ORG_ID,recipient:action.recipient,businessOutreach:category==="business_outreach",prospectId:action.payload?.prospect_id||null},action.id,"queued",async()=>true);
+    const preflight=await checkAndClaimEmailAction(db,{organizationId:ORG_ID,recipient:action.recipient,businessOutreach:category==="business_outreach",prospectId:action.payload?.prospect_id||null},action.id,"queued");
     if(!preflight.ok) {
       if(preflight.phase==="safety") {
         const holdResult={error:"Outbound safety gate blocked this recipient.",reason:preflight.reason};
