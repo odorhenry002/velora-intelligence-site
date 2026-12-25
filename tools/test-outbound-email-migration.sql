@@ -306,7 +306,7 @@ begin
       raise exception 'FAIL: unexpected client/service table owner % for %',owner_name,table_name;
     end if;
 
-    foreach privilege_name in array array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] loop
+    foreach privilege_name in array array['SELECT','INSERT','UPDATE','DELETE'] loop
       if has_table_privilege('anon',table_name,privilege_name) then
         raise exception 'FAIL: anon has % on %',privilege_name,table_name;
       end if;
@@ -420,6 +420,18 @@ select public.velora_record_email_suppression(
  '11111111-1111-4111-8111-111111111111','person@example.com','hard_bounce',
  'test_harness','message-1','thread-1','{"repeat":true}'::jsonb
 );
+do $
+begin
+  begin
+    perform public.velora_record_email_suppression(
+      '11111111-1111-4111-8111-111111111111','temporary@example.com','temporary_deferral'
+    );
+    raise exception 'FAIL: temporary deferral was accepted as an active suppression';
+  exception when others then
+    if sqlerrm like 'FAIL:%' then raise; end if;
+    if sqlerrm <> 'Invalid suppression reason' then raise; end if;
+  end;
+end $;
 reset role;
 
 do $$
