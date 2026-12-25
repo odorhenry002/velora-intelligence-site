@@ -190,3 +190,33 @@ The OCDS standard's tender-status codelist defines tender.status as the current 
 A secondary API catalogue describes a process record endpoint at /api/1.0/ocdsRecordPackages/{ocid} and reports a compiled current view plus release history. Because this endpoint contract was not independently retrieved from an official FTS documentation page or live response during this audit, treat those response-shape details as unverified until confirmed. Do not build against that assumption.
 
 **Decision remains: candidate only; no adapter approval.** The next validation must obtain, through a working read-only network path, at least one actual release package and one process-level record response; verify ocid, release id/date/tag, tender.status, notice type, deadline semantics, all continuation links, and the process's latest amendments; then cross-check the official notice page. Fixtures must include active, cancellation, completion, and post-award/contract amendments. Until that evidence exists, no FTS production status writes, queue release, schedule, migration, or submission is permitted.
+## Additional UK publisher candidate — Contracts Finder OCDS API
+
+**Contracts Finder is a separate UK public procurement source and a potentially more testable alternative to Find a Tender.** The UK Government Open Contracting page documents an OCDS search API filtered by publication date and procurement stage, a process-level record endpoint keyed by OCID, and a release endpoint keyed by notice ID. It also states that Contracts Finder's OCDS output is based on OCDS 1.0 with selected 1.1 enhancements; do not assume it has the same schema or behavior as Find a Tender's OCDS 1.1.5 feed.
+
+Official endpoints documented by GOV.UK:
+- Search: https://www.contractsfinder.service.gov.uk/Published/Notices/OCDS/Search
+- Process record: https://www.contractsfinder.service.gov.uk/Published/Notice/records/{OCID}.json
+- Individual release: https://www.contractsfinder.service.gov.uk/Published/Notice/releases/{NoticeId}.json
+- Daily CSV: https://www.contractsfinder.service.gov.uk/harvester/Notices/Data/CSV/{year}/{month}/{day}
+
+The official Contracts Finder OCDS implementation guide documents page-based search with a maximum page size of 100 and `page` selection, and distinguishes search results from process record and individual release endpoints. A National Data Library preview for a Contracts Finder OCDS dataset includes a concrete published row with an OCID, release ID/date, tender title, `tender.status=complete`, tender end date, and award information. This is useful schema evidence for a terminal/awarded procurement example, but it is a dated 2026-01-31 data preview and does not establish current API freshness or prove an open tender example.
+
+### What this does and does not prove
+
+- The process-level record endpoint and release endpoint are officially documented; this is a clearer identity/history retrieval design than relying on a search result alone.
+- The public dataset preview demonstrates that a published Contracts Finder OCDS record can carry `tender.status=complete` and distinct award status. Do not confuse an award's status with tender availability.
+- Contracts Finder's schema profile differs from Find a Tender's; adapter fixtures must be source-specific.
+- The API help pages and example process/release JSON endpoints could not be fetched by the web reader in this audit. No live API response, fresh active record, full process release history, pagination response, or official notice-page cross-check was captured. Treat endpoint behavior and current freshness as unverified until tested through a working read-only HTTP path.
+- The documented daily CSV and data.gov.uk previews can support a reproducible fixture source, but must not be used as proof of current availability without a fresh record-level check.
+
+### Proposed validation sequence
+
+1. Fetch one real Contracts Finder search page using the official documented parameters and record its pagination metadata.
+2. Select a returned OCID, then fetch the official process record endpoint and verify its release history, ordering, and completeness.
+3. Fetch one individual release by NoticeId and cross-check identity/title/date against the official notice page.
+4. Capture separate fixtures for a currently active tender, an awarded/completed tender, a cancelled/withdrawn procurement, and an amended process; verify which fields change and whether later releases supersede earlier states.
+5. Confirm whether the `tender.status` field is consistently populated and process-level in the record response, and establish an acceptable freshness/update watermark.
+6. Only after the live fixtures and identity semantics pass may Contracts Finder be proposed as the first adapter. Keep it read-only until independent review and bounded canary evidence.
+
+**Current decision:** Contracts Finder is now the preferred UK candidate for the next live validation attempt because its official documentation explicitly separates search, process record, and individual release endpoints. It is not an approved adapter. Find a Tender remains a separate candidate. No runtime implementation, production write, migration, cron, queue release, or submission is authorized by this assessment.
