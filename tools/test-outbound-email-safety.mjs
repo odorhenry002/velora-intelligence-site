@@ -21,7 +21,7 @@ for (const [name, path] of cases) {
     const providerSend = source.indexOf("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
     assert.ok(guard >= 0, "safety guard must be present");
     assert.ok(providerSend > guard, "provider callback must be declared after the safety wrapper");
-    if (source.includes("sendWithOutboundSafety")) {
+    if (source.includes("sendWithOutboundSafety") || source.includes("claimAndSendEmailAction")) {
       assert.match(source, /if\(!guardedSend\.ok\)/, "blocked safety result must be handled");
       if (name === "manual dispatcher") {
         const blockedAt = source.indexOf("if(!guardedSend.ok)");
