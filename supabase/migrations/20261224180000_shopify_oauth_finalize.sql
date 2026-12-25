@@ -17,12 +17,14 @@ declare
   v_secret_id uuid;
   v_connection_id uuid;
   v_secret_name text;
+  v_stored_secret text;
 begin
   if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
     raise insufficient_privilege using message = 'Service role required';
   end if;
 
   if p_state_id is null
+     or p_shop_domain is null
      or p_shop_domain !~ '^[a-z0-9][a-z0-9-]*[.]myshopify[.]com$'
      or coalesce(cardinality(p_granted_scopes), 0) <> 2
      or not (p_granted_scopes @> array['read_products','read_inventory']::text[]
@@ -81,6 +83,17 @@ begin
       'Velora Shopify offline access credentials; managed only by the server-side commerce connector.',
       null
     );
+  end if;
+
+  -- Supabase Vault's update_secret() returns void and silently updates zero rows
+  -- when the referenced secret id no longer exists. Verify the decrypted value
+  -- before marking the merchant connection authorized.
+  select ds.decrypted_secret into v_stored_secret
+  from vault.decrypted_secrets ds
+  where ds.id = v_secret_id;
+
+  if not found or v_stored_secret is distinct from p_token_secret then
+    raise exception using errcode = 'P0001', message = 'Vault secret write could not be verified';
   end if;
 
   insert into private.commerce_provider_connections (
@@ -158,7 +171,33 @@ begin
     raise insufficient_privilege using message = 'Service role required';
   end if;
 
-  if p_state_hash !~ '^[a-f0-9]{64}$'
+  if p_state_hash is null
+     or p_shop_domain is null
+     or p_redirect_uri is null
+     or p_state_hash !~ '^[a-f0-9]{64} '^[a-z0-9][a-z0-9-]*[.]myshopify[.]com$'
+     or p_redirect_uri <> 'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback' then
+    raise invalid_parameter_value using message = 'Invalid Shopify OAuth state lookup';
+  end if;
+
+  return query
+  update private.commerce_oauth_states s
+     set consumed_at = now()
+   where s.state_hash = p_state_hash
+     and s.provider = 'shopify'
+     and s.shop_domain = p_shop_domain
+     and s.redirect_uri = p_redirect_uri
+     and cardinality(s.requested_scopes) = 2
+     and s.requested_scopes @> array['read_products','read_inventory']::text[]
+     and array['read_products','read_inventory']::text[] @> s.requested_scopes
+     and s.consumed_at is null
+     and s.expires_at > now()
+  returning s.id, s.organization_id, s.user_id, s.requested_scopes, s.expires_at;
+end;
+$function$;
+
+revoke all on function public.velora_consume_shopify_oauth_state(text,text,text) from public, anon, authenticated;
+grant execute on function public.velora_consume_shopify_oauth_state(text,text,text) to service_role;
+
      or p_shop_domain !~ '^[a-z0-9][a-z0-9-]*[.]myshopify[.]com$'
      or p_redirect_uri <> 'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback' then
     raise invalid_parameter_value using message = 'Invalid Shopify OAuth state lookup';
