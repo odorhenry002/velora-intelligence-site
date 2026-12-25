@@ -1,4 +1,3 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { handleShopifyCallback } from "./shopify-callback-handler.ts";
 import { canonicalizeShopifyQuery, hmacSha256Hex } from "./shopify-oauth.ts";
 
@@ -21,6 +20,34 @@ async function jwtForRole(role: string): Promise<string> {
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(input)));
   return input+"."+base64url(signature);
 }
+async function postgrestRpc(
+  baseUrl:string,
+  jwt:string,
+  name:string,
+  args:Record<string,unknown>,
+):Promise<{data:any;error:any}> {
+  const response=await fetch(baseUrl.replace(/\\/$/,"")+"/rpc/"+encodeURIComponent(name),{
+    method:"POST",
+    headers:{
+      "apikey":jwt,
+      "Authorization":"Bearer "+jwt,
+      "Content-Type":"application/json",
+      "Accept":"application/json",
+    },
+    body:JSON.stringify(args),
+  });
+  const payload=await response.json().catch(()=>null);
+  if(!response.ok) return {
+    data:null,
+    error:{
+      code:payload?.code || String(response.status),
+      message:payload?.message || response.statusText,
+      details:payload?.details || null,
+      hint:payload?.hint || null,
+    },
+  };
+  return {data:payload,error:null};
+}
 async function signedUrl(): Promise<string> {
   const params = new URLSearchParams({
     code:"mock-one-time-code",shop:SHOP,state:RAW_STATE,timestamp:String(Math.floor(Date.now()/1000)),
@@ -41,29 +68,18 @@ Deno.test("real callback -> PostgREST service-role RPCs -> migrated PostgreSQL +
         SHOPIFY_CLIENT_ID:"e2e-client-id",
         SHOPIFY_CLIENT_SECRET:SHOPIFY_SECRET,
       } as Record<string,string>)[name] || "",
-      createAdmin:(_url:string,key:string)=>{
-        const client=createClient(postgrestUrl,key,{
-          auth:{persistSession:false,autoRefreshToken:false},
-          global:{headers:{apikey:key}},
-        });
-        return {
-          rpc:async(name:string,args:Record<string,unknown>)=>{
-            const result=await client.rpc(name,args);
-            // Diagnostic metadata only: never emit request args, JWTs, or secret values.
-            console.log("E2E_RPC_RESULT",JSON.stringify({
-              name,
-              error:result.error ? {
-                code:result.error.code,
-                message:result.error.message,
-                details:result.error.details,
-                hint:result.error.hint,
-              } : null,
-              rowCount:Array.isArray(result.data) ? result.data.length : (result.data===null ? 0 : 1),
-            }));
-            return result;
-          },
-        };
-      },
+      createAdmin:(_url:string,key:string)=>({
+        rpc:async(name:string,args:Record<string,unknown>)=>{
+          const result=await postgrestRpc(postgrestUrl,key,name,args);
+          // Diagnostic metadata only: never emit request args, JWTs, or secret values.
+          console.log("E2E_RPC_RESULT",JSON.stringify({
+            name,
+            error:result.error,
+            rowCount:Array.isArray(result.data) ? result.data.length : (result.data===null ? 0 : 1),
+          }));
+          return result;
+        },
+      }),
       fetcher:async (input:RequestInfo|URL,init?:RequestInit)=>{
         if(String(input)!=="https://"+SHOP+"/admin/oauth/access_token") throw new Error("Unexpected external request: "+String(input));
         if(init?.method!=="POST") throw new Error("Shopify token exchange must be POST");
@@ -81,11 +97,7 @@ Deno.test("real callback -> PostgREST service-role RPCs -> migrated PostgreSQL +
   if(!location.includes("commerce_connection=shopify_success")) throw new Error("Missing successful callback redirect");
   if(location.includes("isolated-e2e-access-token")) throw new Error("Token leaked into redirect");
   const anonJwt = await jwtForRole("anon");
-  const anon = createClient(postgrestUrl,anonJwt,{
-    auth:{persistSession:false,autoRefreshToken:false},
-    global:{headers:{apikey:anonJwt}},
-  });
-  const denied=await anon.rpc("velora_consume_shopify_oauth_state",{
+  const denied=await postgrestRpc(postgrestUrl,anonJwt,"velora_consume_shopify_oauth_state",{
     p_state_hash:"ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb",
     p_shop_domain:SHOP,
     p_redirect_uri:"https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback",
