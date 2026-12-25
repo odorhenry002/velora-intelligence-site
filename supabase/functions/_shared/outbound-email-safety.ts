@@ -92,3 +92,20 @@ export async function claimApprovedEmailAction(
   if (!data?.id) return { ok: false, reason: "action_already_claimed_or_not_approved" };
   return { ok: true };
 }
+
+
+/** Atomically claim a queued automatic email action before any provider work. */
+export async function claimQueuedEmailAction(
+  db: any,
+  actionId: string
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const { data, error } = await db.from("velora_action_requests")
+    .update({ status: "sending", updated_at: new Date().toISOString() })
+    .eq("id", actionId)
+    .eq("status", "queued")
+    .select("id")
+    .maybeSingle();
+  if (error) return { ok: false, reason: "action_claim_failed" };
+  if (!data?.id) return { ok: false, reason: "action_already_claimed_or_not_queued" };
+  return { ok: true };
+}
