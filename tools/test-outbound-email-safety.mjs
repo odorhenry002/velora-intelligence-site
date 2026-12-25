@@ -82,6 +82,7 @@ test("automatic sender quarantines all post-send-start failures and never retrie
   const provider = source.indexOf("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
   assert.ok(claim >= 0 && sendStarted > claim && provider > sendStarted, "automatic action must be claimed before provider call");
   assert.match(source, /if\(!response\.ok\|\|!data\.id\)[\s\S]*?status:"send_uncertain"/, "non-success provider response must be quarantined");
+  assert.match(source, /status:"send_uncertain",result:diagnostic[\s\S]*?\.eq\("id",action\.id\)\.eq\("status","sending"\)/, "provider uncertainty transition must only update the claimed sending row");
   assert.match(source, /status:sendStarted\?"unknown":"failed"/, "attempt record must distinguish pre-send from uncertain send");
   assert.match(source, /status:sendStarted\?"send_uncertain":"held"/, "exceptions after send start must be quarantined, pre-send failures held");
   assert.match(source, /\.eq\("status","sending"\)/, "final state update must only affect the claimed sending row");
