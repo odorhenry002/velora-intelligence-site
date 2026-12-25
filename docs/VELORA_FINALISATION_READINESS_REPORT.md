@@ -253,3 +253,19 @@ The live advisor also reports leaked-password protection disabled. This is an Au
 ### CI status for this report update
 
 PR #78 head is now `40d3b9467b834848d4fccdd5e1e54fd3d09dbbc2`. Its source-validation workflow run #1038 (`51867250286`) was queued/in progress when last checked; the PostgreSQL job had not started. No green result is claimed until all jobs complete.
+
+
+### Remaining PR graph corrections — live GitHub refresh
+
+A second PR metadata refresh corrects the historical PR table above:
+
+- **#57** is still open/draft, base SHA `07430895c06faffd076fbdf27052d57cd75de446`, head `c999c07c8c55405f5a05139fd79a9dba2aa69d80`; it is documentation-only and mergeable=false.
+- **#58** is still open/draft, same stale base SHA `07430895...`, head `18bdb94d065d1dd9742e1dd130faa1863b27b55d`; it overlaps outbound implementation and mergeable=false.
+- **#59** is still open/draft, same stale base SHA `07430895...`, head `dde09f05c8e0d9cfe9dfb87320ea03a26f598e9e`; 185 commits, 20 files, 2,706 additions, mergeable=false. Do not treat it as a current-main release candidate; #70 already reconciled outbound safety to main.
+- **#61** is still open/draft, same stale base SHA `07430895...`, head `0c53f8339e19e37cda711cbd12b464143e86dfbe`; preparation hardening, mergeable=false. Its older CI success does not validate current main or current production.
+- **#60** is closed/merged. Its Shopify OAuth code passed recorded CI and was merged, but production callback/RPC migration and merchant authorization remain absent; the live production project still lists the callback function as not deployed in earlier evidence, which must be refreshed before any activation.
+- **#70** is closed/merged into main at `977bf603ca23a3db6f5da5ac448f79ef05c1596d`. It is the authoritative outbound-safety reconciliation baseline; #71 is the follow-up pause hardening branch.
+- **#78** report PR is open, non-draft, base `main` at `977bf603...`, head `da73edb178016d5c85298bb63a5043217fa1ad65`, six commits ahead and zero behind by commit comparison. GitHub now reports mergeable=true. It has no review submissions or inline review threads.
+- Workflow #1038 (`51867250286`) completed **5/5 jobs successfully**, including PostgreSQL migration/concurrency, Shopify Vault runtime, Shopify migration, Shopify OAuth E2E and source validation. The run was associated with the report branch commit before the final documentation-only audit addendum; the current report head `da73edb...` has no separately associated run. No production or deployment behavior is covered by this documentation PR check.
+
+The stale PRs #57/#58/#59/#61 must be explicitly reconciled against current main before any release decision. Their mergeable=false state is consistent with stale base/conflict risk; do not merge or close them automatically.
