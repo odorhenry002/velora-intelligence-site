@@ -324,6 +324,68 @@ begin
     raise exception 'Failed Vault verification left a secret behind';
   end if;
 
-  raise notice 'PASS: grants, one-time consumption, wrong-shop rejection, finalization, audit, Vault create/update, reauthorization, and stale-secret fail-closed behavior';
+
+  -- Tenant isolation: the same Shopify shop may be connected by two distinct
+  -- organizations, but each tenant must receive its own connection and Vault
+  -- secret. A state from tenant B must never be able to rewrite tenant A's row.
+  insert into private.commerce_oauth_states(
+    id, organization_id, user_id, provider, shop_domain, requested_scopes,
+    state_hash, redirect_uri, expires_at
+  ) values (
+    '77777777-7777-4777-8777-777777777771',
+    '77777777-7777-4777-8777-777777777777',
+    '88888888-8888-4888-8888-888888888888',
+    'shopify', 'velora-demo.myshopify.com',
+    array['read_products','read_inventory'], repeat('e',64),
+    'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback',
+    now() + interval '10 minutes'
+  );
+
+  select count(*) into v_rows
+  from public.velora_consume_shopify_oauth_state(
+    repeat('e',64), 'velora-demo.myshopify.com',
+    'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback'
+  );
+  if v_rows <> 1 then raise exception 'Second tenant OAuth state was not consumed'; end if;
+
+  select public.velora_finalize_shopify_oauth(
+    '77777777-7777-4777-8777-777777777771',
+    'velora-demo.myshopify.com',
+    array['read_products','read_inventory'],
+    '{"access_token":"tenant-b-isolated-token","provider":"shopify"}',
+    now() + interval '1 hour',
+    now() + interval '30 days'
+  ) into v_id;
+
+  if (select count(*) from private.commerce_provider_connections
+      where organization_id='22222222-2222-4222-8222-222222222222'
+        and provider='shopify' and external_account_ref='velora-demo.myshopify.com') <> 1 then
+    raise exception 'Tenant A connection was duplicated or overwritten';
+  end if;
+  if (select count(*) from private.commerce_provider_connections
+      where organization_id='77777777-7777-4777-8777-777777777777'
+        and provider='shopify' and external_account_ref='velora-demo.myshopify.com'
+        and id=v_id) <> 1 then
+    raise exception 'Tenant B connection was not isolated to tenant B';
+  end if;
+  if (select count(distinct token_secret_id) from private.commerce_provider_connections
+      where provider='shopify' and external_account_ref='velora-demo.myshopify.com') <> 2 then
+    raise exception 'Two tenants unexpectedly share one Vault secret';
+  end if;
+  if (select count(*) from private.commerce_integration_audit
+      where organization_id='77777777-7777-4777-8777-777777777777'
+        and connection_id=v_id and outcome='success') <> 1 then
+    raise exception 'Tenant B audit event was not tenant-scoped';
+  end if;
+  select s.secret into v_secret
+  from vault.secrets s
+  join private.commerce_provider_connections c on c.token_secret_id=s.id
+  where c.organization_id='22222222-2222-4222-8222-222222222222'
+    and c.external_account_ref='velora-demo.myshopify.com';
+  if v_secret is null or v_secret not like '%rotated-test-token%' then
+    raise exception 'Tenant B authorization changed tenant A Vault credentials';
+  end if;
+
+  raise notice 'PASS: grants, one-time consumption, wrong-shop rejection, finalization, audit, Vault create/update, reauthorization, and stale-secret fail-closed behavior, cross-tenant same-shop isolation';
 end;
 $$;
