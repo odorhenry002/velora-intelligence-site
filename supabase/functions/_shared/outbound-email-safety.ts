@@ -76,36 +76,32 @@ export async function sendWithOutboundSafety<T>(
 }
 
 
-/** Atomically claim an approved email action so concurrent requests cannot both send it. */
-export async function claimApprovedEmailAction(
+/** Shared conditional UPDATE primitive: only one worker can move an eligible action to sending. */
+async function claimEmailAction(
   db: any,
-  actionId: string
+  actionId: string,
+  expectedStatus: "approved" | "queued",
+  requireUnexecuted: boolean
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
-  const { data, error } = await db.from("velora_action_requests")
+  let query = db.from("velora_action_requests")
     .update({ status: "sending", updated_at: new Date().toISOString() })
     .eq("id", actionId)
-    .eq("status", "approved")
-    .is("executed_at", null)
-    .select("id")
-    .maybeSingle();
+    .eq("status", expectedStatus);
+  if (requireUnexecuted) query = query.is("executed_at", null);
+  const { data, error } = await query.select("id").maybeSingle();
   if (error) return { ok: false, reason: "action_claim_failed" };
-  if (!data?.id) return { ok: false, reason: "action_already_claimed_or_not_approved" };
+  if (!data?.id) return { ok: false, reason: expectedStatus === "approved"
+    ? "action_already_claimed_or_not_approved"
+    : "action_already_claimed_or_not_queued" };
   return { ok: true };
 }
 
+/** Atomically claim an approved manual email action. */
+export function claimApprovedEmailAction(db: any, actionId: string) {
+  return claimEmailAction(db, actionId, "approved", true);
+}
 
-/** Atomically claim a queued automatic email action before any provider work. */
-export async function claimQueuedEmailAction(
-  db: any,
-  actionId: string
-): Promise<{ ok: true } | { ok: false; reason: string }> {
-  const { data, error } = await db.from("velora_action_requests")
-    .update({ status: "sending", updated_at: new Date().toISOString() })
-    .eq("id", actionId)
-    .eq("status", "queued")
-    .select("id")
-    .maybeSingle();
-  if (error) return { ok: false, reason: "action_claim_failed" };
-  if (!data?.id) return { ok: false, reason: "action_already_claimed_or_not_queued" };
-  return { ok: true };
+/** Atomically claim a queued automatic email action before provider work. */
+export function claimQueuedEmailAction(db: any, actionId: string) {
+  return claimEmailAction(db, actionId, "queued", false);
 }
