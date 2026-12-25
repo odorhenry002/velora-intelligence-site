@@ -1,5 +1,5 @@
 import { withSupabase } from "npm:@supabase/server@1";
-import { chooseUniqueSentMatch, headerValue, classifySuppression, classifyDeliveryNotification, extractDeliveryRecipient, uniqueActionIdForThread } from "./core.mjs";
+import { chooseUniqueSentMatch, headerValue, classifySuppression, classifyDeliveryNotification, extractDeliveryRecipient, uniqueActionIdForThread, pendingDeliveryLinkCandidates } from "./core.mjs";
 
 const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
 const OWNER_ID = "b07f388c-71a4-42d4-9656-71167f21a8fc";
@@ -33,13 +33,30 @@ async function scanDeliveryNotifications(db: any, token: string, actions: any[])
   result.more_available = Boolean(listing.nextPageToken);
   const refs = (listing.messages || []).filter((m: any) => m.id);
   result.listed = refs.length;
-  if (!refs.length) return result;
   const ids = refs.map((m: any) => String(m.id));
-  const { data: existing, error: existingError } = await db.from("velora_email_delivery_review")
-    .select("gmail_message_id").eq("organization_id", ORG_ID).eq("mailbox_email", SENDER).in("gmail_message_id", ids);
-  if (existingError) throw new Error("Could not check previously reviewed delivery notifications.");
-  const seen = new Set((existing || []).map((x: any) => x.gmail_message_id));
+  const existingResult = ids.length
+    ? await db.from("velora_email_delivery_review").select("gmail_message_id")
+        .eq("organization_id", ORG_ID).eq("mailbox_email", SENDER).in("gmail_message_id", ids)
+    : { data: [], error: null };
+  if (existingResult.error) throw new Error("Could not check previously reviewed delivery notifications.");
+  const seen = new Set((existingResult.data || []).map((x: any) => x.gmail_message_id));
   result.already_seen = seen.size;
+
+  // Revisit the bounded pending queue on every scan, including when Gmail has no new messages.
+  // Conditional updates below preserve any concurrent human review/dismissal.
+  const { data: pendingRows, error: pendingError } = await db.from("velora_email_delivery_review")
+    .select("id,gmail_thread_id,action_request_id,review_status")
+    .eq("organization_id", ORG_ID).eq("mailbox_email", SENDER).eq("review_status", "pending")
+    .limit(500);
+  if (pendingError) throw new Error("Could not revisit pending delivery notifications.");
+  for (const candidate of pendingDeliveryLinkCandidates(pendingRows || [], actions)) {
+    const { error: linkError } = await db.from("velora_email_delivery_review")
+      .update({ action_request_id: candidate.actionRequestId, review_status: "linked" })
+      .eq("id", candidate.id).eq("review_status", "pending").is("action_request_id", null);
+    if (linkError) result.errors++;
+  }
+
+  if (!refs.length) return result;
   const pending = refs.filter((m: any) => !seen.has(String(m.id)));
   for (let i = 0; i < pending.length; i += 10) {
     const batch = await Promise.all(pending.slice(i, i + 10).map(async (ref: any) => {
