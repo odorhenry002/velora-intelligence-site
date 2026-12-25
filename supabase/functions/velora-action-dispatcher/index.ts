@@ -91,7 +91,7 @@ Deno.serve(async(req:Request)=>{
    }
    const {sent,sender}=guardedSend.value;
    const result={provider:"gmail",provider_message_id:sent.id,thread_id:sent.threadId||null,note:"Gmail confirmed message acceptance."};
-   await db.from("velora_action_requests").update({status:"executed",executed_at:new Date().toISOString(),result,updated_at:new Date().toISOString()}).eq("id",action.id);
+   await db.from("velora_action_requests").update({status:"executed",executed_at:new Date().toISOString(),result,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
    if(action.action_type==="negotiation"&&sent.threadId){
      const {data:thread}=await db.from("velora_negotiation_threads").upsert({organization_id:action.organization_id,action_request_id:action.id,application_id:action.application_id||null,counterparty_email:action.recipient,subject:action.subject,channel:"email",state:"active",provider_thread_id:sent.threadId,created_by:userData.user.id,updated_at:new Date().toISOString()},{onConflict:"organization_id,provider_thread_id"}).select("id").single();
      if(thread)await db.from("velora_negotiation_messages").insert({organization_id:action.organization_id,thread_id:thread.id,direction:"outbound",provider_message_id:sent.id,sender,recipient:action.recipient,subject:action.subject,body:action.message_body,approval_status:"sent",sent_at:new Date().toISOString(),created_by:userData.user.id,metadata:{action_request_id:action.id}});
