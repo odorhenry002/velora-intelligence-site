@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 -- Disposable PostgreSQL 17 harness. This is not a production migration.
 create role anon nologin;
 create role authenticated nologin;
@@ -27,7 +27,7 @@ create table public.global_sales_prospects (
 create table public.velora_action_requests (id uuid primary key default gen_random_uuid());
 grant select, update on public.global_sales_prospects to authenticated;
 
-\\ir supabase/migrations/20261224235000_velora_email_suppressions.sql
+\ir supabase/migrations/20261224235000_velora_email_suppressions.sql
 
 insert into public.organizations(id, owner_id)
 values ('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
@@ -71,7 +71,7 @@ update public.global_sales_prospects
 update public.global_sales_prospects
   set lead_status='do_not_contact'
   where id='22222222-2222-4222-8222-222222222222';
-do $
+do $$
 begin
   begin
     update public.global_sales_prospects
@@ -82,7 +82,7 @@ begin
     if sqlerrm like 'FAIL:%' then raise; end if;
     if sqlerrm not like 'Do Not Contact is locked%' then raise; end if;
   end;
-end $;
+end $$;
 reset role;
 
 -- Client roles have no direct table access; service role can record an idempotent suppression.
