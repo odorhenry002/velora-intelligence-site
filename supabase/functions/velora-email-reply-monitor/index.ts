@@ -2,7 +2,6 @@ import { withSupabase } from "npm:@supabase/server@1";
 import { chooseUniqueSentMatch, headerValue, classifySuppression, classifyDeliveryNotification, extractDeliveryRecipient, uniqueActionIdForThread, pendingDeliveryLinkCandidates } from "./core.mjs";
 
 const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
-const OWNER_ID = "b07f388c-71a4-42d4-9656-71167f21a8fc";
 const SENDER = "odorhenry56@gmail.com";
 const env = (k: string) => Deno.env.get(k) || "";
 const json = (body: unknown, status = 200) => Response.json(body, { status });
