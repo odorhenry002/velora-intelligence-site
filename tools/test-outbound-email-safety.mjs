@@ -14,6 +14,11 @@ for (const [name, path] of cases) {
     const guard = source.indexOf("await sendWithOutboundSafety(") >= 0
       ? source.indexOf("await sendWithOutboundSafety(")
       : source.indexOf("await checkOutboundRecipientSafety(");
+    if (name === "automatic sender") {
+      assert.match(source, /claimQueuedEmailAction/, "automatic route must use the shared atomic queued-claim helper");
+      assert.match(source, /const claim=await claimQueuedEmailAction\(db,action\.id\)/);
+      assert.match(source, /if\(!claim\.ok\)/, "automatic route must stop when another worker owns the action");
+    }
     const providerSend = source.indexOf("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
     assert.ok(guard >= 0, "safety guard must be present");
     assert.ok(providerSend > guard, "provider callback must be declared after the safety wrapper");
