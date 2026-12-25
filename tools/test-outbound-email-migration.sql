@@ -68,6 +68,30 @@ update public.global_sales_prospects
 update public.global_sales_prospects
   set lead_status='approved_to_contact'
   where id='22222222-2222-4222-8222-222222222222';
+reset role;
+
+-- A non-owner cannot silently replace the email or evidence on an approved prospect.
+set role authenticated;
+select set_config('request.jwt.claim.role','authenticated',false);
+select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',false);
+do $$
+begin
+  begin
+    update public.global_sales_prospects
+      set email='attacker@example.net'
+      where id='22222222-2222-4222-8222-222222222222';
+    raise exception 'FAIL: non-owner contact email edit unexpectedly succeeded';
+  exception when others then
+    if sqlerrm like 'FAIL:%' then raise; end if;
+    if sqlerrm not like 'Only the workspace owner%' then raise; end if;
+  end;
+end $$;
+reset role;
+
+-- Workspace owner can set Do Not Contact, but nobody can reverse it.
+set role authenticated;
+select set_config('request.jwt.claim.role','authenticated',false);
+select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
 update public.global_sales_prospects
   set lead_status='do_not_contact'
   where id='22222222-2222-4222-8222-222222222222';
@@ -126,4 +150,4 @@ begin
   end if;
 end $$;
 
-select 'PASS: migration, trigger authorization, DNC lock, RLS grants, and suppression RPC' as result;
+select 'PASS: migration, trigger authorization, contact-field protection, DNC lock, RLS grants, and suppression RPC' as result;
