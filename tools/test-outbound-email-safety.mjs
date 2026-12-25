@@ -147,6 +147,12 @@ test("read-only Gmail reconciliation endpoint is owner-authenticated and cannot 
   assert.ok(route.includes(".replace(/[" + String.fromCharCode(92) + "r" + String.fromCharCode(92) + "n]/g, \" \").replace(/" + String.fromCharCode(92) + "s+/g, \" \").trim()"), "subject header normalization must collapse CR/LF and whitespace");
   assert.match(route, /auth\.getUser\(bearer\)/);
   assert.match(route, /organization\.owner_id !== authData\.user\.id/);
+  const ownerCheck = route.indexOf("organization.owner_id !== authData.user.id");
+  const actionStatusCheck = route.indexOf('action.status !== "send_uncertain"');
+  assert.ok(ownerCheck >= 0 && actionStatusCheck > ownerCheck, "workspace ownership must be checked before revealing action status");
+  assert.match(route, /status === 204 \? null/);
+  assert.match(route, /signal: AbortSignal\.timeout\(15000\)/);
+
   assert.match(route, /connection\.scopes\.includes\("https:\/\/www\.googleapis\.com\/auth\/gmail\.readonly"\)/);
   assert.match(route, /buildSentMailboxQuery/);
   assert.match(route, /findSentMessageForReview/);
