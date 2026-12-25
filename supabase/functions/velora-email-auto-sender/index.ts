@@ -230,7 +230,7 @@ export default { fetch: withSupabase({auth:"secret:velora_scheduler"}, async(req
         const providerCode = String(data?.error?.status || data?.error?.code || "").slice(0,80);
         const diagnostic = {error:"Gmail did not confirm message acceptance. Do not retry automatically.",provider_response_status:response.status,provider_error_code:providerCode,provider_error_message:providerError};
         if(attemptId) await db.from("velora_portal_submission_attempts").update({status:"unknown",error_summary:providerError,evidence:{channel:"gmail_official_email",provider_response_status:response.status,provider_error_code:providerCode},updated_at:new Date().toISOString()}).eq("id",attemptId);
-        await db.from("velora_action_requests").update({status:"send_uncertain",result:diagnostic,updated_at:new Date().toISOString()}).eq("id",action.id);
+        await db.from("velora_action_requests").update({status:"send_uncertain",result:diagnostic,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
         results.push({id:action.id,status:"send_uncertain",provider_response_status:response.status,provider_error_code:providerCode,provider_error_message:providerError}); continue;
       }
       const result={provider:"gmail",provider_message_id:data.id,thread_id:data.threadId||null,category,cv_attached:!!attachment,attachment_name:attachment?.name||null,provider_status:"accepted",provider_acceptance_only:true,application_status:category==="job_application"?"awaiting_employer_acknowledgement":"sent_to_provider",note:"Gmail accepted the API request; recipient delivery and employer application submission are not confirmed."};
