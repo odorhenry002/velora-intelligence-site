@@ -231,3 +231,25 @@ Run #1027 fetched the PR #77 merge ref and failed at `tools/test-action-request-
 6. **Performance:** benchmark discovery, deduplication, preparation and each permitted submission channel separately with mock/sandbox traffic. Acceptance: report measured p50/p95, throughput, error rate, queue growth, provider limits and cost; do not publish a global 20/minute claim unless every relevant route independently sustains it lawfully.
 
 **Outstanding owner approvals:** none are requested by this report for merges, migrations, deployment, policy enablement, external sends/submissions, payment actions or spending. Each requires separate explicit approval at its own gate.
+
+
+### Additional production SECURITY DEFINER and receipt-integrity review — 2026-12-26
+
+A read-only query enumerated all public SECURITY DEFINER functions and effective EXECUTE privileges. Ten are executable by `authenticated` (the Supabase advisor count is therefore confirmed). All ten have an explicit pinned `search_path` (the reviewed functions use an empty path) and the inspected definitions derive the caller from `auth.uid()` and apply workspace membership, user ownership, or active worker-lease checks before accessing/mutating rows:
+
+- `record_sector_source_run`: checks authenticated identity and `private.is_org_member(p_organization_id)`, validates counts/status/idempotency and inserts a workspace-scoped run.
+- `velora_claim_browser_application_tasks` and `velora_claim_submission_tasks`: require signed-in user, enabled user profile, own workspace/application/case, bounded batch size (max 3), verified route fields and skip locked claims; their task payloads explicitly set `submission_allowed=false`.
+- `velora_get_preparation_queue_metrics`: verifies workspace membership before returning queue counts.
+- `velora_heartbeat_browser_application_task` and `velora_heartbeat_submission_task`: require a running task, matching worker lease and workspace membership.
+- `velora_report_browser_application_task` and `velora_report_submission_task`: require the caller's active worker lease and owned application/case; uncertain outcomes block automatic retry.
+- `velora_sync_submission_case_documents` and `velora_sync_submission_cases`: require authenticated identity and filter source rows by the caller's ownership.
+
+This is a **review finding, not proof of an exploitable tenant escape**. However, authenticated execution of SECURITY DEFINER worker/report functions is a powerful capability. Retain only if each browser/desktop worker is intentionally user-authenticated; otherwise move execution to a trusted service-role gateway and revoke authenticated EXECUTE after updating callers. Do not blanket-revoke: the current UI/worker may depend on these RPCs.
+
+**Receipt-integrity concern requiring a code-level fix before production claims:** `velora_report_browser_application_task` and `velora_report_submission_task` accept `receipt_detected` when the caller supplies any non-empty confirmation reference or HTTPS confirmation URL. The functions record that as `receipt_detected`, but do not query the external portal or cryptographically validate the evidence. Therefore this status is an agent-reported receipt candidate, not an independently confirmed employer/agency receipt. Downstream reporting must not count it as confirmed until a separate evidence-validation/review step verifies the provider reference/URL and links it to the exact submission. The same rule applies to UI labels and metrics. This has not been changed in production.
+
+The live advisor also reports leaked-password protection disabled. This is an Auth configuration hardening item; changing it is an account-level setting change and was not performed.
+
+### CI status for this report update
+
+PR #78 head is now `40d3b9467b834848d4fccdd5e1e54fd3d09dbbc2`. Its source-validation workflow run #1038 (`51867250286`) was queued/in progress when last checked; the PostgreSQL job had not started. No green result is claimed until all jobs complete.
