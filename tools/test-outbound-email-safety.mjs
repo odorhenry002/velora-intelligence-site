@@ -122,3 +122,18 @@ test("both send routes quarantine Gmail-accepted messages when action finalizati
       "diagnostic must explicitly prohibit retry");
   }
 });
+
+
+test("uncertain Gmail reconciliation is evidence-only and never promotes action state", async () => {
+  const monitor = await readFile("supabase/functions/velora-email-reply-monitor/index.ts", "utf8");
+  const start = monitor.indexOf("for (const action of uncertainActions || [])");
+  const end = monitor.indexOf("const summary =", start);
+  assert.ok(start >= 0 && end > start, "uncertain-action reconciliation block must exist");
+  const block = monitor.slice(start, end);
+  assert.match(block, /reconciliation\.review_candidates\+\+/);
+  assert.doesNotMatch(block, /\.update\s*\(|\.insert\s*\(|\.upsert\s*\(|\.rpc\s*\(/,
+    "Sent-mail matching must not mutate action, application, audit, or prospect records");
+  assert.doesNotMatch(block, /status:\s*["']executed["']/,
+    "a Gmail Sent match is not permission to mark the action executed");
+  assert.doesNotMatch(block, /provider_acceptance_reconciled:\s*true/);
+});
