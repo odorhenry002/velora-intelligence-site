@@ -78,3 +78,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/shopify_oauth_migration_test.sql
+      - name: Test concurrent Shopify OAuth finalization and Vault secret reuse
+        env:
+          PGPASSWORD: postgres
+        run: bash tools/test-shopify-oauth-concurrency.sh
