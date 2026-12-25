@@ -64,3 +64,15 @@ Deno.test("thrown queue transition failure is also surfaced for reconciliation a
     queueError: "simulated transport failure",
   });
 });
+
+Deno.test("zero-row queue transition is treated as reconciliation, not success", async () => {
+  const result = await saveDraftAndTransitionQueue({
+    saveDraft: async () => {},
+    // Mirrors a Supabase update returning no error but matching no locked job.
+    markQueueReady: async () => ({ error: "Queue transition matched no active job" }),
+  });
+  assertEquals(result, {
+    status: "draft_saved_queue_reconciliation_required",
+    queueError: "Queue transition matched no active job",
+  });
+});
