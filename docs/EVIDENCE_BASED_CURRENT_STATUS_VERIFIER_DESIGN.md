@@ -78,6 +78,42 @@ A source's localized status vocabulary must be explicitly mapped and tested. Unk
 The existing `velora-sector-opportunity-source-verifier` writes `source_verified` after approved-host HTTP success and title match. It does not write `current_status_verification` or `current_status_checked_at`. The CanadaBuys official CSV reconciler is a separate source-specific writer. Other source adapters must not be added by extending the reachability verifier's generic page-text heuristic.
 
 
+## Alternative first-adapter candidate assessment — UK Find a Tender OCDS API
+
+**Candidate for a read-only prototype: UK Find a Tender (FTS) OCDS Release Package API.** Unlike the unresolved Grants.gov Search2 example, the UK government documents a public API that returns notices in OCDS JSON and supports filtering by publication date, procurement stage, notice or procurement-process identifier (OCID). The official government documentation says the data is mapped to OCDS 1.1.5. The OCDS standard defines `tender.status` as the current status of a tender process, with explicit values including `active`, `cancelled`, `unsuccessful`, `complete`, and `withdrawn`.
+
+Official references:
+- UK Government Open Contracting page and API endpoint: https://www.gov.uk/government/publications/open-contracting
+- FTS release package API: https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages
+- OCDS tender status codelist: https://standard.open-contracting.org/latest/en/schema/codelists/
+
+### Why this is a stronger candidate, but not yet approved
+
+- The API is a publisher-provided public endpoint, not a generic HTML page or aggregator.
+- OCDS exposes a process-level `ocid` and release identifiers; the UK government documents that release IDs are unique within a procurement process.
+- The standard defines record-level `tender.status` semantics, including active and terminal values.
+- The API returns release packages, which may contain a history of notices and amendments. A single release's `tag` (planning/tender/award/contract) is not itself a current availability status. The adapter must reconstruct the latest authoritative state for the exact OCID and preserve cancellation/withdrawal/termination amendments. Do not mark open merely because a release is tagged `tender`, because `tenderPeriod.endDate` is in the future, or because an old release once said active.
+- The government API page documents filters by procurement stage and OCID but does not, by itself, prove the exact response shape, complete history retrieval, ordering, or current-state aggregation behavior needed by this adapter.
+
+### Proposed mapping, pending validation
+
+- `tender.status=active` may map to `verified_open` only when the API's latest complete process state is confirmed for the exact OCID, the publisher's notice identity/title matches, the release history is complete through a fresh update watermark, and the tender period is not explicitly closed/expired by authoritative current data.
+- `cancelled`, `unsuccessful`, `complete`, or `withdrawn` may map to `verified_not_open` only when confirmed as the latest process-level tender status for that OCID.
+- Missing status, conflicting releases, incomplete pagination/history, unknown status, stale data, malformed dates, or an ambiguous process link remain `unverified`.
+- Procurement stage, notice type, award status, contract status, and tender status must not be conflated. A contract's `active` status does not mean a tender is open; an award's `active` status does not mean suppliers can still bid.
+- Applicant/bidder eligibility, foreign supplier access, registration requirements, and submission route remain separate gates.
+
+### Validation required before implementation
+
+1. Capture a small set of real public FTS release-package responses for known active, cancelled/withdrawn, completed, and amended procurement processes.
+2. Confirm stable OCID and release IDs, exact response fields, API pagination/cursor behavior, update filters, and whether all releases for a process can be retrieved.
+3. Reconstruct process state using publisher release history and validate that later cancellation/amendment notices supersede earlier active states.
+4. Cross-check the resulting state against the official FTS notice page for each fixture.
+5. Build fixtures for missing/unknown status, conflicting order, duplicate releases, pagination gaps, and stale update windows.
+6. Keep the first prototype read-only. Do not write production status, release queues, or create a recurring schedule until fixtures, independent review, and a bounded canary pass.
+
+**Current decision:** UK FTS OCDS is the preferred alternative to investigate next, not an approved adapter. Grants.gov remains unapproved pending proof of its exact-number lookup and closed/archived query behavior.
+
 ## First adapter candidate assessment — Grants.gov
 
 **Preferred first implementation candidate: Grants.gov public Search2 API.** This is a stronger candidate than TED or the World Bank dataset for a two-sided open/closed status adapter because the official Grants.gov API documents a record-level `oppStatus` field and the official publisher defines its values:
