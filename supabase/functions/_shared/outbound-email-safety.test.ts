@@ -174,3 +174,32 @@ Deno.test("atomic queued email claim rejects non-queued actions", async () => {
   const sending = await claimQueuedEmailAction(fakeClaimDb("sending"), "action-1");
   if (approved.ok || sending.ok) throw new Error("queued claim accepted an ineligible action");
 });
+
+
+Deno.test("fails closed when suppression lookup rejects", async () => {
+  const db = { from() { return { select() { return this; }, eq() { return this; }, or() { return this; }, limit() { return this; }, maybeSingle() { return Promise.reject(new Error("connection reset")); } }; } };
+  let providerCalls = 0;
+  const result = await sendWithOutboundSafety(db, {
+    organizationId: "o1", recipient: "sales@example.com", businessOutreach: false
+  }, async () => { providerCalls++; return { id: "must-not-send" }; });
+  if (result.ok || result.reason !== "suppression_lookup_failed" || providerCalls !== 0)
+    throw new Error("rejected suppression lookup did not fail closed: " + JSON.stringify({ result, providerCalls }));
+});
+
+Deno.test("fails closed when prospect lookup rejects", async () => {
+  const db = {
+    from(table: string) {
+      const query: any = { select() { return query; }, eq() { return query; }, or() { return query; }, limit() { return query; } };
+      query.maybeSingle = () => table === "velora_email_suppressions"
+        ? Promise.resolve({ data: null, error: null })
+        : Promise.reject(new Error("connection reset"));
+      return query;
+    }
+  };
+  let providerCalls = 0;
+  const result = await sendWithOutboundSafety(db, {
+    organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1"
+  }, async () => { providerCalls++; return { id: "must-not-send" }; });
+  if (result.ok || result.reason !== "prospect_lookup_failed" || providerCalls !== 0)
+    throw new Error("rejected prospect lookup did not fail closed: " + JSON.stringify({ result, providerCalls }));
+});
