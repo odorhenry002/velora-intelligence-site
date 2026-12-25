@@ -85,7 +85,7 @@ jobs:
         run: node --test tools/test-groq-queue-worker.mjs
       - name: Test real PDF extraction fixtures
         run: deno test --no-check --allow-net=www.w3.org supabase/functions/velora-scheduled-application-preparer/pdf-extraction.test.ts
-      - name: Test outbound email suppression and route-level no-send gates
+      - name: Test outbound email suppression, route gates, and permanent-only schema alignment
         run: deno test --no-check supabase/functions/velora-email-reply-monitor/core.test.ts supabase/functions/_shared/outbound-email-safety.test.ts supabase/functions/_shared/outbound-email-reconciliation.test.ts
       - name: Test isolated Gmail reconciliation review handler with mocked auth, database, and Gmail
         run: deno test --no-check supabase/functions/_shared/email-reconciliation-review-handler.test.ts
