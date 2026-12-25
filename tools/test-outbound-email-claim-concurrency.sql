@@ -8,8 +8,14 @@ alter table public.velora_action_requests
   add column if not exists executed_at timestamptz,
   add column if not exists updated_at timestamptz not null default now();
 
-insert into public.velora_action_requests(id,status,executed_at)
-values ('33333333-3333-4333-8333-333333333333','approved',null)
+insert into public.velora_action_requests(
+  id,organization_id,created_by,action_type,title,status,risk_level,executed_at
+) values (
+ '33333333-3333-4333-8333-333333333333',
+ '11111111-1111-4111-8111-111111111111',
+ 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+ 'email','Manual claim concurrency fixture','approved','normal',null
+)
 on conflict (id) do update set status='approved',executed_at=null;
 
 select dblink_connect('claim_a','host=localhost port=5432 dbname=velora_test user=postgres password=postgres');
@@ -58,8 +64,14 @@ select 'PASS: two concurrent PostgreSQL claims produced exactly one winner' as r
 
 
 -- Repeat for the automatic sender's queued -> sending conditional claim.
-insert into public.velora_action_requests(id,status,executed_at)
-values ('44444444-4444-4444-8444-444444444444','queued',null)
+insert into public.velora_action_requests(
+  id,organization_id,created_by,action_type,title,status,risk_level,executed_at
+) values (
+ '44444444-4444-4444-8444-444444444444',
+ '11111111-1111-4111-8111-111111111111',
+ 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+ 'email','Automatic claim concurrency fixture','queued','normal',null
+)
 on conflict (id) do update set status='queued',executed_at=null;
 
 select dblink_connect('auto_claim_a','host=localhost port=5432 dbname=velora_test user=postgres password=postgres');
