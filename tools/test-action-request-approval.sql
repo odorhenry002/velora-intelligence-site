@@ -50,9 +50,12 @@ create table public.velora_action_requests (
   approved_by uuid references auth.users(id),
   approved_at timestamptz,
   executed_at timestamptz,
+  idempotency_key text,
   result jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
+,
+  unique (organization_id, idempotency_key)
 );
 
 alter table public.velora_action_requests enable row level security;
@@ -137,6 +140,38 @@ select set_config('request.jwt.claim.role','authenticated',false);
 select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',false);
 do $member_tests$
 begin
+
+  -- Match the application preparer's authenticated upsert(..., ignoreDuplicates: true).
+  -- INSERT ... ON CONFLICT DO NOTHING must work without authenticated UPDATE.
+  insert into public.velora_action_requests(
+    id,organization_id,created_by,action_type,title,status,idempotency_key
+  ) values (
+    '88888888-8888-4888-8888-888888888888',
+    '11111111-1111-4111-8111-111111111111',
+    auth.uid(),'email','Application preparer queue insert','queued',
+    'job-application-email-v1:application-fixture'
+  ) on conflict (organization_id,idempotency_key) do nothing;
+
+  insert into public.velora_action_requests(
+    id,organization_id,created_by,action_type,title,status,idempotency_key
+  ) values (
+    '99999999-9999-4999-8999-999999999999',
+    '11111111-1111-4111-8111-111111111111',
+    auth.uid(),'email','Duplicate application preparer queue insert','queued',
+    'job-application-email-v1:application-fixture'
+  ) on conflict (organization_id,idempotency_key) do nothing;
+
+  if not exists (select 1 from public.velora_action_requests
+    where id='88888888-8888-4888-8888-888888888888'
+      and status='queued'
+      and idempotency_key='job-application-email-v1:application-fixture') then
+    raise exception 'FAIL: authenticated application-preparer insert did not persist';
+  end if;
+  if exists (select 1 from public.velora_action_requests
+    where id='99999999-9999-4999-8999-999999999999') then
+    raise exception 'FAIL: duplicate-ignore upsert created a second action';
+  end if;
+
   begin
     update public.velora_action_requests set status='approved'
     where id='44444444-4444-4444-8444-444444444444';
