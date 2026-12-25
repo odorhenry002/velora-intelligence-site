@@ -3,6 +3,8 @@ import {
   canonicalizeShopifyQuery,
   isShopifyAuthorizationDenied,
   isValidShopifyCallbackFields,
+  hmacSha256Hex,
+  safeHexEqual,
 } from "../_shared/shopify-oauth.ts";
 
 const CALLBACK_PATH = "/functions/v1/commerce-connection-callback";
@@ -20,18 +22,6 @@ function hex(bytes: Uint8Array): string {
 }
 async function sha256(value: string): Promise<string> {
   return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
-}
-async function hmacSha256(secret: string, message: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
-  );
-  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message))));
-}
-function safeEqual(a: string, b: string): boolean {
-  if (!/^[a-f0-9]{64}$/i.test(a) || !/^[a-f0-9]{64}$/i.test(b)) return false;
-  let diff = 0;
-  for (let i = 0; i < 64; i++) diff |= a.toLowerCase().charCodeAt(i) ^ b.toLowerCase().charCodeAt(i);
-  return diff === 0;
 }
 function callbackMessage(message: string, status = 400): Response {
   return new Response(
