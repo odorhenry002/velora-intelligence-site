@@ -77,7 +77,7 @@ test("manual dispatcher restores approval only for pre-provider OAuth failure an
 
 test("automatic sender quarantines all post-send-start failures and never retries them as queued", async () => {
   const source = await readFile("supabase/functions/velora-email-auto-sender/index.ts", "utf8");
-  const claim = source.indexOf("claimQueuedEmailAction(db,action.id)");
+  const claim = source.indexOf("await checkAndClaimEmailAction(");
   const sendStarted = source.indexOf("sendStarted=true;");
   const provider = source.indexOf("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
   assert.ok(claim >= 0 && sendStarted > claim && provider > sendStarted, "automatic action must be claimed before provider call");
