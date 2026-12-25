@@ -119,3 +119,64 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: bash tools/test-shopify-oauth-concurrency.sh
+
+  validate-shopify-oauth-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      supabase-postgres:
+        image: supabase/postgres:17.12.0.013
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+          POSTGRES_USER: supabase_admin
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U supabase_admin -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      postgrest:
+        image: postgrest/postgrest:v16.8
+        env:
+          PGRST_DB_URI: postgres://supabase_admin:postgres@supabase-postgres:5432/postgres
+          PGRST_DB_SCHEMAS: public
+          PGRST_DB_ANON_ROLE: anon
+          PGRST_JWT_SECRET: velora-e2e-only-jwt-secret-never-use-in-production
+          PGRST_SERVER_PORT: 3000
+          PGRST_LOG_LEVEL: info
+        ports:
+          - 3000:3000
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply candidate migration to isolated Supabase Postgres with actual Vault
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/shopify_oauth_e2e_setup.sql
+      - name: Wait for isolated PostgREST
+        run: |
+          for attempt in $(seq 1 30); do
+            status=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/ || true)
+            if [ "$status" = "200" ] || [ "$status" = "404" ]; then exit 0; fi
+            sleep 2
+          done
+          echo "PostgREST did not become ready"
+          exit 1
+      - name: Exercise signed callback through real PostgREST RPCs
+        env:
+          E2E_POSTGREST_URL: http://127.0.0.1:3000
+        run: deno test --allow-net --allow-env supabase/functions/_shared/shopify_callback_e2e_test.ts
+      - name: Verify private connection, audit and actual Vault persistence without exposing private schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/shopify_oauth_e2e_verify.sql
