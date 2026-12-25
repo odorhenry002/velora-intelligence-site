@@ -7,7 +7,7 @@ export const normalizeRecipient = (value: unknown): string =>
   String(value ?? "").trim().toLowerCase();
 export function isValidEvidenceUrl(value: unknown): boolean {
   const raw = String(value ?? "").trim();
-  if (!raw || /\\s/.test(raw)) return false;
+  if (!raw || /\s/.test(raw)) return false;
   try {
     const parsed = new URL(raw);
     return parsed.protocol === "https:" && !!parsed.hostname &&
