@@ -380,6 +380,32 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
+    insert into public.velora_email_delivery_review(
+      organization_id,mailbox_email,gmail_message_id,notification_kind
+    ) values (
+      '11111111-1111-4111-8111-111111111111','anon@example.com','anon-message','hard_bounce_candidate'
+    );
+    raise exception 'FAIL: anon INSERT into delivery review unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.velora_email_suppressions set status='cleared';
+    raise exception 'FAIL: anon UPDATE on suppression register unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.velora_email_delivery_review;
+    raise exception 'FAIL: anon DELETE on delivery review unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.velora_record_email_suppression(
+      '11111111-1111-4111-8111-111111111111','anon@example.com','hard_bounce'
+    );
+    raise exception 'FAIL: anon suppression RPC call unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
     delete from public.velora_email_suppressions;
     raise exception 'FAIL: anon DELETE on suppression register unexpectedly succeeded';
   exception when insufficient_privilege then null;
@@ -419,6 +445,16 @@ begin
   begin
     update public.velora_email_delivery_review set review_status='dismissed';
     raise exception 'FAIL: authenticated UPDATE on delivery review unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.velora_email_suppressions set status='cleared';
+    raise exception 'FAIL: authenticated UPDATE on suppression register unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.velora_email_delivery_review;
+    raise exception 'FAIL: authenticated DELETE on delivery review unexpectedly succeeded';
   exception when insufficient_privilege then null;
   end;
   begin
