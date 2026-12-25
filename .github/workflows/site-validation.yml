@@ -107,6 +107,19 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
+      - name: Verify migration DDL and grants roll back after an injected failure
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h 127.0.0.1 -U postgres shopify_atomicity_test
+          output=$(psql -h 127.0.0.1 -U postgres -d shopify_atomicity_test -f supabase/tests/shopify_oauth_migration_atomicity_test.sql 2>&1) || {
+            printf '%s\\n' "$output"
+            exit 1
+          }
+          printf '%s\\n' "$output"
+          grep -Fq "MIGRATION_ATOMICITY_PRECONDITION_PASSED" <<< "$output"
+          grep -Fq "INJECTED_MIGRATION_FAILURE_FOR_ATOMICITY_TEST" <<< "$output"
+          grep -Fq "MIGRATION_ATOMICITY_ROLLBACK_VERIFIED" <<< "$output"
       - name: Apply migration and test privileges, replay protection, finalization and Vault persistence
         env:
           PGPASSWORD: postgres
