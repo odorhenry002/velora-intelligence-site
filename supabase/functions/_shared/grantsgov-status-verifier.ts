@@ -29,19 +29,19 @@ export type Verification =
 
 export function normalizeTitle(value: unknown): string {
   return String(value ?? "").normalize("NFKC").toLowerCase()
-    .replace(/[^\\p{L}\\p{N}]+/gu, " ").replace(/\\s+/g, " ").trim();
+    .replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim();
 }
 export function normalizeNumber(value: unknown): string {
   return String(value ?? "").trim().toUpperCase();
 }
 export function normalizeId(value: unknown): string {
   const valueText = String(value ?? "").trim();
-  return /^\\d+$/.test(valueText) ? valueText.replace(/^0+(?=\\d)/, "") : "";
+  return /^\d+$/.test(valueText) ? valueText.replace(/^0+(?=\d)/, "") : "";
 }
 export function parseUsCloseDate(value: unknown): string | null {
   const raw = String(value ?? "").trim();
   if (!raw) return null;
-  const match = /^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/.exec(raw);
+  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(raw);
   if (!match) return null;
   const month = Number(match[1]), day = Number(match[2]), year = Number(match[3]);
   const date = new Date(Date.UTC(year, month - 1, day, 23, 59, 59));
