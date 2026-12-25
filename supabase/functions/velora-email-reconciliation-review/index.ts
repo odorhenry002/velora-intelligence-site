@@ -67,7 +67,7 @@ Deno.serve(async (req: Request) => {
   const anonKey = env("SUPABASE_ANON_KEY");
   const serviceKey = env("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !anonKey || !serviceKey) return response(req, 503, { error: "Backend configuration unavailable" });
-  const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+  const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!bearer) return response(req, 401, { error: "Sign-in required" });
   const userClient = createClient(url, anonKey, { global: { headers: { Authorization: `Bearer ${bearer}` } } });
   const { data: authData, error: authError } = await userClient.auth.getUser(bearer);
@@ -91,7 +91,7 @@ Deno.serve(async (req: Request) => {
     return response(req, 409, { error: "Only send_uncertain email actions can be reviewed." });
 
   const recipient = String(action.recipient || "").trim();
-  const subject = String(action.subject || "").replace(/[\\r\\n]/g, " ").replace(/\\s+/g, " ").trim();
+  const subject = String(action.subject || "").replace(/[\r\n]/g, " ").replace(/\s+/g, " ").trim();
   const createdAt = Date.parse(action.created_at || "");
   const updatedAt = Date.parse(action.updated_at || "");
   if (!recipient || !subject || !Number.isFinite(createdAt) || !Number.isFinite(updatedAt) || updatedAt < createdAt)
