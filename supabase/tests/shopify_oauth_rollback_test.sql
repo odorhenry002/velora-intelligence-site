@@ -15,13 +15,13 @@ insert into private.commerce_oauth_states(
   '22222222-2222-4222-8222-222222222222',
   '33333333-3333-4333-8333-333333333333',
   'shopify', 'rollback-update.myshopify.com',
-  array['read_products','read_inventory'], repeat('a',64),
+  array['read_products','read_inventory'], repeat('9',64),
   'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback',
   now() + interval '10 minutes'
 );
 select count(*) = 1 as baseline_state_consumed
 from public.velora_consume_shopify_oauth_state(
-  repeat('a',64), 'rollback-update.myshopify.com',
+  repeat('9',64), 'rollback-update.myshopify.com',
   'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback'
 ) \gset
 \if :baseline_state_consumed
@@ -50,7 +50,7 @@ insert into private.commerce_oauth_states(
   '22222222-2222-4222-8222-222222222222',
   '33333333-3333-4333-8333-333333333333',
   'shopify', 'rollback-create.myshopify.com',
-  array['read_products','read_inventory'], repeat('b',64),
+  array['read_products','read_inventory'], repeat('8',64),
   'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback',
   now() + interval '10 minutes'
 ),
@@ -59,7 +59,7 @@ insert into private.commerce_oauth_states(
   '22222222-2222-4222-8222-222222222222',
   '33333333-3333-4333-8333-333333333333',
   'shopify', 'rollback-update.myshopify.com',
-  array['read_products','read_inventory'], repeat('c',64),
+  array['read_products','read_inventory'], repeat('7',64),
   'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback',
   now() + interval '10 minutes'
 );
@@ -67,12 +67,12 @@ insert into private.commerce_oauth_states(
 select count(*) = 2 as test_states_consumed
 from (
   select * from public.velora_consume_shopify_oauth_state(
-    repeat('b',64), 'rollback-create.myshopify.com',
+    repeat('8',64), 'rollback-create.myshopify.com',
     'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback'
   )
   union all
   select * from public.velora_consume_shopify_oauth_state(
-    repeat('c',64), 'rollback-update.myshopify.com',
+    repeat('7',64), 'rollback-update.myshopify.com',
     'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback'
   )
 ) consumed \gset
