@@ -17,6 +17,16 @@ for (const [name, path] of cases) {
     assert.ok(providerSend > guard, "Gmail send route must occur after safety guard");
     const blocked = source.indexOf("if(!safety.ok)", guard);
     assert.ok(blocked > guard && blocked < providerSend, "failed safety result must exit before provider send");
+    const blockedBranch = source.slice(blocked, providerSend);
+    if (name === "manual dispatcher") {
+      assert.match(blockedBranch, /return json\(409,/,
+        "manual route must return a conflict response when the safety gate blocks");
+    } else {
+      assert.match(blockedBranch, /continue;/,
+        "automatic sender must skip the blocked queue item without reaching Gmail");
+      assert.match(blockedBranch, /status:"held"/,
+        "automatic sender must hold a blocked queue item");
+    }
   });
 }
 
