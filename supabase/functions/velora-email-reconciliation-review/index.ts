@@ -96,8 +96,10 @@ Deno.serve(async (req: Request) => {
   const updatedAt = Date.parse(action.updated_at || "");
   if (!recipient || !subject || !Number.isFinite(createdAt) || !Number.isFinite(updatedAt) || updatedAt < createdAt)
     return response(req, 422, { error: "The action lacks valid recipient, subject, or timestamps." });
-  const notBeforeMs = Math.max(0, createdAt - 5 * 60 * 1000);
-  const notAfterMs = Math.min(updatedAt + 5 * 60 * 1000, createdAt + 24 * 60 * 60 * 1000);
+  // updated_at is the timestamp when the action entered its uncertain state.
+  // Search a bounded window ending near that event, even for older action rows.
+  const notBeforeMs = Math.max(0, createdAt - 5 * 60 * 1000, updatedAt - 24 * 60 * 60 * 1000);
+  const notAfterMs = updatedAt + 5 * 60 * 1000;
   if (notAfterMs < notBeforeMs) return response(req, 422, { error: "The action time window is invalid." });
 
   let accessToken: string;
@@ -114,6 +116,12 @@ Deno.serve(async (req: Request) => {
   if (!listResponse.ok) return response(req, 502, { error: "Gmail Sent search failed; no action state was changed." });
   const listing = await listResponse.json();
   const refs = (listing.messages || []).filter((item: any) => item?.id).slice(0, 20);
+  if (listing.nextPageToken) return response(req, 200, {
+    ok: true, action_id: action.id, mailbox: "odorhenry56@gmail.com",
+    outcome: "search_incomplete", candidate_message_ids: [], review_required: true,
+    action_status_unchanged: true,
+    note: "Gmail returned more results than the bounded first page. No no-match conclusion is safe; narrow the review or inspect the mailbox manually."
+  });
   const messages: any[] = [];
   for (const ref of refs) {
     const detail = await fetch(
