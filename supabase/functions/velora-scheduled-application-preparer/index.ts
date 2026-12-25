@@ -32,7 +32,10 @@ export default {
     const geminiKey = Deno.env.get("GEMINI_API_KEY");
     const groqModel = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
     const geminiModel = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
-    if (!groqKey && !geminiKey) return json({ error: "No AI provider is configured." }, 503);
+    const allowGeminiFallback = shouldUseGeminiCvFallback(Deno.env.get("VELORA_ALLOW_GEMINI_CV_FALLBACK"));
+    if (!groqKey && !(geminiKey && allowGeminiFallback)) {
+      return json({ error: "No approved AI provider is configured. Gemini-only operation requires explicit fallback opt-in." }, 503);
+    }
     const body = await req.json().catch(() => ({}));
     const batch = Math.max(1, Math.min(1, Number(body.batch_size) || 1));
     const worker = "scheduled-" + crypto.randomUUID();
@@ -96,7 +99,7 @@ EVIDENCE: ${String(opp.evidence_excerpt || "").slice(0,1200)}`;
         const generated = await generateDraft(userPrompt,
           "You are Velora’s careful professional application drafting engine. Be accurate, evidence-bound, and draft only.",
           { groqKey, groqModel, geminiKey, geminiModel,
-            allowGeminiFallback: shouldUseGeminiCvFallback(Deno.env.get("VELORA_ALLOW_GEMINI_CV_FALLBACK")),
+            allowGeminiFallback,
             maxOutputTokens: Number(Deno.env.get("VELORA_AI_MAX_OUTPUT_TOKENS") || 2800),
             timeoutMs: 45000, maxAttempts: 2 });
         const output = generated.output;
