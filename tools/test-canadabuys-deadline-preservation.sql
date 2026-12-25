@@ -40,7 +40,8 @@ SELECT public.velora_reconcile_canadabuys_records(
     {"opportunity_id":"00000000-0000-4000-8000-000000000002","matched_reference":"REF-BAD","title":"Malformed date","deadline_at":null,"is_open":null},
     {"opportunity_id":"00000000-0000-4000-8000-000000000003","matched_reference":"REF-EXP","title":"Expired date","deadline_at":"2026-12-01T18:00:00Z","is_open":false},
     {"opportunity_id":"00000000-0000-4000-8000-000000000004","matched_reference":"REF-OPEN","title":"Explicit open","deadline_at":"2027-01-04T18:00:00Z","is_open":true},
-    {"opportunity_id":"00000000-0000-4000-8000-000000000005","matched_reference":"REF-CLOSED","title":"Explicit closed","deadline_at":null,"is_open":false},\n    {"opportunity_id":"00000000-0000-4000-8000-000000000006","matched_reference":"REF SPACE","title":"Spacing test","deadline_at":"2027-03-01T18:00:00Z","is_open":true}
+    {"opportunity_id":"00000000-0000-4000-8000-000000000005","matched_reference":"REF-CLOSED","title":"Explicit closed","deadline_at":null,"is_open":false},
+    {"opportunity_id":"00000000-0000-4000-8000-000000000006","matched_reference":"REF SPACE","title":"Spacing test","deadline_at":"2027-03-01T18:00:00Z","is_open":true}
   ]'::jsonb,
   200,
   'text/csv'
@@ -84,6 +85,17 @@ BEGIN
   IF r.deadline_at IS DISTINCT FROM '2027-02-05T18:00:00Z'::timestamptz OR r.current_status_verification <> 'verified_not_open' THEN
     RAISE EXCEPTION 'FAIL: explicitly closed tender did not preserve its prior valid deadline';
   END IF;
-END $$;
+END $;
+
+DO $
+DECLARE r record;
+BEGIN
+  SELECT deadline_at, current_status_verification
+  INTO r FROM public.sector_opportunities WHERE source_record_id = 'REF   SPACE';
+  IF r.deadline_at IS DISTINCT FROM '2027-03-01T18:00:00Z'::timestamptz
+     OR r.current_status_verification <> 'verified_open' THEN
+    RAISE EXCEPTION 'FAIL: whitespace-normalized reference/title match did not reconcile the CanadaBuys record';
+  END IF;
+END $;
 
 SELECT 'PASS: CanadaBuys deadline preservation, tri-state status, and inconclusive freshness regression' AS result;
