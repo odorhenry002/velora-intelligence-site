@@ -189,6 +189,48 @@ begin
     raise exception 'Vault secret persistence check failed';
   end if;
 
-  raise notice 'PASS: grants, atomic one-time consumption, wrong-shop rejection, finalization, audit, and Vault persistence';
+  -- Reauthorization of the same tenant/shop must reuse the existing Vault
+  -- secret rather than creating an orphaned second secret.
+  insert into private.commerce_oauth_states(
+    id, organization_id, user_id, provider, shop_domain, requested_scopes,
+    state_hash, redirect_uri, expires_at
+  ) values (
+    '55555555-5555-4555-8555-555555555555',
+    '22222222-2222-4222-8222-222222222222',
+    '33333333-3333-4333-8333-333333333333',
+    'shopify', 'velora-demo.myshopify.com',
+    array['read_products','read_inventory'],
+    repeat('c',64),
+    'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback',
+    now() + interval '10 minutes'
+  );
+  select count(*) into v_rows
+  from public.velora_consume_shopify_oauth_state(
+    repeat('c',64), 'velora-demo.myshopify.com',
+    'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback'
+  );
+  if v_rows <> 1 then raise exception 'Reauthorization state was not consumed'; end if;
+
+  select public.velora_finalize_shopify_oauth(
+    '55555555-5555-4555-8555-555555555555',
+    'velora-demo.myshopify.com',
+    array['read_products','read_inventory'],
+    '{"access_token":"rotated-test-token","provider":"shopify"}',
+    now() + interval '2 hours',
+    now() + interval '30 days'
+  ) into v_id;
+
+  if (select count(*) from vault.secrets) <> 1 then
+    raise exception 'Reauthorization created an unexpected duplicate Vault secret';
+  end if;
+  select s.secret into v_secret
+  from vault.secrets s
+  join private.commerce_provider_connections c on c.token_secret_id=s.id
+  where c.id=v_id;
+  if v_secret is null or v_secret not like '%rotated-test-token%' then
+    raise exception 'Reauthorization did not update the existing Vault secret';
+  end if;
+
+  raise notice 'PASS: grants, one-time consumption, wrong-shop rejection, finalization, audit, Vault create/update, and reauthorization';
 end;
 $$;
