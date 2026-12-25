@@ -125,3 +125,18 @@
 **NOT PRODUCTION READY — one or more material blockers remain.**
 
 Production release requires: live Vercel DNS/deployment repair, Supabase staging and deployed-schema verification, clean PR reconciliation, independent reviews and exact-SHA approvals, plus explicit migration and release authorisation.
+
+## Baseline update — 2026-12-25 23:55 UTC
+
+- Refreshed `main`: still `977bf603ca23a3db6f5da5ac448f79ef05c1596d`; no main changes were made.
+- GitHub Pages API confirms status `built`, source `main:/`, canonical URL `https://velora-intelligence-org.github.io/velora-intelligence-site/`, latest build SHA `977bf603ca23a3db6f5da5ac448f79ef05c1596d`.
+- Latest scheduled site-health run `51860456658` failed in `Check GitHub Pages`: it probed the stale personal-account hostname `https://odorhenry002.github.io/velora-intelligence-site/` and received HTTP 404 on `/`. It failed before reaching later Vercel/Supabase checks. This is a verified health-check configuration defect; it does not by itself prove the configured Pages host is unavailable.
+- PR #82 (`fix/site-health-pages-origin`) at `de7fbf503e928fcb798e774c2a1bc12af1b3d920` changes the health probe to the organization-owned Pages hostname and adds a source-contract regression test. It is open and mergeable. Its GitHub workflow run `51867125678` is `action_required`; do not report remote CI as passed until the run executes successfully.
+- Local validation for PR #82: 35 source contracts passed; static validator checked 340 source/document files and 133 HTML pages with no reported local issues; 59 relevant Node tests passed; `git diff --check` passed.
+- The Vercel production and Supabase hostnames did not resolve from the local audit environment. This is environment-level network evidence only; project configuration and live status remain unverified. Vercel CLI inspection was denied, and Supabase CLI reported no access token. No credentials were read or printed.
+- PRs #79–#81 remain open at their last verified heads and no merge was performed. Their follow-up checks were not triggered because they target feature branches. PR #77 retains its recorded migration test failure pending fixture correction integration and CI rerun.
+- Branch protection is still NOT VERIFIED. No production deployment, migration, real email, application, payment, or other external action was performed.
+
+### Updated disposition
+
+The confirmed stale GitHub Pages health-check target has a reviewable fix in PR #82. Retain the overall **NOT PRODUCTION READY** decision until PR #82 receives successful exact-head CI and independent review, outstanding PRs are reconciled under the required approvals, and Vercel/Supabase live deployment, migration, recovery, and monitoring gates are verified.
