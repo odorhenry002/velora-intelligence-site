@@ -1,4 +1,4 @@
-export const SHOP_RE = /^[a-z0-9][a-z0-9-]*\\.myshopify\\.com$/;
+export const SHOP_RE = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/;
 
 export function canonicalizeShopifyQuery(params: URLSearchParams): string {
   return [...params.entries()]
