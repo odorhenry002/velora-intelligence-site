@@ -14,7 +14,7 @@ function response(req: Request, status: number, body: Record<string, unknown>) {
     headers.set("Access-Control-Allow-Headers", "authorization, apikey, content-type, x-client-info");
     headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
   }
-  return new Response(JSON.stringify(body), { status, headers });
+  return new Response(status === 204 ? null : JSON.stringify(body), { status, headers });
 }
 function decode64(value: string): Uint8Array {
   return Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
@@ -83,12 +83,12 @@ Deno.serve(async (req: Request) => {
     .select("id,organization_id,action_type,status,recipient,subject,created_at,updated_at")
     .eq("id", body.action_id).maybeSingle();
   if (actionError || !action) return response(req, 404, { error: "Action not found" });
-  if (action.action_type !== "email" || action.status !== "send_uncertain")
-    return response(req, 409, { error: "Only send_uncertain email actions can be reviewed." });
   const { data: organization, error: organizationError } = await db.from("organizations")
     .select("id,owner_id").eq("id", action.organization_id).maybeSingle();
   if (organizationError || !organization || organization.owner_id !== authData.user.id)
     return response(req, 403, { error: "Workspace owner approval required" });
+  if (action.action_type !== "email" || action.status !== "send_uncertain")
+    return response(req, 409, { error: "Only send_uncertain email actions can be reviewed." });
 
   const recipient = String(action.recipient || "").trim();
   const subject = String(action.subject || "").replace(/[\\r\\n]/g, " ").replace(/\\s+/g, " ").trim();
