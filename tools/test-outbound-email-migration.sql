@@ -289,30 +289,126 @@ begin
 end $$;
 reset role;
 
--- Suppression tables: no client access, RLS enabled, service role can use the RPC.
+-- Effective privileges: verify both ACL grants and inherited PUBLIC access.
 do $$
+declare
+  table_name text;
+  privilege_name text;
+  owner_name text;
 begin
-  if has_table_privilege('anon','public.velora_email_suppressions','select') then
-    raise exception 'FAIL: anon can read suppression register';
-  end if;
-  if has_table_privilege('authenticated','public.velora_email_suppressions','select') then
-    raise exception 'FAIL: authenticated can read suppression register';
-  end if;
-  if has_table_privilege('authenticated','public.velora_email_delivery_review','select') then
-    raise exception 'FAIL: authenticated can read delivery review queue';
-  end if;
-  if not has_table_privilege('service_role','public.velora_email_suppressions','insert') then
-    raise exception 'FAIL: service_role cannot insert suppressions';
-  end if;
+  foreach table_name in array array[
+    'public.velora_email_suppressions',
+    'public.velora_email_delivery_review'
+  ] loop
+    select pg_get_userbyid(c.relowner) into owner_name
+    from pg_class c where c.oid=table_name::regclass;
+    if owner_name in ('anon','authenticated','service_role') then
+      raise exception 'FAIL: unexpected client/service table owner % for %',owner_name,table_name;
+    end if;
+
+    foreach privilege_name in array array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] loop
+      if has_table_privilege('anon',table_name,privilege_name) then
+        raise exception 'FAIL: anon has % on %',privilege_name,table_name;
+      end if;
+      if has_table_privilege('authenticated',table_name,privilege_name) then
+        raise exception 'FAIL: authenticated has % on %',privilege_name,table_name;
+      end if;
+      if not has_table_privilege('service_role',table_name,privilege_name) then
+        raise exception 'FAIL: service_role lacks % on %',privilege_name,table_name;
+      end if;
+    end loop;
+
+    if exists (
+      select 1
+      from pg_class c
+      cross join lateral aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) a
+      where c.oid=table_name::regclass
+        and a.grantee=0
+        and a.privilege_type in ('SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER')
+    ) then
+      raise exception 'FAIL: PUBLIC has an effective table privilege on %',table_name;
+    end if;
+  end loop;
+
   if not has_function_privilege('service_role',
     'public.velora_record_email_suppression(uuid,text,text,text,text,text,jsonb)','execute') then
     raise exception 'FAIL: service_role cannot execute suppression RPC';
+  end if;
+  if has_function_privilege('anon',
+    'public.velora_record_email_suppression(uuid,text,text,text,text,text,jsonb)','execute') then
+    raise exception 'FAIL: anon can execute suppression RPC';
   end if;
   if has_function_privilege('authenticated',
     'public.velora_record_email_suppression(uuid,text,text,text,text,text,jsonb)','execute') then
     raise exception 'FAIL: authenticated can execute suppression RPC';
   end if;
+  if exists (
+    select 1
+    from pg_proc p
+    cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+    where p.oid='public.velora_record_email_suppression(uuid,text,text,text,text,text,jsonb)'::regprocedure
+      and a.grantee=0 and a.privilege_type='EXECUTE'
+  ) then
+    raise exception 'FAIL: PUBLIC can execute suppression RPC';
+  end if;
 end $$;
+
+-- Real client-role attempts must fail, not merely report RLS enabled.
+set role anon;
+select set_config('request.jwt.claim.role','anon',false);
+do $$
+begin
+  begin
+    perform count(*) from public.velora_email_suppressions;
+    raise exception 'FAIL: anon SELECT on suppression register unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform count(*) from public.velora_email_delivery_review;
+    raise exception 'FAIL: anon SELECT on delivery review unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.role','authenticated',false);
+do $$
+begin
+  begin
+    perform count(*) from public.velora_email_suppressions;
+    raise exception 'FAIL: authenticated SELECT on suppression register unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform count(*) from public.velora_email_delivery_review;
+    raise exception 'FAIL: authenticated SELECT on delivery review unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.velora_email_suppressions(organization_id,email_normalized,reason)
+    values ('11111111-1111-4111-8111-111111111111','blocked@example.com','hard_bounce');
+    raise exception 'FAIL: authenticated INSERT into suppression register unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.velora_email_delivery_review(
+      organization_id,mailbox_email,gmail_message_id,notification_kind
+    ) values (
+      '11111111-1111-4111-8111-111111111111','mailbox@example.com','message-client','hard_bounce_candidate'
+    );
+    raise exception 'FAIL: authenticated INSERT into delivery review unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.velora_record_email_suppression(
+      '11111111-1111-4111-8111-111111111111','blocked@example.com','hard_bounce'
+    );
+    raise exception 'FAIL: authenticated suppression RPC call unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
 
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
