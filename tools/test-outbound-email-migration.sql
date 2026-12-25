@@ -294,7 +294,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.role','authenticated',false);
 select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
-do $
+do $url_matrix$
 declare
   candidate text;
   invalid_urls text[] := array[
@@ -324,7 +324,7 @@ begin
   set lead_status='approved_to_contact', source_url='HTTPS://sub.example.com/path?source=directory#contact'
   where id='33333333-3333-4333-8333-333333333333';
   if not found then raise exception 'FAIL: valid HTTPS evidence URL was not accepted'; end if;
-end $;
+end $url_matrix$;
 reset role;
 
 -- Effective privileges: verify both ACL grants and inherited PUBLIC access.
