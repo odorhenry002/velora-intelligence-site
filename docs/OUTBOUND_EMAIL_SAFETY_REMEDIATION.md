@@ -51,13 +51,15 @@ Do not infer consent from a public listing alone. Validate applicable local rule
 
 ## Not included in this branch yet
 
-### Delivery-event ingestion
+### Delivery-event ingestion and historical backfill
 
-Bounce/reply monitor ingestion and historical bounce backfill remain a follow-up. They must record provider delivery events independently of action linkage, match original outbound message IDs where possible, preserve confidence, and send ambiguous matches to review rather than suppressing an unrelated address.
+The reply monitor now records high-confidence hard bounces, complaints, and explicit unsubscribe replies through the service-role suppression RPC when an existing sent-action thread is matched. It also scans up to 500 recent Gmail delivery notifications and stores them in the private `velora_email_delivery_review` queue. Unmatched notifications remain review-only; the scan does not create suppressions or retry messages. The scan reports whether Gmail returned a next-page token, but does not yet page through beyond the first 500 messages.
 
-- Permanent recipient/domain failures: add hard-bounce suppression.
-- Complaints and unsubscribe requests: suppress immediately.
-- Temporary delays/mailbox-full notices: time-bounded deferral, then re-check.
+Historical backfill and reliable reconciliation of the previously observed unmatched notifications remain follow-up work. Before any manual suppression, match the original outbound message and recipient with sufficient confidence.
+
+- Permanent recipient/domain failures: create a hard-bounce suppression only when confidently linked.
+- Complaints and explicit unsubscribe requests: create suppression only when confidently linked.
+- Temporary delays/mailbox-full notices: currently review-only; expiring deferrals are not yet ingested automatically.
 - Ambiguous notifications: manual review, no automated retry.
 
 Never treat Gmail API acceptance as recipient delivery.
