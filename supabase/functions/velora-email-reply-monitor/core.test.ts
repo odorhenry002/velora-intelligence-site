@@ -43,3 +43,14 @@ Deno.test("extract recipient from readable DSN sentence", () => {
   const actual = extractDeliveryRecipient("Your message wasn't delivered to Person@example.com because address not found");
   if (actual !== "person@example.com") throw new Error("unexpected recipient " + actual);
 });
+
+import { uniqueActionIdForThread } from "./core.mjs";
+Deno.test("links a delivery notice only when its thread has one action", () => {
+  const actions = [{ id: "a1", result: { thread_id: "t1" } }];
+  if (uniqueActionIdForThread(actions, "t1") !== "a1") throw new Error("unique match not linked");
+});
+Deno.test("leaves ambiguous and missing thread matches unlinked", () => {
+  const actions = [{ id: "a1", result: { thread_id: "t1" } }, { id: "a2", result: { thread_id: "t1" } }];
+  if (uniqueActionIdForThread(actions, "t1") !== null) throw new Error("ambiguous match was linked");
+  if (uniqueActionIdForThread(actions, "t2") !== null) throw new Error("missing match was linked");
+});
