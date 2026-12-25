@@ -1,4 +1,4 @@
-import { checkOutboundRecipientSafety, evaluateProspectSafety, normalizeRecipient, isValidEvidenceUrl } from "./outbound-email-safety.ts";
+import { checkOutboundRecipientSafety, evaluateProspectSafety, normalizeRecipient, isValidEvidenceUrl, sendWithOutboundSafety } from "./outbound-email-safety.ts";
 Deno.test("normalizes recipient case and whitespace", () => {
   if (normalizeRecipient("  Sales@Example.com ") !== "sales@example.com") throw new Error("normalization failed");
 });
@@ -84,4 +84,35 @@ Deno.test("unexpired temporary deferral continues to suppress the recipient", as
   }), { organizationId: "o1", recipient: "sales@example.com", businessOutreach: false });
   if (result.ok || !String(result.reason).startsWith("recipient_suppressed:temporary_deferral"))
     throw new Error("active temporary deferral was not enforced: " + result.reason);
+});
+
+Deno.test("provider callback is never invoked when suppression lookup fails", async () => {
+  let providerCalls = 0;
+  const result = await sendWithOutboundSafety(
+    fakeDb({ data: null, error: { message: "table unavailable" } }),
+    { organizationId: "o1", recipient: "sales@example.com", businessOutreach: false },
+    async () => { providerCalls++; return { id: "mock-message" }; }
+  );
+  if (result.ok || result.reason !== "suppression_lookup_failed" || providerCalls !== 0)
+    throw new Error("provider callback ran or lookup failure did not block: " + JSON.stringify({ result, providerCalls }));
+});
+Deno.test("provider callback is never invoked for an actively suppressed recipient", async () => {
+  let providerCalls = 0;
+  const result = await sendWithOutboundSafety(
+    fakeDb({ data: { reason: "complaint", hold_until: null }, error: null }),
+    { organizationId: "o1", recipient: "sales@example.com", businessOutreach: false },
+    async () => { providerCalls++; return { id: "mock-message" }; }
+  );
+  if (result.ok || !result.reason.startsWith("recipient_suppressed:") || providerCalls !== 0)
+    throw new Error("suppressed recipient reached provider callback: " + JSON.stringify({ result, providerCalls }));
+});
+Deno.test("provider callback runs for a recipient that passes the safety gate", async () => {
+  let providerCalls = 0;
+  const result = await sendWithOutboundSafety(
+    fakeDb({ data: null, error: null }),
+    { organizationId: "o1", recipient: "sales@example.com", businessOutreach: false },
+    async () => { providerCalls++; return { id: "mock-message" }; }
+  );
+  if (!result.ok || result.value.id !== "mock-message" || providerCalls !== 1)
+    throw new Error("eligible send callback did not run exactly once: " + JSON.stringify({ result, providerCalls }));
 });
