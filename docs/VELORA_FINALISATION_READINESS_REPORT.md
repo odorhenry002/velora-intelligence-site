@@ -26,7 +26,7 @@
 | PR | Current state | Exact head SHA | Base/head | CI | Security/merge assessment | Disposition |
 |---|---|---|---|---|---|---|
 | 57 | Open draft | `c999c07c8c55405f5a05139fd79a9dba2aa69d80` | `main` / `audit/outbound-email-safety-controls` | Source validation success; mergeable conflict | Documentation-only predecessor; duplicate implementation | Do not merge duplicate; retain only as historical evidence |
-| 58 | Open draft | `18bdb94d065d1dd9742e1dd130faa186c` | `main` / `feature/outbound-email-enforcement` | Source validation failure; mergeable conflict | Overlapping implementation | Reconcile, do not merge duplicate |
+| 58 | Open draft | `18bdb94d065d1dd9742e1dd130faa1863b27b55d` | `main` / `feature/outbound-email-enforcement` | Source validation failure; mergeable conflict | Overlapping implementation | Reconcile, do not merge duplicate |
 | 59 | Open draft | `dde09f05c8e0d9cfe9dfb87320ea03a26f598e9e` | `main` / `audit/outbound-email-safety-implementation` | Migration and source checks success; mergeable conflict | Strongest outbound implementation, but missing independent route review until follow-ups | Preserve and reconcile on current main |
 | 60 | Merged | `90fc4af9fc40bbb4d04e128991da1cdc088ecf5d` | `main` / `milestone-4/shopify-oauth-callback` | Shopify vault, migration and E2E checks success | Approved by six live review submissions | No production merchant authorisation initiated |
 | 61 | Open draft | `0c53f8339e19e37cda711cbd12b464143e86dfbe` | `main` / `milestone-5/preparation-provider-hardening` | Source validation success; conflicting | Truthful preparation implementation needs fresh main reconciliation and independent review | Hold; not mergeable without conflict resolution |
