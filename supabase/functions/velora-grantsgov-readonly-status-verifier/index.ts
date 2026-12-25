@@ -32,7 +32,7 @@ async function postJson(url: string, body: Record<string, unknown>): Promise<Rec
 
 async function verifyOne(row: StoredOpportunity) {
   const numericId = String(row.source_record_id ?? "").trim();
-  if (!/^\\d+$/.test(numericId) || !Number.isSafeInteger(Number(numericId))) {
+  if (!/^\d+$/.test(numericId) || !Number.isSafeInteger(Number(numericId))) {
     return { id: row.id, outcome: "unverified", reason: "invalid_stored_numeric_id" };
   }
   try {
