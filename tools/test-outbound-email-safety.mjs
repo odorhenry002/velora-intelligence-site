@@ -161,3 +161,11 @@ test("read-only Gmail reconciliation endpoint is owner-authenticated and cannot 
   assert.doesNotMatch(route, /messages\/send|status:\s*["']executed["']/,
     "reconciliation review must never send or promote an action");
 });
+
+test("manual dispatcher CORS is restricted to known Velora origins", async () => {
+  const source = await readFile("supabase/functions/velora-action-dispatcher/index.ts", "utf8");
+  assert.match(source, /const ALLOWED_ORIGINS = new Set/);
+  assert.match(source, /Origin not allowed/);
+  assert.doesNotMatch(source, /Access-Control-Allow-Origin["']\s*:\s*["']\*["']/);
+  assert.match(source, /if\(origin&&!ALLOWED_ORIGINS\.has\(origin\)\)/);
+});
