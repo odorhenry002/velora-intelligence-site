@@ -165,6 +165,8 @@ select set_config('request.jwt.claim.role','authenticated',false);
 select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
 select public.velora_decide_action_request('44444444-4444-4444-8444-444444444444','approved');
 select public.velora_decide_action_request('55555555-5555-4555-8555-555555555555','rejected');
+-- Verify resulting rows as the database test owner, outside authenticated RLS context.
+reset role;
 do $owner_tests$
 begin
   if not exists (select 1 from public.velora_action_requests
