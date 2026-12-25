@@ -51,6 +51,13 @@ begin
 
   v_secret_name := 'velora-shopify-' || v_state.organization_id::text || '-' || p_shop_domain;
 
+  -- Serialize finalization for this tenant/provider/account. Without this lock,
+  -- two valid OAuth attempts for the same shop could both observe no connection,
+  -- create two Vault secrets, and leave one orphan after the upsert conflict.
+  perform pg_advisory_xact_lock(
+    hashtextextended(v_state.organization_id::text || ':shopify:' || p_shop_domain, 0)
+  );
+
   select c.id, c.token_secret_id
     into v_connection_id, v_secret_id
   from private.commerce_provider_connections c
