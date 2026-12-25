@@ -155,7 +155,7 @@ export default {
     let token: string;
     try { token = await accessToken(db); } catch (e) { return json({ ok: false, error: String((e as Error).message) }, 200); }
 
-    const reconciliation = { checked: 0, matched: 0, not_found: 0, ambiguous: 0, errors: 0 };
+    const reconciliation = { checked: 0, review_candidates: 0, not_found: 0, ambiguous: 0, errors: 0 };
     for (const action of uncertainActions || []) {
       try {
         const recipient = String(action.recipient || "").trim();
@@ -184,37 +184,10 @@ export default {
         if (match.status !== "matched") { reconciliation.not_found++; continue; }
 
         const sentMessage = match.message;
-        const providerResult = {
-          ...(action.result || {}), provider: "gmail", provider_message_id: sentMessage.id,
-          thread_id: sentMessage.threadId || null, provider_status: "accepted",
-          provider_acceptance_reconciled: true, provider_acceptance_reconciled_at: new Date().toISOString(),
-          note: "A unique matching Gmail Sent item was found. This proves provider acceptance only, not recipient delivery or employer application submission."
-        };
-        const { data: updated, error: updateError } = await db.from("velora_action_requests")
-          .update({ status: "executed", executed_at: new Date(Number(sentMessage.internalDate)).toISOString(), result: providerResult, updated_at: new Date().toISOString() })
-          .eq("id", action.id).eq("status", "send_uncertain").select("id").maybeSingle();
-        if (updateError) throw new Error("Could not persist reconciled provider evidence.");
-        if (!updated) continue;
-
-        await db.from("velora_portal_submission_attempts")
-          .update({ status: "awaiting_human", external_reference: sentMessage.id, error_summary: null,
-            evidence: { channel: "gmail_official_email", provider_message_id: sentMessage.id, thread_id: sentMessage.threadId || null,
-              provider_status: "accepted", provider_acceptance_reconciled: true,
-              confirmation: "Gmail Sent contains one exact recipient/subject/time match. Delivery and employer submission remain unconfirmed." },
-            updated_at: new Date().toISOString() })
-          .eq("action_request_id", action.id).eq("status", "unknown");
-        await db.from("velora_action_audit").insert({
-          organization_id: ORG_ID, action_request_id: action.id, actor_id: OWNER_ID,
-          event_type: "email_provider_acceptance_reconciled",
-          details: { provider_message_id: sentMessage.id, thread_id: sentMessage.threadId || null, method: "unique_gmail_sent_match", delivery_confirmed: false, employer_submission_confirmed: false }
-        });
-        if (action.application_id) {
-          await db.from("job_applications").update({
-            next_action: "Gmail provider acceptance reconciled. Await recipient delivery evidence or employer acknowledgement; application is not confirmed submitted.",
-            notes: "Gmail Sent contains a unique matching message ID " + sentMessage.id + ". Provider acceptance only; no employer submission confirmation."
-          }).eq("id", action.application_id).eq("organization_id", ORG_ID).neq("status", "Submitted");
-        }
-        reconciliation.matched++;
+        // Human-review only: a unique Sent match is evidence, not permission to
+        // promote send_uncertain to executed or alter an application/action row.
+        // The candidate is returned in aggregate counts; no status is changed.
+        reconciliation.review_candidates++;
       } catch (_e) { reconciliation.errors++; }
     }
 
