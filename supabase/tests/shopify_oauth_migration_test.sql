@@ -77,13 +77,17 @@ begin
 end;
 $$;
 
+create or replace view vault.decrypted_secrets as
+select id, secret as decrypted_secret from vault.secrets;
+
 create or replace function vault.update_secret(uuid, text, text, text, uuid default null)
 returns void
 language plpgsql
 as $$
 begin
+  -- Match Supabase Vault: update_secret() returns void and does not raise
+  -- when the supplied id is missing; the production finalizer must verify it.
   update vault.secrets set secret=$2, name=$3, description=$4 where id=$1;
-  if not found then raise exception 'Vault secret not found'; end if;
 end;
 $$;
 
@@ -231,6 +235,64 @@ begin
     raise exception 'Reauthorization did not update the existing Vault secret';
   end if;
 
-  raise notice 'PASS: grants, one-time consumption, wrong-shop rejection, finalization, audit, Vault create/update, and reauthorization';
+  -- A stale Vault reference must never result in a false authorized connection.
+  insert into private.commerce_provider_connections (
+    organization_id, provider, display_name, external_account_ref,
+    connection_status, granted_scopes, token_secret_id, created_by
+  ) values (
+    '22222222-2222-4222-8222-222222222222', 'shopify',
+    'stale-secret.myshopify.com', 'stale-secret.myshopify.com',
+    'pending_authorization', array['read_products','read_inventory'],
+    '99999999-9999-4999-8999-999999999999',
+    '33333333-3333-4333-8333-333333333333'
+  );
+  insert into private.commerce_oauth_states(
+    id, organization_id, user_id, provider, shop_domain, requested_scopes,
+    state_hash, redirect_uri, expires_at
+  ) values (
+    '66666666-6666-4666-8666-666666666666',
+    '22222222-2222-4222-8222-222222222222',
+    '33333333-3333-4333-8333-333333333333',
+    'shopify', 'stale-secret.myshopify.com',
+    array['read_products','read_inventory'], repeat('d',64),
+    'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback',
+    now() + interval '10 minutes'
+  );
+  select count(*) into v_rows
+  from public.velora_consume_shopify_oauth_state(
+    repeat('d',64), 'stale-secret.myshopify.com',
+    'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback'
+  );
+  if v_rows <> 1 then raise exception 'Stale-secret test state was not consumed'; end if;
+
+  begin
+    perform public.velora_finalize_shopify_oauth(
+      '66666666-6666-4666-8666-666666666666',
+      'stale-secret.myshopify.com',
+      array['read_products','read_inventory'],
+      '{"access_token":"must-not-authorize","provider":"shopify"}',
+      now() + interval '1 hour', now() + interval '30 days'
+    );
+    raise exception 'Finalizer accepted a missing Vault secret';
+  exception when others then
+    if sqlerrm = 'Finalizer accepted a missing Vault secret' then raise; end if;
+    if sqlerrm <> 'Vault secret write could not be verified' then raise; end if;
+  end;
+
+  if (select count(*) from private.commerce_provider_connections
+      where external_account_ref='stale-secret.myshopify.com'
+        and connection_status='pending_authorization'
+        and token_secret_id='99999999-9999-4999-8999-999999999999') <> 1 then
+    raise exception 'Failed Vault verification changed the connection state';
+  end if;
+  if (select count(*) from private.commerce_integration_audit
+      where details->>'shop_domain'='stale-secret.myshopify.com') <> 0 then
+    raise exception 'Failed Vault verification wrote a success audit event';
+  end if;
+  if (select count(*) from vault.secrets) <> 1 then
+    raise exception 'Failed Vault verification left a secret behind';
+  end if;
+
+  raise notice 'PASS: grants, one-time consumption, wrong-shop rejection, finalization, audit, Vault create/update, reauthorization, and stale-secret fail-closed behavior';
 end;
 $$;
