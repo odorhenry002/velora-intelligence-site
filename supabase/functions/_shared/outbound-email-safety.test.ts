@@ -32,9 +32,22 @@ for (const [name,row,org,id,email,reason] of [
 function fakeDb(suppression: any, prospect: any = { data: base, error: null }) {
   return {
     from(table: string) {
+      let activeHoldFilter = "";
       const query: any = {
-        select() { return query; }, eq() { return query; }, or() { return query; }, limit() { return query; },
-        maybeSingle() { return Promise.resolve(table === "velora_email_suppressions" ? suppression : prospect); }
+        select() { return query; }, eq() { return query; },
+        or(value: string) { activeHoldFilter = value; return query; }, limit() { return query; },
+        maybeSingle() {
+          if (table !== "velora_email_suppressions") return Promise.resolve(prospect);
+          const row = suppression?.data;
+          if (row?.reason === "temporary_deferral" && row.hold_until) {
+            const match = activeHoldFilter.match(/hold_until\.gt\.(.+)$/);
+            const cutoff = match ? Date.parse(match[1]) : NaN;
+            if (!Number.isFinite(cutoff) || Date.parse(row.hold_until) <= cutoff) {
+              return Promise.resolve({ data: null, error: suppression.error || null });
+            }
+          }
+          return Promise.resolve(suppression);
+        }
       };
       return query;
     }
@@ -57,4 +70,18 @@ Deno.test("fails closed when the live prospect lookup fails", async () => {
     organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1"
   });
   if (result.ok || result.reason !== "prospect_lookup_failed") throw new Error("prospect lookup failure did not fail closed");
+});
+
+Deno.test("expired temporary deferral no longer suppresses the recipient", async () => {
+  const result = await checkOutboundRecipientSafety(fakeDb({
+    data: { reason: "temporary_deferral", hold_until: "2000-01-01T00:00:00.000Z" }, error: null
+  }), { organizationId: "o1", recipient: "sales@example.com", businessOutreach: false });
+  if (!result.ok) throw new Error("expired temporary deferral should not block: " + result.reason);
+});
+Deno.test("unexpired temporary deferral continues to suppress the recipient", async () => {
+  const result = await checkOutboundRecipientSafety(fakeDb({
+    data: { reason: "temporary_deferral", hold_until: "2999-01-01T00:00:00.000Z" }, error: null
+  }), { organizationId: "o1", recipient: "sales@example.com", businessOutreach: false });
+  if (result.ok || !String(result.reason).startsWith("recipient_suppressed:temporary_deferral"))
+    throw new Error("active temporary deferral was not enforced: " + result.reason);
 });
