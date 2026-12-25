@@ -2,12 +2,22 @@
 -- Isolated PostgreSQL harness for owner-only action approval.
 -- Never point this script at production.
 
-create role anon nologin;
-create role authenticated nologin;
-create role service_role nologin bypassrls;
+do $roles$
+begin
+  if not exists (select 1 from pg_roles where rolname='anon') then
+    create role anon nologin;
+  end if;
+  if not exists (select 1 from pg_roles where rolname='authenticated') then
+    create role authenticated nologin;
+  end if;
+  if not exists (select 1 from pg_roles where rolname='service_role') then
+    create role service_role nologin bypassrls;
+  end if;
+end;
+$roles$;
 
-create schema auth;
-create table auth.users (id uuid primary key);
+create schema if not exists auth;
+create table if not exists auth.users (id uuid primary key);
 create function auth.role() returns text language sql stable as $$
   select nullif(current_setting('request.jwt.claim.role', true), '')
 $$;
