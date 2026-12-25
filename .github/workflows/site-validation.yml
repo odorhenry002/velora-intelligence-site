@@ -40,6 +40,14 @@ jobs:
           PGPASSWORD: postgres
           PGDATABASE: velora_test
         run: psql -v ON_ERROR_STOP=1 -f tools/test-outbound-email-migration.sql
+      - name: Test concurrent atomic email-action claims in disposable PostgreSQL
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: velora_test
+        run: psql -v ON_ERROR_STOP=1 -f tools/test-outbound-email-claim-concurrency.sql
 
   validate-source:
     runs-on: ubuntu-latest
