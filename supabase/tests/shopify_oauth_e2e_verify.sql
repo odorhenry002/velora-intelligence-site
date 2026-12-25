@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 do $$
 declare v_secret text; v_connection_count integer; v_audit_count integer;
 begin
