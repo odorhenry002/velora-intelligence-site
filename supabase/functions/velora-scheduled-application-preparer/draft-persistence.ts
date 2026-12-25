@@ -7,11 +7,18 @@ export async function saveDraftAndTransitionQueue(input: {
   markQueueReady: () => Promise<{ error?: string | null }>;
 }): Promise<DraftPersistenceResult> {
   await input.saveDraft();
-  const transition = await input.markQueueReady();
-  if (transition.error) {
+  try {
+    const transition = await input.markQueueReady();
+    if (transition.error) {
+      return {
+        status: "draft_saved_queue_reconciliation_required",
+        queueError: transition.error.slice(0, 500),
+      };
+    }
+  } catch (error) {
     return {
       status: "draft_saved_queue_reconciliation_required",
-      queueError: transition.error.slice(0, 500),
+      queueError: String((error as Error).message || error).slice(0, 500),
     };
   }
   return { status: "prepared" };
