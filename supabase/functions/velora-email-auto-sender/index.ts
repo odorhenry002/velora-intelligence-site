@@ -237,7 +237,13 @@ export default { fetch: withSupabase({auth:"secret:velora_scheduler"}, async(req
       const result={provider:"gmail",provider_message_id:data.id,thread_id:data.threadId||null,category,cv_attached:!!attachment,attachment_name:attachment?.name||null,provider_status:"accepted",provider_acceptance_only:true,application_status:category==="job_application"?"awaiting_employer_acknowledgement":"sent_to_provider",note:"Gmail accepted the API request; recipient delivery and employer application submission are not confirmed."};
       // Gmail acceptance proves only that Google accepted the API request. It does not prove delivery or employer receipt.
       if(attemptId) await db.from("velora_portal_submission_attempts").update({status:"awaiting_human",external_reference:data.id,evidence:{...result,confirmation:"Gmail API accepted the message. Recipient delivery and employer application submission are not confirmed.",requires_reconciliation:true},updated_at:new Date().toISOString()}).eq("id",attemptId);
-      await db.from("velora_action_requests").update({status:"executed",executed_at:new Date().toISOString(),result,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
+      const {data:finalized,error:finalizeError}=await db.from("velora_action_requests").update({status:"executed",executed_at:new Date().toISOString(),result,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending").select("id").maybeSingle();
+      if(finalizeError||!finalized?.id) {
+        const finalizationDiagnostic={error:"Gmail accepted the message, but Velora could not confirm the action record was finalized. Do not retry; reconcile the Sent mailbox and action record.",provider_message_id:data.id,finalization_error:String(finalizeError?.message||"claimed action row was not updated").slice(0,300)};
+        await db.from("velora_action_requests").update({status:"send_uncertain",result:finalizationDiagnostic,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
+        results.push({id:action.id,status:"send_uncertain",reason:"provider_accepted_action_finalization_unconfirmed",provider_message_id:data.id});
+        continue;
+      }
       await db.from("velora_action_audit").insert({organization_id:ORG_ID,action_request_id:action.id,actor_id:OWNER_ID,event_type:"email_provider_accepted",details:result});
       if(category==="job_application") await db.from("job_applications").update({next_action:"Await employer acknowledgement; Gmail accepted the message, but application submission is not confirmed.",notes:"Gmail provider accepted message ID "+data.id+"; recipient delivery and employer application submission remain unconfirmed."}).eq("id",action.application_id).eq("organization_id",ORG_ID).neq("status","Submitted");
       sent++; results.push({id:action.id,status:"provider_accepted",cv_attached:!!attachment});
