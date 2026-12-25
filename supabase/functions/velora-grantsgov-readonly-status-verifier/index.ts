@@ -32,7 +32,7 @@ async function postJson(url: string, body: Record<string, unknown>): Promise<Rec
 
 async function verifyOne(row: StoredOpportunity) {
   const numericId = String(row.source_record_id ?? "").trim();
-  if (!/^\\d+$/.test(numericId)) {
+  if (!/^\\d+$/.test(numericId) || !Number.isSafeInteger(Number(numericId))) {
     return { id: row.id, outcome: "unverified", reason: "invalid_stored_numeric_id" };
   }
   try {
@@ -52,7 +52,7 @@ async function verifyOne(row: StoredOpportunity) {
     if (!Array.isArray(searchData.oppHits)) {
       return { id: row.id, outcome: "unverified", reason: "search_hits_missing_or_malformed" };
     }
-    const result = classifyGrantsGovRecord(
+    const hitCount = Number(searchData.hitCount);\n    if (!Number.isSafeInteger(hitCount) || hitCount < 0 || hitCount > searchData.oppHits.length) {\n      return { id: row.id, outcome: "unverified", reason: "search_hit_count_inconsistent_or_truncated" };\n    }\n    const result = classifyGrantsGovRecord(
       row,
       detail,
       searchData.oppHits as SearchHit[],
