@@ -23,8 +23,11 @@ function jsonResponse(req: Request, status: number, body: Record<string, unknown
   return new Response(status === 204 ? null : JSON.stringify(body), { status, headers });
 }
 
-function decode64(value: string): Uint8Array {
-  return Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
+function decode64(value: string): Uint8Array<ArrayBuffer> {
+  const binary = atob(value);
+  const bytes = new Uint8Array(new ArrayBuffer(binary.length));
+  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+  return bytes;
 }
 
 async function gmailAccessToken(db: any, organizationId: string, ownerId: string, deps: Dependencies) {
