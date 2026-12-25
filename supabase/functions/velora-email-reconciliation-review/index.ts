@@ -8,7 +8,7 @@ const handler = createEmailReconciliationReviewHandler({
     createClient(url, anonKey, { global: { headers: { Authorization: `Bearer ${bearer}` } } }),
   createServiceClient: (url, serviceKey) =>
     createClient(url, serviceKey, { auth: { persistSession: false } }),
-  fetch: (...args) => fetch(...args)
+  fetch: (input, init) => fetch(input, init)
 });
 
 Deno.serve(handler);
