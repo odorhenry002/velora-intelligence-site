@@ -300,7 +300,7 @@ check("World Bank scheduled discovery uses the bounded public Procurement Notice
   assert.match(worldBankScheduled, /procurement-detail/);
   assert.doesNotMatch(worldBankScheduled, /probe\.total/);
   assert.doesNotMatch(worldBankScheduled, /datacatalogapi\.worldbank\.org\/dexapps\/fone\/api\/apiservice/);
-});;
+});
 
 
 check("operations dashboard reads preparation metrics through a membership-scoped aggregate RPC, not direct RLS-blocked job rows", () => {
