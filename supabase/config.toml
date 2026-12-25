@@ -38,3 +38,8 @@ verify_jwt = false
 
 [functions.velora-paystack-health-check]
 verify_jwt = true
+
+# Shopify signs the OAuth callback with its HMAC; it does not send a Supabase user JWT.
+# The callback independently validates the provider HMAC, timestamp and one-time state.
+[functions.commerce-connection-callback]
+verify_jwt = false
