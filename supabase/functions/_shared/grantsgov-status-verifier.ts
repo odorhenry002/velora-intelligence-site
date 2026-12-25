@@ -99,3 +99,8 @@ export function classifyGrantsGovRecord(
   }
   return { outcome: "verified_not_open", status: status as "forecasted" | "closed" | "archived", closeDate, evidence };
 }
+
+export function isEvidenceFresh(checkedAt: unknown, now = new Date(), maxAgeMs = 15 * 60 * 1000): boolean {
+  const parsed = Date.parse(String(checkedAt ?? ""));
+  return Number.isFinite(parsed) && parsed <= now.getTime() && now.getTime() - parsed <= maxAgeMs;
+}
