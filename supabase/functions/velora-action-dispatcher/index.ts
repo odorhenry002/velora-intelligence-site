@@ -62,17 +62,20 @@ Deno.serve(async(req:Request)=>{
    if(!policy?.email_enabled)return json(409,{error:"Email workflow is disabled in workspace policy"});
    const businessOutreach=String(action.payload?.auto_send_category||"")==="business_outreach"||!!action.payload?.prospect_id;
    const guardedSend=await sendWithOutboundSafety(db,{organizationId:action.organization_id,recipient:action.recipient,businessOutreach,prospectId:action.payload?.prospect_id||null},async()=>{
-     const gmail=await gmailAccessToken(db,action.organization_id);
+     let gmail:{accessToken:string,email:string};
+     try{gmail=await gmailAccessToken(db,action.organization_id);}catch(e){return {kind:"oauth_error" as const,message:(e as Error).message};}
      const raw=[`From: ${gmail.email}`,`To: ${action.recipient}`,`Subject: =?UTF-8?B?${btoa(unescape(encodeURIComponent(action.subject)))}?=`,"MIME-Version: 1.0","Content-Type: text/plain; charset=UTF-8","Content-Transfer-Encoding: 8bit","",action.message_body].join("\r\n");
      const response=await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send",{method:"POST",headers:{Authorization:`Bearer ${gmail.accessToken}`,"Content-Type":"application/json"},body:JSON.stringify({raw:b64url(raw)})});
      const sent=await response.json();
-     if(!response.ok||!sent.id)throw new Error("Gmail did not confirm message acceptance; check the mailbox before retrying");
-     return {sent,sender:gmail.email};
+     if(!response.ok||!sent.id)return {kind:"provider_error" as const};
+     return {kind:"sent" as const,sent,sender:gmail.email};
    });
    if(!guardedSend.ok){
      await db.from("velora_action_audit").insert({organization_id:action.organization_id,action_request_id:action.id,actor_id:userData.user.id,event_type:"email_send_blocked_safety_gate",details:{reason:guardedSend.reason,recipient_normalized:action.recipient.trim().toLowerCase(),business_outreach:businessOutreach}});
      return json(409,{error:"Outbound safety gate blocked this recipient.",reason:guardedSend.reason});
    }
+   if(guardedSend.value.kind==="oauth_error")return json(503,{error:guardedSend.value.message});
+   if(guardedSend.value.kind==="provider_error")return json(502,{error:"Gmail did not confirm message acceptance; check the mailbox before retrying"});
    const {sent,sender}=guardedSend.value;
    const result={provider:"gmail",provider_message_id:sent.id,thread_id:sent.threadId||null,note:"Gmail confirmed message acceptance."};
    await db.from("velora_action_requests").update({status:"executed",executed_at:new Date().toISOString(),result,updated_at:new Date().toISOString()}).eq("id",action.id);
