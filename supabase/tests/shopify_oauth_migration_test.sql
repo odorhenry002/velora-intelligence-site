@@ -87,8 +87,8 @@ begin
 end;
 $$;
 
--- Apply the candidate migration after this fixture is loaded:
--- psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224180000_shopify_oauth_finalize.sql
+-- Apply the candidate migration to this disposable PostgreSQL instance.
+\\ir ../migrations/20261224180000_shopify_oauth_finalize.sql
 
 do $$
 declare
@@ -136,15 +136,12 @@ begin
   );
   if v_rows <> 0 then raise exception 'OAuth state replay was not rejected'; end if;
 
-  begin
-    perform * from public.velora_consume_shopify_oauth_state(
-      repeat('a',64), 'attacker.myshopify.com',
-      'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback'
-    );
-    raise exception 'Wrong-shop state lookup unexpectedly succeeded';
-  exception when others then
-    if sqlerrm = 'Wrong-shop state lookup unexpectedly succeeded' then raise; end if;
-  end;
+  select count(*) into v_rows
+  from public.velora_consume_shopify_oauth_state(
+    repeat('a',64), 'attacker.myshopify.com',
+    'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback'
+  );
+  if v_rows <> 0 then raise exception 'Wrong-shop state lookup returned a row'; end if;
 
   select public.velora_finalize_shopify_oauth(
     '11111111-1111-4111-8111-111111111111',
