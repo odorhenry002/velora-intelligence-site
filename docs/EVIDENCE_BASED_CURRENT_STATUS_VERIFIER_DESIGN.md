@@ -263,3 +263,51 @@ Official guide: https://assets.publishing.service.gov.uk/government/uploads/syst
 ### Revised UK source decision
 
 Contracts Finder remains a candidate only for legacy/transition procurement records. It is not the default source for current Procurement Act 2023 notices. The CDP / Find a Tender is the priority source family for current regime public notices, subject to separate live API validation and a documented record-level status contract. Neither integration is approved yet. No runtime code, production write, migration, cron, queue release, or submission is authorized.
+
+## Central Digital Platform (Find a Tender) source-contract findings — 2026-12-25
+
+The current Cabinet Office guidance (updated 15 December 2026) confirms:
+- Find a Tender is the Central Digital Platform under the Procurement Act 2023.
+- Public procurement notices and related public procurement data can be viewed by anyone; supplier core organisational information is selectively shared with contracting authorities and is not freely accessible.
+- The platform publishes procurement data in OCDS format and allocates a procurement identifier on the first notice. Subsequent notices in the process must reuse it, linking the commercial lifecycle.
+- Switching from a competitive process to direct award creates a new procurement identifier; the transparency notice links back to the original procurement. Open frameworks and call-offs also have distinct identifiers and relationships.
+- Welsh devolved procurement has separate publication/information differences and must not be assumed to follow the same rules in every case.
+
+Official source: https://www.gov.uk/government/publications/procurement-act-2023-guidance-documents-procure-phase/guidance-central-digital-platform-and-publication-of-information-html
+
+The official GOV.UK Open Contracting page confirms Find a Tender publishes OCDS 1.1.5 through the public release-package API at https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages, with filters for publication date, procurement stage, notice or procurement process (OCID). It states release IDs are unique within a procurement process. This is enough to establish the documented public API family and stable process identity concept, but not enough to approve a status adapter.
+
+Official source: https://www.gov.uk/government/publications/open-contracting
+
+### Procurement notice lifecycle and status mapping safeguards
+
+The OCDS codelist distinguishes release tags such as planning, planningUpdate, tender, tenderAmendment, tenderUpdate, tenderCancellation and award. These tags describe the type/stage of a release; they are not interchangeable with tender status. The standard separately defines tender.status as the current status of the tender process: planning, planned, active, cancelled, unsuccessful, complete or withdrawn.
+
+Official codelist: https://standard.open-contracting.org/latest/en/schema/codelists/
+
+The Find a Tender notice guidance identifies distinct UK notice families and their allowed sequences, including UK2/UK3 planning, UK4 tender, UK6 award, UK7 contract details, UK10 contract change, UK11 contract termination and UK12 procurement termination. A cancellation/termination notice can alter the process lifecycle; a contract change/termination notice is not evidence that the original tender is open. Preserve notice type, release tag, tender status, tender period and linked procurement identifiers as separate evidence.
+
+Official notice guidance: https://www-tpp.find-tender.service.gov.uk/Notice/Attachment/A-1344
+
+### Identity and lifecycle graph requirements
+
+- The primary key is the exact FTS procurement OCID, not title, buyer name, or a supplier identifier.
+- Store each FTS release ID and publication/update date separately; preserve release history and do not overwrite it with only the latest notice.
+- Follow explicit links between the original procurement and a new direct-award process. Do not silently merge both OCIDs or treat the new direct award as an open competitive opportunity.
+- Model framework OCID, individual framework OCID and call-off procurement OCID as linked but distinct processes.
+- Keep Welsh devolved procurement regime metadata where present; route to its applicable publication guidance rather than assuming identical notice coverage.
+- A notice type/tag alone is insufficient. A current-state decision requires the latest complete authoritative process state for the exact OCID, correct release ordering, identity match, and valid tender-period semantics.
+- tender.status=active may be a candidate for open only if the current authoritative process state confirms an active competitive tender and the tender period is still accepting submissions. It must not promote a planned/early-engagement process or a process superseded by cancellation, termination, award or other terminal event.
+- cancelled, unsuccessful, complete, or withdrawn can be terminal only when confirmed as the latest applicable process status; unknown or conflicting status remains unverified.
+- Lot-level states must be considered. An aggregate tender status can coexist with already awarded lots; only eligible active lots should be treated as open, and lot identity must be preserved.
+- Supplier core information access is controlled. Public notice access does not grant access to private supplier records, registration, qualification, or bid submission APIs.
+
+### API validation status
+
+The official GOV.UK page documents the public OCDS release-package endpoint and filters, but the actual API endpoint could not be fetched by the web reader in this audit. A third-party API catalogue describes cursor pagination (links.next), an OCID/notice-ID release-package lookup, and a record-package endpoint with a compiled current view; this is secondary documentation, not an official contract. Do not implement based on those unverified details. Obtain an actual successful read-only response and corroborate its exact fields, request parameters, pagination, history completeness, freshness and error behavior before coding.
+
+The endpoint was attempted directly at https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages and returned an access error from the audit reader, not a usable HTTP payload. This does not establish that the service itself is unavailable.
+
+### Revised UK adapter decision
+
+Find a Tender / CDP is the priority public source family for Procurement Act 2023 notices. Contracts Finder remains a separate legacy/transition source and must not be used as the only source for new-regime procurements. Neither adapter is approved until live public records, complete process history, notice lifecycle mappings, pagination, freshness and lot-level semantics are validated. No runtime code, production write, migration, cron, queue release, or submission is authorized.
