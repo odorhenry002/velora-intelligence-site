@@ -219,6 +219,16 @@ check("portal submission confirmation requires human attestation and evidence", 
 });
 
 
+check("uncertain Gmail reconciliation remains human-review only", () => {
+  const start = replyMonitor.indexOf("for (const action of uncertainActions || [])");
+  const end = replyMonitor.indexOf("const summary =", start);
+  assert.ok(start >= 0 && end > start, "uncertain-action reconciliation block must exist");
+  const block = replyMonitor.slice(start, end);
+  assert.match(block, /reconciliation\\.review_candidates\\+\\+/);
+  assert.doesNotMatch(block, /\\.update\\s*\\(|\\.insert\\s*\\(|\\.upsert\\s*\\(|\\.rpc\\s*\\(/);
+  assert.doesNotMatch(block, /status:\\s*["\']executed["\']/);
+  assert.doesNotMatch(block, /provider_acceptance_reconciled:\\s*true/);
+});
 check("email reconciliation audit actor is explicitly configured", () => {
   assert.match(replyMonitor, /const OWNER_ID = "[0-9a-f-]{36}";/i);
   assert.match(replyMonitor, /actor_id: OWNER_ID/);
