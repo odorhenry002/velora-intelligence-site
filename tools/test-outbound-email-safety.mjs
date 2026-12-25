@@ -14,7 +14,7 @@ for (const [name, path] of cases) {
     const guard = source.indexOf("await sendWithOutboundSafety(") >= 0
       ? source.indexOf("await sendWithOutboundSafety(")
       : source.indexOf("await checkOutboundRecipientSafety(");
-    const providerSend = source.indexOf("https:\\/\\/gmail.googleapis.com\\/gmail\\/v1\\/users\\/me\\/messages\\/send");
+    const providerSend = source.indexOf("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
     assert.ok(guard >= 0, "safety guard must be present");
     assert.ok(providerSend > guard, "provider callback must be declared after the safety wrapper");
     if (source.includes("sendWithOutboundSafety")) {
