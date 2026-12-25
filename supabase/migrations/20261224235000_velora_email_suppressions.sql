@@ -65,7 +65,7 @@ begin
   if new.lead_status = 'approved_to_contact' and (
     new.verification_status is distinct from 'verified'
     or new.contact_basis is distinct from 'public_business_contact'
-    or coalesce(new.source_url, '') !~* '^https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?([/?#][^[:space:]]*)?
+    or coalesce(new.source_url, '') !~* '^https://[a-z0-9-]+(\\.[a-z0-9-]+)+(:[0-9]{1,5})?([/?#][^[:space:]]*)?$'
   ) then
     raise exception 'Contact approval requires a verified prospect, public business contact basis, and valid HTTPS evidence URL with a host.';
   end if;
