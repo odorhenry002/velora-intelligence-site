@@ -38,7 +38,8 @@ comment on table public.velora_email_suppressions is
   'Private outbound email suppression and temporary deferral register. Access is service-role only; no client policies are defined.';
 
 -- Browser-side prospect status fields are workflow hints, not trusted proof.
--- Only the workspace owner (or server-side service role) may set verified/approved states.
+-- Only the workspace owner (or server-side service role) may approve or alter
+-- contact-critical fields on a verified/approved prospect.
 create or replace function public.enforce_sales_prospect_approval()
 returns trigger
 language plpgsql
@@ -47,25 +48,47 @@ set search_path = ''
 as $$
 declare
   workspace_owner uuid;
+  protected_change boolean := false;
 begin
-  if (tg_op = 'INSERT' and (new.verification_status = 'verified' or new.lead_status = 'approved_to_contact'))
-     or (tg_op = 'UPDATE' and (
-       (old.verification_status is distinct from new.verification_status and new.verification_status = 'verified')
-       or (old.lead_status is distinct from new.lead_status and new.lead_status = 'approved_to_contact')
-     )) then
+  if tg_op = 'UPDATE' and old.organization_id is distinct from new.organization_id
+     and coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'Prospect organization cannot be changed by a client.';
+  end if;
+
+  if tg_op = 'INSERT' then
+    protected_change := new.verification_status = 'verified'
+      or new.lead_status = 'approved_to_contact';
+  else
+    protected_change :=
+      old.organization_id is distinct from new.organization_id
+      or old.email is distinct from new.email
+      or old.verification_status is distinct from new.verification_status
+      or old.lead_status is distinct from new.lead_status
+      or old.contact_basis is distinct from new.contact_basis
+      or old.source_url is distinct from new.source_url;
+
+    protected_change := protected_change and (
+      old.verification_status = 'verified'
+      or old.lead_status = 'approved_to_contact'
+      or new.verification_status = 'verified'
+      or new.lead_status = 'approved_to_contact'
+    );
+  end if;
+
+  if protected_change then
     select o.owner_id into workspace_owner
     from public.organizations o
-    where o.id = new.organization_id;
+    where o.id = case when tg_op = 'UPDATE' then old.organization_id else new.organization_id end;
 
     if coalesce(auth.role(), '') <> 'service_role' and auth.uid() is distinct from workspace_owner then
-      raise exception 'Only the workspace owner may verify a prospect or approve contact.';
+      raise exception 'Only the workspace owner may approve or change contact-critical fields on a verified prospect.';
     end if;
   end if;
 
   if new.lead_status = 'approved_to_contact' and (
     new.verification_status is distinct from 'verified'
     or new.contact_basis is distinct from 'public_business_contact'
-    or coalesce(new.source_url, '') !~* '^https://[a-z0-9-]+(\.[a-z0-9-]+)+(:[0-9]{1,5})?([/?#][^[:space:]]*)?$'
+    or coalesce(new.source_url, '') !~* '^https://[a-z0-9-]+(\\.[a-z0-9-]+)+(:[0-9]{1,5})?([/?#][^[:space:]]*)?$'
   ) then
     raise exception 'Contact approval requires a verified prospect, public business contact basis, and valid HTTPS evidence URL with a host.';
   end if;
@@ -81,7 +104,7 @@ $$;
 
 drop trigger if exists trg_enforce_sales_prospect_approval on public.global_sales_prospects;
 create trigger trg_enforce_sales_prospect_approval
-before insert or update of verification_status, lead_status, contact_basis, source_url
+before insert or update of organization_id, email, verification_status, lead_status, contact_basis, source_url
 on public.global_sales_prospects
 for each row execute function public.enforce_sales_prospect_approval();
 
@@ -109,7 +132,7 @@ begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'Service role required';
   end if;
-  if normalized_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then
+  if normalized_email !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$' then
     raise exception 'Invalid suppression email';
   end if;
   if p_reason not in ('hard_bounce','complaint','unsubscribe','manual_do_not_contact') then
