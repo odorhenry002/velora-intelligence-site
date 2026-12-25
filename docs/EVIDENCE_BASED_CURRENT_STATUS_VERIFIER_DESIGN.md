@@ -220,3 +220,21 @@ The official Contracts Finder OCDS implementation guide documents page-based sea
 6. Only after the live fixtures and identity semantics pass may Contracts Finder be proposed as the first adapter. Keep it read-only until independent review and bounded canary evidence.
 
 **Current decision:** Contracts Finder is now the preferred UK candidate for the next live validation attempt because its official documentation explicitly separates search, process record, and individual release endpoints. It is not an approved adapter. Find a Tender remains a separate candidate. No runtime implementation, production write, migration, cron, queue release, or submission is authorized by this assessment.
+### Contracts Finder status-mapping detail from official implementation guide
+
+The official Contracts Finder OCDS implementation guide provides an explicit mapping table between Contracts Finder notice types/statuses and OCDS fields. This materially narrows the adapter contract and prevents a simplistic mapping from being shipped:
+
+- **Opportunity / Open:** release tag `tender`, `tender.status=active`. This is the clearest candidate for `verified_open`, but only after confirming the process record is current, exact identity matches, and no later closure/award release supersedes it.
+- **Opportunity / Closed:** release tag `tenderUpdate`, with `tender.status=active`, where the release date is after `tenderPeriod.endDate`. Therefore `tender.status=active` alone is not sufficient to declare open; the latest release tag and deadline relationship are material evidence.
+- **Opportunity / Awarded:** release tag `award`, `tender.status=complete`, and `awards[].status=active`. This is terminal for bid intake (`verified_not_open`), not an open opportunity. Award status must not be read as tender availability.
+- **Future Opportunity / Open:** release tag `planning`, `tender.status=planned`. This is an early notice, not an invitation for bid applications; keep it as a forecast/lead and do not release an application-preparation queue.
+- **Future Opportunity / Withdrawn:** release tag `planning`, `tender.status=cancelled`; this is not open.
+- **Early Engagement / Open:** release tag `planning`, `tender.status=planned`. It may invite dialogue, but is not necessarily a bid application route; classify separately from an open opportunity.
+
+The same guide defines Contracts Finder's own user-facing statuses: Open, Closed and Awarded, and explains that Closed on a future opportunity has a different meaning from Closed on an opportunity. The adapter must therefore retain the original notice type and not apply one universal status mapping across notice classes.
+
+Official source: CCS, Guide to Open Contracting Data Standard Implementation on Contracts Finder, version 2.1, especially the API interface and Appendix B status mapping: https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/880060/Guide-to-Open-Contracting-Data-Standard-implementation-on-Contracts-Finder-V.2.1.pdf
+
+**API retrieval nuance:** the guide describes the search endpoint as a GET endpoint, gives `publishedFrom`, `publishedTo`, `stages`, `orderBy`, `order`, `size` (maximum 100), and `page` parameters, and shows a response with `hitsCount`, `maxPage`, and `Releases[]`. It separately documents process-record retrieval by OCID and release retrieval by notice/release ID. Confirm the deployed service's actual HTTP parameter/body behavior and response envelope with live requests before coding; the guide's example request representation should not be treated as proof of the live transport contract.
+
+**Decision refinement:** Contracts Finder now has official documented status mappings that are stronger than a generic OCDS codelist alone. It remains unapproved because no live response was captured in this audit. A first adapter must reconstruct the latest process state and use notice type + latest release tag + mapped tender status + relevant end-date semantics; unknown or conflicting combinations remain `unverified`. Forecast and early-engagement notices must never be promoted to bid-ready open opportunities.
