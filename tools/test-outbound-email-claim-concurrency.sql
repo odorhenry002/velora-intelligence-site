@@ -55,3 +55,49 @@ begin
 end $$;
 
 select 'PASS: two concurrent PostgreSQL claims produced exactly one winner' as result;
+
+
+-- Repeat for the automatic sender's queued -> sending conditional claim.
+insert into public.velora_action_requests(id,status,executed_at)
+values ('44444444-4444-4444-8444-444444444444','queued',null)
+on conflict (id) do update set status='queued',executed_at=null;
+
+select dblink_connect('auto_claim_a','host=localhost port=5432 dbname=velora_test user=postgres password=postgres');
+select dblink_connect('auto_claim_b','host=localhost port=5432 dbname=velora_test user=postgres password=postgres');
+select dblink_send_query('auto_claim_a',
+  $$update public.velora_action_requests
+      set status='sending',updated_at=now()
+    where id='44444444-4444-4444-8444-444444444444'
+      and status='queued'
+    returning id$$);
+select dblink_send_query('auto_claim_b',
+  $$update public.velora_action_requests
+      set status='sending',updated_at=now()
+    where id='44444444-4444-4444-8444-444444444444'
+      and status='queued'
+    returning id$$);
+
+create temporary table auto_claim_a_result(id uuid);
+create temporary table auto_claim_b_result(id uuid);
+insert into auto_claim_a_result select id from dblink_get_result('auto_claim_a') as t(id uuid);
+insert into auto_claim_b_result select id from dblink_get_result('auto_claim_b') as t(id uuid);
+select count(*) from dblink_get_result('auto_claim_a') as t(id uuid);
+select count(*) from dblink_get_result('auto_claim_b') as t(id uuid);
+select dblink_disconnect('auto_claim_a');
+select dblink_disconnect('auto_claim_b');
+
+do $$
+declare a integer; b integer;
+begin
+  select count(*) into a from auto_claim_a_result;
+  select count(*) into b from auto_claim_b_result;
+  if a+b <> 1 then
+    raise exception 'FAIL: concurrent automatic claims returned % successful claims (A %, B %)',a+b,a,b;
+  end if;
+  if (select status from public.velora_action_requests
+      where id='44444444-4444-4444-8444-444444444444') <> 'sending' then
+    raise exception 'FAIL: automatically claimed action did not enter sending state';
+  end if;
+end $$;
+
+select 'PASS: concurrent manual and automatic claims each produced exactly one winner' as result;
