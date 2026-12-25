@@ -213,3 +213,21 @@ Deno.test("fails closed when prospect lookup rejects", async () => {
   if (result.ok || result.reason !== "prospect_lookup_failed" || providerCalls !== 0)
     throw new Error("rejected prospect lookup did not fail closed: " + JSON.stringify({ result, providerCalls }));
 });
+
+for (const [name, prospect] of [
+  ["missing prospect", { data: null, error: null }],
+  ["unverified prospect", { data: { ...base, verification_status: "in_review" }, error: null }],
+  ["prospect not approved", { data: { ...base, lead_status: "qualified" }, error: null }],
+  ["do-not-contact prospect", { data: { ...base, lead_status: "do_not_contact" }, error: null }]
+] as const) {
+  Deno.test("provider callback is never invoked for " + name, async () => {
+    let providerCalls = 0;
+    const result = await sendWithOutboundSafety(
+      fakeDb({ data: null, error: null }, prospect),
+      { organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1" },
+      async () => { providerCalls++; return { id: "must-not-send" }; }
+    );
+    if (result.ok || providerCalls !== 0)
+      throw new Error(name + " reached provider callback: " + JSON.stringify({ result, providerCalls }));
+  });
+}
