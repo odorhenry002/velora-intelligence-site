@@ -20,7 +20,10 @@ for (const [name, path] of cases) {
     if (source.includes("sendWithOutboundSafety")) {
       assert.match(source, /if\(!guardedSend\.ok\)/, "blocked safety result must be handled");
       if (name === "manual dispatcher") {
-        assert.match(source, /if\(!guardedSend\.ok\)[\\s\\S]*?return json\\(409,/, "manual route must return conflict when blocked");
+        const blockedAt = source.indexOf("if(!guardedSend.ok)");
+      const blockedEnd = source.indexOf("\n   }", blockedAt);
+      assert.ok(blockedAt >= 0 && blockedEnd > blockedAt, "manual blocked branch must be present");
+      assert.ok(source.slice(blockedAt, blockedEnd).includes("return json(409,"), "manual route must return conflict when blocked");
       } else {
         assert.match(source, /if\(!guardedSend\.ok\)[\\s\\S]*?continue;/, "automatic sender must skip a blocked item");
         assert.match(source, /status:"held"/, "automatic sender must hold a blocked item");
