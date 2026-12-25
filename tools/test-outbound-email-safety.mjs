@@ -10,7 +10,7 @@ const cases = [
 for (const [name, path] of cases) {
   test(name + " checks suppression/live prospect safety before Gmail send", async () => {
     const source = await readFile(path, "utf8");
-    assert.match(source, /import \{ (?:checkOutboundRecipientSafety|sendWithOutboundSafety)/);
+    assert.match(source, /import\s*\{[^}]*\b(?:checkOutboundRecipientSafety|sendWithOutboundSafety)\b/s);
     const guard = source.indexOf("await sendWithOutboundSafety(") >= 0
       ? source.indexOf("await sendWithOutboundSafety(")
       : source.indexOf("await checkOutboundRecipientSafety(");
@@ -21,9 +21,9 @@ for (const [name, path] of cases) {
       assert.match(source, /if\(!guardedSend\.ok\)/, "blocked safety result must be handled");
       if (name === "manual dispatcher") {
         const blockedAt = source.indexOf("if(!guardedSend.ok)");
-      const blockedEnd = source.indexOf("\n   }", blockedAt);
-      assert.ok(blockedAt >= 0 && blockedEnd > blockedAt, "manual blocked branch must be present");
-      assert.ok(source.slice(blockedAt, blockedEnd).includes("return json(409,"), "manual route must return conflict when blocked");
+        const blockedEnd = source.indexOf("\n   }", blockedAt);
+        assert.ok(blockedAt >= 0 && blockedEnd > blockedAt, "manual blocked branch must be present");
+        assert.ok(source.slice(blockedAt, blockedEnd).includes("return json(409,"), "manual route must return conflict when blocked");
       } else {
         assert.match(source, /if\(!guardedSend\.ok\)[\s\S]*?continue;/, "automatic sender must skip a blocked item");
         assert.match(source, /status:"held"/, "automatic sender must hold a blocked item");
