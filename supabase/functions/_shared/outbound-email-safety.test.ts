@@ -1,4 +1,4 @@
-import { checkOutboundRecipientSafety, evaluateProspectSafety, normalizeRecipient, isValidEvidenceUrl, sendWithOutboundSafety, claimApprovedEmailAction, claimQueuedEmailAction, claimAndSendEmailAction } from "./outbound-email-safety.ts";
+import { checkOutboundRecipientSafety, evaluateProspectSafety, normalizeRecipient, isValidEvidenceUrl, sendWithOutboundSafety, claimApprovedEmailAction, claimQueuedEmailAction, claimAndSendEmailAction, checkAndClaimEmailAction } from "./outbound-email-safety.ts";
 Deno.test("normalizes recipient case and whitespace", () => {
   if (normalizeRecipient("  Sales@Example.com ") !== "sales@example.com") throw new Error("normalization failed");
 });
@@ -293,4 +293,27 @@ Deno.test("action-dispatcher route gate prevents concurrent workers from invokin
   const results = await Promise.all([send(), send()]);
   if (results.filter(x => x.ok).length !== 1 || providerCalls !== 1)
     throw new Error("concurrent route workers invoked provider more than once: " + JSON.stringify({ results, providerCalls }));
+});
+
+Deno.test("scheduled sender preflight fails closed before claiming a queued action", async () => {
+  const db = fakeRouteDb({ data: { reason: "hard_bounce", hold_until: null }, error: null }, { data: base, error: null }, "queued");
+  const result = await checkAndClaimEmailAction(
+    db,
+    { organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1" },
+    "action-1",
+    "queued"
+  );
+  if (result.ok || result.phase !== "safety" || db.row.status !== "queued")
+    throw new Error("scheduled sender claimed a suppressed action: " + JSON.stringify({ result, row: db.row }));
+});
+Deno.test("scheduled sender preflight atomically claims a valid queued action", async () => {
+  const db = fakeRouteDb({ data: null, error: null }, { data: base, error: null }, "queued");
+  const result = await checkAndClaimEmailAction(
+    db,
+    { organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1" },
+    "action-1",
+    "queued"
+  );
+  if (!result.ok || db.row.status !== "sending")
+    throw new Error("scheduled sender did not atomically claim approved queued action: " + JSON.stringify({ result, row: db.row }));
 });
