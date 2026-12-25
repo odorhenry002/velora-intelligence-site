@@ -311,3 +311,28 @@ The endpoint was attempted directly at https://www.find-tender.service.gov.uk/ap
 ### Revised UK adapter decision
 
 Find a Tender / CDP is the priority public source family for Procurement Act 2023 notices. Contracts Finder remains a separate legacy/transition source and must not be used as the only source for new-regime procurements. Neither adapter is approved until live public records, complete process history, notice lifecycle mappings, pagination, freshness and lot-level semantics are validated. No runtime code, production write, migration, cron, queue release, or submission is authorized.
+## Find a Tender public API validation — follow-up attempt (2026-12-25)
+
+Official GOV.UK Open Contracting documentation confirms the public OCDS release-package endpoint is `GET https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages`, with filters for publication date, procurement stage, notice or procurement process (OCID). It confirms OCDS 1.1.5 mapping and that release IDs are unique within an OCID.
+
+Official source: https://www.gov.uk/government/publications/open-contracting
+
+A bounded read-only request to `https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages?limit=2` was attempted during this audit. The web retrieval layer returned an access error and did not provide an HTTP status, response headers, JSON body, release examples or pagination links. This is an audit-tool access limitation only; it is not evidence that the Find a Tender service is down.
+
+The general OCDS hosting guidance describes release/record packages, top-level `links.next`/`links.prev` pagination and cursor/since patterns as recommended API design patterns. These are standard recommendations, not verified Find a Tender implementation details. Do not assume that the current FTS endpoint uses a particular cursor parameter, that record-package endpoints are live, or that a compiled record is complete until verified from official live responses.
+
+Official OCDS guidance: https://standard.open-contracting.org/latest/en/guidance/build/hosting/
+
+The current Cabinet Office guidance (updated 15 December 2026) adds important policy constraints: public notices and related public procurement data are viewable by anyone, but supplier core organisational information is selectively shared with contracting authorities and is not freely accessible. Wales has publication and supplier-information differences requiring devolved Welsh guidance. The platform's unique identifiers link procurements, parties and contracts; direct-award transitions, open frameworks, framework call-offs and dynamic-market awards use related but distinct identifiers.
+
+Official source: https://www.gov.uk/government/publications/procurement-act-2023-guidance-documents-procure-phase/guidance-central-digital-platform-and-publication-of-information-html
+
+### Required next live-validation evidence
+
+Before implementing a CDP/FTS adapter, obtain and retain bounded, public, read-only fixtures for: (1) a current competitive tender with an active tender period; (2) an amended tender; (3) a cancelled or terminated process; (4) an awarded/completed process; (5) a direct-award transition linking old and new OCIDs; (6) an open-framework/call-off relationship; (7) a multi-lot process with mixed lot outcomes; and (8) a Welsh devolved procurement case or an explicit exclusion/routing rule.
+
+For each fixture verify HTTP status and content type, exact JSON envelope and OCDS version/extensions, OCID and release IDs, notice type and release tag, publication/update timestamps, tender.status, tenderPeriod dates, lot IDs/statuses, relatedProcess links, pagination and whether the retrieved release history is complete. Cross-check each case against its public notice page. Record response hashes and retrieval times; redact personal or commercially sensitive fields from test fixtures where appropriate.
+
+Do not mark a process `verified_open` based only on a single release tagged `tender`, a future close date, or an aggregate process status that masks closed/awarded lots. Missing pages, incomplete history, conflicting releases, unknown notice types, stale timestamps, or unresolvable identifier links must remain `unverified`.
+
+Decision remains: FTS/CDP is the priority current-regime public procurement source, but no runtime adapter is approved. The endpoint response contract and full lifecycle behavior remain unverified. No runtime code, production write, migration, cron, queue release, supplier-data access, or submission was performed.
