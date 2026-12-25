@@ -4,6 +4,7 @@ import { classifySendFailure, classifyProviderOutcome } from "../_shared/outboun
 import { withSupabase } from "npm:@supabase/server@1";
 import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
+import { isEmailAutomationPaused } from "../_shared/email-automation-pause.mjs";
 const NOTO_SANS_FONT_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf";
 let unicodeFontPromise: Promise<Uint8Array> | null = null;
 async function loadUnicodeFont(): Promise<Uint8Array> {
@@ -147,7 +148,7 @@ export default { fetch: withSupabase({auth:"secret:velora_scheduler"}, async(req
   if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
   if(req.method!=="POST") return reply(405,{error:"POST required"});
   // Fail closed: automation remains paused unless an operator explicitly sets the secret to false.
-  if(env("VELORA_EMAIL_AUTOMATION_PAUSED") !== "false") return reply(200,{ok:true,paused:true,sent:0,reason:"Email automation is paused by the server-side safety switch; explicit operator release is required."});
+  if(isEmailAutomationPaused(env("VELORA_EMAIL_AUTOMATION_PAUSED"))) return reply(200,{ok:true,paused:true,sent:0,reason:"Email automation is paused by the server-side safety switch; explicit operator release is required."});
   const url=env("SUPABASE_URL"), service=env("SUPABASE_SERVICE_ROLE_KEY");
   if(!url||!service) return reply(503,{error:"Backend configuration unavailable."});
   const db=ctx.supabaseAdmin;
