@@ -1,4 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { checkAndClaimEmailAction, sendWithOutboundSafety } from "../_shared/outbound-email-safety.ts";
+import { classifySendFailure, classifyProviderOutcome } from "../_shared/outbound-email-reconciliation.ts";
 import { withSupabase } from "npm:@supabase/server@1";
 import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
@@ -177,8 +179,16 @@ export default { fetch: withSupabase({auth:"secret:velora_scheduler"}, async(req
     if(category==="business_outreach"&&(action.payload?.prospect_verified!==true||action.payload?.contact_basis!=="public_business_contact"||!action.payload?.prospect_id||String(action.payload?.prospect_email||"").toLowerCase()!==String(action.recipient).toLowerCase())) {
       skipped++; results.push({id:action.id,status:"held",reason:"Business outreach requires a verified public business contact recorded on the action, with a matching recipient."}); continue;
     }
-    const {data:claimed}=await db.from("velora_action_requests").update({status:"sending",updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","queued").select("id").maybeSingle();
-    if(!claimed) { skipped++; continue; }
+    const preflight=await checkAndClaimEmailAction(db,{organizationId:ORG_ID,recipient:action.recipient,businessOutreach:category==="business_outreach",prospectId:action.payload?.prospect_id||null},action.id,"queued");
+    if(!preflight.ok) {
+      if(preflight.phase==="safety") {
+        const holdResult={error:"Outbound safety gate blocked this recipient.",reason:preflight.reason};
+        await db.from("velora_action_requests").update({status:"held",result:holdResult,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","queued");
+        await db.from("velora_action_audit").insert({organization_id:ORG_ID,action_request_id:action.id,actor_id:OWNER_ID,event_type:"email_auto_blocked_safety_gate",details:{reason:preflight.reason,recipient_normalized:action.recipient.trim().toLowerCase(),business_outreach:category==="business_outreach"}});
+        skipped++; results.push({id:action.id,status:"held",reason:preflight.reason}); continue;
+      }
+      skipped++; results.push({id:action.id,status:"skipped",reason:preflight.reason}); continue;
+    }
     let attemptId:string|null=null;
     let sendStarted=false;
     try {
@@ -203,29 +213,44 @@ export default { fetch: withSupabase({auth:"secret:velora_scheduler"}, async(req
           attemptId=attempt.id;
         }
       }
-      const access=await accessToken(db,ORG_ID);
-      const raw=buildRaw(action.recipient,cleanHeader(action.subject),String(action.message_body),attachment);
-      sendStarted=true;
-      const response=await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send",{method:"POST",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},body:JSON.stringify({raw})});
-      const data=await response.json();
-      if(!response.ok||!data.id) {
+      const guardedSend=await sendWithOutboundSafety(db,{organizationId:ORG_ID,recipient:action.recipient,businessOutreach:category==="business_outreach",prospectId:action.payload?.prospect_id||null},async()=>{
+        const access=await accessToken(db,ORG_ID);
+        const raw=buildRaw(action.recipient,cleanHeader(action.subject),String(action.message_body),attachment);
+        sendStarted=true;
+        const response=await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send",{method:"POST",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},body:JSON.stringify({raw})});
+        return {response,data:await response.json()};
+      });
+      if(!guardedSend.ok) {
+        const holdResult={error:"Outbound safety gate blocked this recipient.",reason:guardedSend.reason};
+        await db.from("velora_action_requests").update({status:"held",result:holdResult,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
+        await db.from("velora_action_audit").insert({organization_id:ORG_ID,action_request_id:action.id,actor_id:OWNER_ID,event_type:"email_auto_blocked_safety_gate",details:{reason:guardedSend.reason,recipient_normalized:action.recipient.trim().toLowerCase(),business_outreach:category==="business_outreach"}});
+        skipped++; results.push({id:action.id,status:"held",reason:guardedSend.reason}); continue;
+      }
+      const {response,data}=guardedSend.value;
+      if(classifyProviderOutcome(response.ok, data?.id) !== "accepted") {
         const providerError = String(data?.error?.message || data?.error_description || data?.message || "Gmail did not return a message ID").slice(0,400);
         const providerCode = String(data?.error?.status || data?.error?.code || "").slice(0,80);
         const diagnostic = {error:"Gmail did not confirm message acceptance. Do not retry automatically.",provider_response_status:response.status,provider_error_code:providerCode,provider_error_message:providerError};
         if(attemptId) await db.from("velora_portal_submission_attempts").update({status:"unknown",error_summary:providerError,evidence:{channel:"gmail_official_email",provider_response_status:response.status,provider_error_code:providerCode},updated_at:new Date().toISOString()}).eq("id",attemptId);
-        await db.from("velora_action_requests").update({status:"send_uncertain",result:diagnostic,updated_at:new Date().toISOString()}).eq("id",action.id);
+        await db.from("velora_action_requests").update({status:"send_uncertain",result:diagnostic,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
         results.push({id:action.id,status:"send_uncertain",provider_response_status:response.status,provider_error_code:providerCode,provider_error_message:providerError}); continue;
       }
       const result={provider:"gmail",provider_message_id:data.id,thread_id:data.threadId||null,category,cv_attached:!!attachment,attachment_name:attachment?.name||null,provider_status:"accepted",provider_acceptance_only:true,application_status:category==="job_application"?"awaiting_employer_acknowledgement":"sent_to_provider",note:"Gmail accepted the API request; recipient delivery and employer application submission are not confirmed."};
       // Gmail acceptance proves only that Google accepted the API request. It does not prove delivery or employer receipt.
       if(attemptId) await db.from("velora_portal_submission_attempts").update({status:"awaiting_human",external_reference:data.id,evidence:{...result,confirmation:"Gmail API accepted the message. Recipient delivery and employer application submission are not confirmed.",requires_reconciliation:true},updated_at:new Date().toISOString()}).eq("id",attemptId);
-      await db.from("velora_action_requests").update({status:"executed",executed_at:new Date().toISOString(),result,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
+      const {data:finalized,error:finalizeError}=await db.from("velora_action_requests").update({status:"executed",executed_at:new Date().toISOString(),result,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending").select("id").maybeSingle();
+      if(finalizeError||!finalized?.id) {
+        const finalizationDiagnostic={error:"Gmail accepted the message, but Velora could not confirm the action record was finalized. Do not retry; reconcile the Sent mailbox and action record.",provider_message_id:data.id,finalization_error:String(finalizeError?.message||"claimed action row was not updated").slice(0,300)};
+        await db.from("velora_action_requests").update({status:"send_uncertain",result:finalizationDiagnostic,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
+        results.push({id:action.id,status:"send_uncertain",reason:"provider_accepted_action_finalization_unconfirmed",provider_message_id:data.id});
+        continue;
+      }
       await db.from("velora_action_audit").insert({organization_id:ORG_ID,action_request_id:action.id,actor_id:OWNER_ID,event_type:"email_provider_accepted",details:result});
       if(category==="job_application") await db.from("job_applications").update({next_action:"Await employer acknowledgement; Gmail accepted the message, but application submission is not confirmed.",notes:"Gmail provider accepted message ID "+data.id+"; recipient delivery and employer application submission remain unconfirmed."}).eq("id",action.application_id).eq("organization_id",ORG_ID).neq("status","Submitted");
       sent++; results.push({id:action.id,status:"provider_accepted",cv_attached:!!attachment});
     } catch(e) {
       if(attemptId) await db.from("velora_portal_submission_attempts").update({status:sendStarted?"unknown":"failed",error_summary:String((e as Error).message||e).slice(0,500),evidence:{channel:"gmail_official_email",send_started:sendStarted,manual_verification_required:sendStarted},updated_at:new Date().toISOString()}).eq("id",attemptId);
-      await db.from("velora_action_requests").update({status:sendStarted?"send_uncertain":"held",result:{error:String((e as Error).message||e).slice(0,500)},updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
+      await db.from("velora_action_requests").update({status:classifySendFailure(sendStarted),result:{error:String((e as Error).message||e).slice(0,500)},updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
       results.push({id:action.id,status:"held",reason:String((e as Error).message||e).slice(0,250)});
     }
   }

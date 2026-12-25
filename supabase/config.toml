@@ -43,3 +43,9 @@ verify_jwt = true
 # The callback independently validates the provider HMAC, timestamp and one-time state.
 [functions.commerce-connection-callback]
 verify_jwt = false
+
+[functions.velora-email-reconciliation-review]
+verify_jwt = true
+
+[functions.velora-action-dispatcher]
+verify_jwt = true
