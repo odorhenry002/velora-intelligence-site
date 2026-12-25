@@ -124,3 +124,49 @@ $function$;
 
 revoke all on function public.velora_finalize_shopify_oauth(uuid,text,text[],text,timestamptz,timestamptz) from public, anon, authenticated;
 grant execute on function public.velora_finalize_shopify_oauth(uuid,text,text[],text,timestamptz,timestamptz) to service_role;
+
+
+-- Atomically consume a pending Shopify OAuth state. The callback receives only
+-- the minimum state metadata needed to continue; raw state is never persisted.
+create or replace function public.velora_consume_shopify_oauth_state(
+  p_state_hash text,
+  p_shop_domain text,
+  p_redirect_uri text
+)
+returns table (
+  id uuid,
+  organization_id uuid,
+  user_id uuid,
+  requested_scopes text[],
+  expires_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
+    raise insufficient_privilege using message = 'Service role required';
+  end if;
+
+  if p_state_hash !~ '^[a-f0-9]{64}$'
+     or p_shop_domain !~ '^[a-z0-9][a-z0-9-]*[.]myshopify[.]com$'
+     or p_redirect_uri <> 'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback' then
+    raise invalid_parameter_value using message = 'Invalid Shopify OAuth state lookup';
+  end if;
+
+  return query
+  update private.commerce_oauth_states s
+     set consumed_at = now()
+   where s.state_hash = p_state_hash
+     and s.provider = 'shopify'
+     and s.shop_domain = p_shop_domain
+     and s.redirect_uri = p_redirect_uri
+     and s.consumed_at is null
+     and s.expires_at > now()
+  returning s.id, s.organization_id, s.user_id, s.requested_scopes, s.expires_at;
+end;
+$function$;
+
+revoke all on function public.velora_consume_shopify_oauth_state(text,text,text) from public, anon, authenticated;
+grant execute on function public.velora_consume_shopify_oauth_state(text,text,text) to service_role;
