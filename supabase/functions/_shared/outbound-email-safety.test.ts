@@ -1,8 +1,14 @@
-import { checkOutboundRecipientSafety, evaluateProspectSafety, normalizeRecipient } from "./outbound-email-safety.ts";
+import { checkOutboundRecipientSafety, evaluateProspectSafety, normalizeRecipient, isValidEvidenceUrl } from "./outbound-email-safety.ts";
 Deno.test("normalizes recipient case and whitespace", () => {
   if (normalizeRecipient("  Sales@Example.com ") !== "sales@example.com") throw new Error("normalization failed");
 });
 const base = { id:"p1", organization_id:"o1", email:"sales@example.com", contact_basis:"public_business_contact", verification_status:"verified", lead_status:"approved_to_contact", source_url:"https://example.com/contact" };
+Deno.test("validates evidence URLs with a real HTTPS host", () => {
+  for (const value of ["https://", "https://   ", "https://?x=1", "http://example.com", "https://user:pass@example.com"]) {
+    if (isValidEvidenceUrl(value)) throw new Error("invalid evidence URL accepted: " + value);
+  }
+  if (!isValidEvidenceUrl("https://example.com/contact")) throw new Error("valid HTTPS URL rejected");
+});
 Deno.test("allows only matching verified, approved public business prospect", () => {
   const result = evaluateProspectSafety(base, "o1", "p1", "SALES@example.com");
   if (!result.ok) throw new Error("expected eligible prospect: " + result.reason);
