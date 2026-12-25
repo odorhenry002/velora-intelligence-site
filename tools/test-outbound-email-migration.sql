@@ -368,7 +368,23 @@ begin
     raise exception 'FAIL: anon SELECT on delivery review unexpectedly succeeded';
   exception when insufficient_privilege then null;
   end;
-end $$;
+  begin
+    insert into public.velora_email_suppressions(organization_id,email_normalized,reason)
+    values ('11111111-1111-4111-8111-111111111111','anon@example.com','hard_bounce');
+    raise exception 'FAIL: anon INSERT into suppression register unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.velora_email_delivery_review set review_status='dismissed';
+    raise exception 'FAIL: anon UPDATE on delivery review unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.velora_email_suppressions;
+    raise exception 'FAIL: anon DELETE on suppression register unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+end $;
 reset role;
 
 set role authenticated;
@@ -398,6 +414,16 @@ begin
       '11111111-1111-4111-8111-111111111111','mailbox@example.com','message-client','hard_bounce_candidate'
     );
     raise exception 'FAIL: authenticated INSERT into delivery review unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.velora_email_delivery_review set review_status='dismissed';
+    raise exception 'FAIL: authenticated UPDATE on delivery review unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.velora_email_suppressions;
+    raise exception 'FAIL: authenticated DELETE on suppression register unexpectedly succeeded';
   exception when insufficient_privilege then null;
   end;
   begin
