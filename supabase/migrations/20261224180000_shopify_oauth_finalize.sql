@@ -174,30 +174,7 @@ begin
   if p_state_hash is null
      or p_shop_domain is null
      or p_redirect_uri is null
-     or p_state_hash !~ '^[a-f0-9]{64} '^[a-z0-9][a-z0-9-]*[.]myshopify[.]com$'
-     or p_redirect_uri <> 'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback' then
-    raise invalid_parameter_value using message = 'Invalid Shopify OAuth state lookup';
-  end if;
-
-  return query
-  update private.commerce_oauth_states s
-     set consumed_at = now()
-   where s.state_hash = p_state_hash
-     and s.provider = 'shopify'
-     and s.shop_domain = p_shop_domain
-     and s.redirect_uri = p_redirect_uri
-     and cardinality(s.requested_scopes) = 2
-     and s.requested_scopes @> array['read_products','read_inventory']::text[]
-     and array['read_products','read_inventory']::text[] @> s.requested_scopes
-     and s.consumed_at is null
-     and s.expires_at > now()
-  returning s.id, s.organization_id, s.user_id, s.requested_scopes, s.expires_at;
-end;
-$function$;
-
-revoke all on function public.velora_consume_shopify_oauth_state(text,text,text) from public, anon, authenticated;
-grant execute on function public.velora_consume_shopify_oauth_state(text,text,text) to service_role;
-
+     or p_state_hash !~ '^[a-f0-9]{64}$'
      or p_shop_domain !~ '^[a-z0-9][a-z0-9-]*[.]myshopify[.]com$'
      or p_redirect_uri <> 'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback' then
     raise invalid_parameter_value using message = 'Invalid Shopify OAuth state lookup';
