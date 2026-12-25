@@ -87,7 +87,7 @@ begin
   if new.lead_status = 'approved_to_contact' and (
     new.verification_status is distinct from 'verified'
     or new.contact_basis is distinct from 'public_business_contact'
-    or btrim(coalesce(new.source_url, '')) !~* '^https://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?([/?#][^[:space:]]*)?$'
+    or coalesce(new.source_url, '') !~* '^https://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?([/?#][^[:space:]]*)?$'
   ) then
     raise exception 'Contact approval requires a verified prospect, public business contact basis, and valid HTTPS evidence URL with a host.';
   end if;
@@ -190,4 +190,5 @@ revoke all on table public.velora_email_delivery_review from public, anon, authe
 grant select, insert, update, delete on table public.velora_email_delivery_review to service_role;
 comment on table public.velora_email_delivery_review is
   'Service-role-only inbox delivery-notification review queue. Entries never suppress a recipient automatically.';
+
 
