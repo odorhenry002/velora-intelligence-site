@@ -117,3 +117,21 @@ export function claimApprovedEmailAction(db: any, actionId: string) {
 export function claimQueuedEmailAction(db: any, actionId: string) {
   return claimEmailAction(db, actionId, "queued", false);
 }
+
+
+/** Route-level fail-closed gate: recheck recipient safety, atomically claim, then and only then invoke the provider. */
+export async function claimAndSendEmailAction<T>(
+  db: any,
+  input: { organizationId: string; recipient: string; businessOutreach: boolean; prospectId?: string | null },
+  actionId: string,
+  claimMode: "approved" | "queued",
+  send: () => Promise<T>
+): Promise<{ ok: true; value: T } | { ok: false; phase: "safety" | "claim"; reason: string }> {
+  const safety = await checkOutboundRecipientSafety(db, input);
+  if (!safety.ok) return { ok: false, phase: "safety", reason: safety.reason || "outbound_safety_blocked" };
+  const claim = claimMode === "approved"
+    ? await claimApprovedEmailAction(db, actionId)
+    : await claimQueuedEmailAction(db, actionId);
+  if (!claim.ok) return { ok: false, phase: "claim", reason: claim.reason };
+  return { ok: true, value: await send() };
+}
