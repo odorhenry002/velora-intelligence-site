@@ -398,3 +398,43 @@ Read-only inspection of Supabase project `gecptrxvdjwdtlktmmry` confirms the fol
 The immediate production blocker is the source registry gate, not the scheduler. Do not flip enabled or health status merely to clear the 409. First independently revalidate the current publisher endpoint and applicable terms/rights, record a successful bounded read-only health check, and then obtain authorized source-registry approval. Separately, any future pagination expansion requires bounded page limits, deduplication, rate-limit handling, backfill strategy, and tests; do not attempt to fetch 12,000 records in a single hourly execution by assumption.
 
 No registry row, function, schedule, source-run record, opportunity row, queue, migration or production setting was changed during this audit. All queries were read-only.
+
+
+## World Bank production-versus-main source drift — 2026-12-25
+
+A direct read-only comparison of the ACTIVE production Edge Function v17 source with the same function path on GitHub `main` found a material mismatch. The deployed function is not byte-for-byte the current checked-in source.
+
+### Production v17 behavior
+
+- The deployed version (function ID `a78c3053-22e2-4ac4-84de-87c9b0dd4d92`) performs a source-registry preflight before publisher access. It requires the exact registry row to have `enabled=true`, `rights_status=open_data`, and `health_status=healthy`; otherwise it returns HTTP 409 and makes no World Bank request.
+- It requests one bounded page (`rows=200&os=0`) and parses the publisher response without a separate count probe.
+- Its code explicitly states that registry permission is administrator-controlled and successful imports do not re-enable or rewrite it.
+- Its failure path records a failed run and returns an error; it does not use a successful publisher request as authority to change registry permission.
+
+### Current GitHub main behavior
+
+The current `main` file has a different execution path:
+
+- It has no source-registry permission preflight before the publisher request.
+- It performs a separate `rows=1` dataset-count probe before requesting the 200-record page.
+- After a successful publisher request, it upserts the source registry with `enabled=true` and `health_status=healthy`.
+- Its catch path upserts the registry with `enabled=false` and `health_status=degraded`.
+
+This means deploying the current `main` file could remove the deployed preflight and allow the importer itself to re-enable a source that an administrator or safety process had disabled. That would defeat the production permission gate. The deployed v17 code and main branch must be reconciled before any deployment or source reactivation. Do not resolve this drift by deploying main or by changing the production registry row as a shortcut.
+
+### Evidence and disposition
+
+- Production version: 17, ACTIVE; deployed SHA-256: `8ae0063c4e966758e6c9ee2642175e3bbf3c3c33459fc65a6fcb229ecddfe6ea`.
+- GitHub main file blob SHA: `6b66fd7de215484146f0a4d47be8ce27350b20b4`; file content differs from deployed v17.
+- Production edge logs show repeated HTTP 409 responses from this function on 2026-12-25, consistent with the preflight rejecting the current disabled/degraded registry row. These skipped calls do not establish a publisher outage.
+- No code, registry row, schedule, source-run record, opportunity, queue, migration, or production setting was changed in this comparison.
+
+### Required remediation gates
+
+1. Preserve the deployed administrator-controlled preflight as a required invariant.
+2. Reconcile the main-branch implementation to that invariant in a reviewed change; successful API access must never automatically grant registry permission or mark rights/health approved.
+3. Add tests proving disabled, degraded, or non-open-data rows cause zero publisher calls and that successful imports never mutate permission fields.
+4. Add a deployment drift check comparing the reviewed source artifact with the deployed function content/hash.
+5. Obtain independent review and passing CI before any deployment. Keep the source disabled/degraded until a separate, documented publisher endpoint/terms validation and authorized approval are complete.
+
+This finding is documentation-only. It does not authorize deployment, source reactivation, pagination expansion, queue release, or external submissions.
