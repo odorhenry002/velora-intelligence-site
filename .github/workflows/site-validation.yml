@@ -26,8 +26,7 @@ jobs:
         run: node --check tools/validate-site.mjs
       - name: Type-check production Edge Function sources
         run: deno check --no-lock supabase/functions/velora-scheduled-application-preparer/index.ts supabase/functions/velora-email-auto-sender/index.ts supabase/functions/velora-canadabuys-official-reconcile/index.ts
-      - name: Validate HTML links, IDs, inline JavaScript and obvious secret literals
-        run: node tools/validate-site.mjs
+      - name: Type-check Shopify OAuth callback\n        run: deno check --no-lock supabase/functions/commerce-connection-callback/index.ts\n      - name: Test Shopify OAuth callback security helpers\n        run: deno test --no-check supabase/functions/_shared/shopify-oauth_test.ts\n      - name: Validate HTML links, IDs, inline JavaScript and obvious secret literals\n        run: node tools/validate-site.mjs
       - name: Check critical integration contracts
         run: node tools/test-source-contracts.mjs
       - name: Test submission reconciliation matching and duplicate safety
