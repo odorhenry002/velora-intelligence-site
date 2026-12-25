@@ -140,3 +140,94 @@ Production release requires: live Vercel DNS/deployment repair, Supabase staging
 ### Updated disposition
 
 The confirmed stale GitHub Pages health-check target has a reviewable fix in PR #82. Retain the overall **NOT PRODUCTION READY** decision until PR #82 receives successful exact-head CI and independent review, outstanding PRs are reconciled under the required approvals, and Vercel/Supabase live deployment, migration, recovery, and monitoring gates are verified.
+
+
+---
+
+## Live baseline refresh — 2026-12-26 00:53 UTC+01:00
+
+This section supersedes any conflicting environment-health or production-access statements above. Evidence was refreshed using the connected GitHub, Supabase and Vercel accounts. Read-only checks only; no production mutation, migration, deployment, merge, email, application, payment or external submission was performed.
+
+### Current decision and progress
+
+- **Final decision: NOT PRODUCTION READY.**
+- **Main SHA:** `977bf603ca23a3db6f5da5ac448f79ef05c1596d` (confirmed by resolving the `main` ref).
+- **Evidence progress:** 9 of the 18 bounded verification areas have at least representative code/isolated-test evidence (50%). This is a verification-progress measure, not a claim that half the product is production-ready. **Production release gates complete: 0**; production readiness remains blocked.
+- Repository is public, default branch `main`; connected GitHub permission reports admin/push/maintain. Branch-protection rules and required-review configuration remain NOT VERIFIED; permissions alone do not establish protection.
+
+### Live Vercel status
+
+- Existing project `velora-intelligence-site`, project ID `prj_I3GYOlLZ50ktUQ78BgRI6NOBCCdV`, was found in the connected Vercel account.
+- Production deployment `dpl_Bo23tMqK8nh4Wd39D9PmtaFnJAxy` reports `READY`; alias `velora-intelligence-site.vercel.app` is attached and `aliasError=null`.
+- That deployment is built from commit `07430895c06faffd076fbdf27052d57cd75de446`, not current GitHub main `977bf603...`. Therefore production is live on an older commit; it is not evidence that the latest main is deployed.
+- Vercel project settings report SSO protection enabled for all deployments except custom domains; verify intended access policy before any public launch. No preview deployment for the current main SHA was created or tested.
+- Earlier hostname-resolution failure is not sufficient to conclude outage; the authenticated Vercel deployment record proves a READY deployment and attached alias. A real external browser smoke test remains NOT VERIFIED.
+
+### Live Supabase state
+
+- Project `gecptrxvdjwdtlktmmry`: `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.002, `eu-west-1`.
+- Live table inventory confirms RLS enabled on the inspected public tables. Relevant row counts: `job_applications` 3,272; `application_preparation_jobs` 2,359; `sector_opportunities` 62,137; `velora_action_requests` 11; `velora_portal_connectors` 14; `sector_source_registry` 91; `velora_country_catalog` 249; `sector_country_coverage` 4,233; `global_revenue_ledger` 0; `store_orders` 10.
+- Application states: 2,997 queued and 275 ready for review. Preparation jobs: 2,107 queued and 252 ready; all 2,107 queued preparation jobs have `available_at` in 2099. This is an explicit deferral, not active processing.
+- Opportunity status evidence: 932 `verified_open`, 79 `verified_not_open`, 1 `verified`, 61,125 `unverified`. Source existence/HTTP health is not proof of listing identity, eligibility, legal rights or an open submission window.
+- Application routes: only 2 of 3,272 rows have `submission_route_verified=true`; all 3,272 have `adapter_verified=false`. All 14 portal connector rows are `manual_fallback`. No verified end-to-end adapter or receipt is established.
+- Source registry: 38 healthy, 15 degraded, 9 auth_required, 21 disabled, 8 not_tested. Rights classification: 19 open_data, 2 manual_only, 5 restricted, 65 unreviewed. All 4,233 country-sector coverage rows are `not_assessed`; the 249-row country catalogue is a reference catalogue, not verified global coverage.
+- All 10 store orders are `pending`; the global revenue ledger has 0 rows and commercial contracts has 0 rows. **Confirmed payments/revenue evidenced by these tables: none.** No revenue claim is made.
+- Communication policy rows (3) all report `email_enabled=false`, `auto_send_enabled=false`, `auto_negotiate_enabled=false`, `approval_required_for_external_messages=true`, `max_auto_emails_per_day=0`.
+- Cron inventory: 24 active and 3 inactive. `velora-email-auto-sender-5m`, `velora-application-preparer-5m`, and `velora-canadabuys-official-reconcile-daily` are inactive. Discovery/source jobs, reply monitor, stale-send reconciliation and triage refresh include active schedules. This does not prove every scheduled invocation succeeds.
+- 72 Edge Functions are listed as ACTIVE. Key versions: `velora-email-auto-sender` v22, `velora-email-reply-monitor` v6, `velora-action-dispatcher` v7, `velora-application-preparer` v16, `velora-scheduled-application-preparer` v16, `paystack-webhook` v18, `velora-canadabuys-official-reconcile` v2. Function ACTIVE/version metadata is not an end-to-end health test.
+- Production database does **not** contain `velora_email_suppressions` or `velora_email_delivery_review`; `velora_record_email_suppression` and `velora_decide_action_request` are absent. Migration history includes entries through `20261225002058` but not the outbound suppression migration `20261224235000` nor action-approval migration `20261225160000`. Do not apply either migration without compatible staging, backup/restore proof and explicit approval.
+- Supabase advisors report leaked-password protection disabled and 10 public `SECURITY DEFINER` functions callable by authenticated users. These require function-by-function authorization review; do not blanket-revoke until legitimate callers and tenant controls are mapped.
+
+### GitHub PR/dependency refresh
+
+| PR | Current head / base | State and evidence | Disposition |
+|---|---|---|---|
+| #71 | `a421fb394c8996560922bf9ddc81f5f4733f3b5c` / `main` | Draft, open. Fail-closed email pause change. Its branch had a source-validation failure caused by TypeScript annotations in an `.mjs` helper. | Keep paused; #81 is its child fix. Require current exact-head CI and independent security review. |
+| #73 | `ef5854434370881f8ca19197c0cf808a0eb71502` / `main` | Draft, open. CanadaBuys tri-state replay. Historical CI reported green, but the child parser fix is separate. | Keep open pending independent review and parser reconciliation. |
+| #77 | `33b18679c5fb25d1f734a1872205604f3acd307e` / `main` | Draft, open. Run #1027 (`51859467784`) failed only in `postgres-migration-test`; source and three Shopify jobs passed. Failure: authenticated fixture lacks SELECT on `organization_members` during queued action insert. | Do not merge. #80 is the test-grant follow-up and must be integrated/revalidated on the authoritative chain. |
+| #78 | `7126e6f5755c6815567007026921a439eef132b3` / `main` | Open report PR, 3 commits, 1 file, no review recorded in the refreshed review list. | This addendum updates the report; keep open for review. |
+| #79 | `11e8024d62b51edf0c3b588ee60e078af26e796a` / `replay/canadabuys-tristate-on-main` | Open, non-draft child of #73; no exact-head workflow run found. | Keep stacked; verify combined #73+#79 diff and run CI on a main-targeting candidate. |
+| #80 | `480034e4e5312f50a5d53a28c9bf31a245b6d520` / `security/action-request-owner-approval-rpc` | Open child of #77; no exact-head workflow run or review recorded. | Its one-line test grant addresses the observed fixture error, but needs integration into #77's tested branch and CI rerun. |
+| #81 | `6c8b32c1e1aeef483fe225270926f526ddcb8ebc` / `reconcile/outbound-safety-from-main` | Open child of #71; no exact-head workflow run or review recorded. | Keep stacked; run Node syntax and pause tests plus full source validation on the combined head. |
+| #72 | `42cc812e10c25e9c56ac79a1394565191d1ebe3e` / `main` | Draft, open, mergeable=false. Read-only Grants.gov verifier. | Stop and resolve merge conflict before further review. |
+| #75 | `5ff1a050d72b1bc8f1a8462f5ad1a509411ecbca` / `main` | Draft, open; pure Grants.gov status core. | Review exact diff and CI before considering follow-up. |
+| #76 | `4c52fc2a9e523d900ef8be24f5b23ae209f43c1a` / PR #75 feature branch | Draft, open; depends on #75. | Keep stacked; verify request budgets, response bounds, exact identity chain and mocked tests. |
+| #59 | `dde09f05c8e0d9cfe9dfb87320ea03a26f598e9e` (historical report SHA) | Open draft outbound implementation; overlapping with #57/#58/#71 and newer reconciled changes. | Re-audit current head/diff before disposition; do not merge duplicate routes. |
+
+PR #77 has an APPROVED review from `henrybaby0022` submitted 2026-12-25 22:42Z, but the PR was updated afterward; it is not an approval of the current exact head. PRs #78, #80 and #81 showed no review submissions in the refreshed review lists. Team security approval and branch-protection requirements remain NOT VERIFIED.
+
+### CI failure detail and safe next fix
+
+Run #1027 fetched the PR #77 merge ref and failed at `tools/test-action-request-approval.sql` line 194 with `permission denied for table organization_members`. The preceding outbound migration, concurrent claim tests, source validation and Shopify migration/Vault/OAuth E2E jobs passed. PR #80 adds a SELECT grant to the isolated test fixture, but its child branch does not receive the repository's main-targeted PR workflow automatically. Required next engineering action: reconcile that grant into the PR #77 feature head without changing production grants, then rerun the complete PostgreSQL and source workflows. No production database change is justified by this test-only failure.
+
+### Severity-ranked current blockers
+
+1. **Critical — database approval/suppression controls absent in production.** Root cause: migrations are only in feature branches/main source, not deployed. Owner: database/security lead. Verify against a schema-compatible staging clone, inspect RLS/grants/triggers, run restore test, then request explicit migration approval.
+2. **Critical — application submission is not operationally verified.** Root cause: zero verified adapters, only 2 route-verified records, 0 adapter-verified records, no submission authorizations/receipts. Owner: application integrations lead. Build authorized per-provider capability/rate-limit matrix and test only with portal sandboxes/mock providers; preserve human steps.
+3. **High — application-preparation backlog intentionally deferred.** Root cause: 2,107 queued jobs scheduled for 2099 and preparer cron inactive. Owner: workflow lead. Diagnose source evidence and kill-switch policy; do not requeue until each linked opportunity has fresh verified-open evidence and a verified route.
+4. **High — outbound email remains safely disabled but production suppression schema absent.** Root cause: suppression migration not applied; auto-sender cron inactive; policy disabled. Owner: outbound security lead. Resolve PR chain, TOCTOU suppression race, migration staging, unsubscribe/bounce handling and no-send tests before any activation request.
+5. **High — production code trails GitHub main.** Root cause: Vercel production SHA `07430895...` differs from main `977bf603...`. Owner: release engineer. Reconcile source, build a preview only with approval, smoke test, and obtain separate explicit deployment approval.
+6. **High — SECURITY DEFINER grants and Auth hardening.** Root cause: 10 authenticated-executable SECURITY DEFINER advisories and leaked-password protection disabled. Owner: database/security lead. Review each signature, caller, search_path, tenant predicate and execute grant; test legitimate/unauthorized calls before any migration or Auth setting change.
+7. **High — PR dependency graph and reviews incomplete.** Root cause: stacked PRs #73/#79, #77/#80, #71/#81 plus overlapping outbound PRs; exact-head independent approvals absent. Owner: engineering lead/reviewers. Produce one authoritative branch per capability, rerun exact-head CI, verify branch protection and obtain required independent reviews.
+8. **Medium — source registry and global coverage are mostly unassessed.** Root cause: 65/91 sources have unreviewed rights; 8 not tested, 15 degraded, 9 auth-required; all 4,233 coverage rows not_assessed. Owner: source operations lead. Record official terms, rights, rate limits, authentication and successful ingestion evidence before marking any country-sector verified.
+9. **Medium — revenue is not demonstrated.** Root cause: 10 store orders pending, revenue ledger empty, no commercial contracts. Owner: commercial operations lead. Validate a test payment flow in an isolated provider account; count revenue only after verified provider settlement and matching ledger receipt.
+
+### Operational readiness and performance
+
+- 20 applications/minute is an aspiration only. No staging benchmark or provider-specific submission quota has been measured; safe submission throughput is **NOT VERIFIED**. Do not use this target to justify bulk submission or bypasses.
+- Discovery/source cron schedules are active, but job completion, provider quota, latency, queue drain rate, and failure/retry metrics were not benchmarked in this refresh.
+- Backup retention, point-in-time recovery configuration, and restore success remain NOT VERIFIED. No backup or restore operation was performed.
+- Monitoring/log alert delivery and incident/recovery runbooks remain NOT VERIFIED; cron active flags and Supabase advisor checks are not a substitute.
+- No production preview was created. Existing production deployment is READY but on an older commit; do not promote current main without explicit approval.
+- No new cost was incurred. Existing platform usage/billing limits still need owner confirmation before any load test or preview/deployment.
+
+### Release milestones and approvals
+
+1. **Security/data integrity:** resolve #77/#80 on one exact branch; run complete PostgreSQL 17 and Deno/Node suites; audit all SECURITY DEFINER grants; stage suppression/action-approval migrations against a realistic schema and policies; verify rollback/restore. Acceptance: all negative and positive tenant tests pass, no unexplained privilege path, no production mutation.
+2. **Opportunity/application integrity:** prove official listing identity, status and deadline freshness; verify eligibility separately; implement provider-specific rate-limit and portal-policy records; test adapters with mock/sandbox providers. Acceptance: 100% of test cases distinguish prepared, human handoff, submitted and receipt-confirmed; no false receipts.
+3. **Outbound safety:** reconcile #71/#81/#59; eliminate suppression TOCTOU window as far as DB/provider boundary permits; keep sender policy disabled. Acceptance: suppression and DNC blocks pass concurrent tests; no-send dry run produces zero provider calls; uncertainty never auto-retries.
+4. **Commerce and revenue:** test Paystack/Shopify webhook signatures, replay/idempotency, refund and ledger reconciliation in isolated provider environments. Acceptance: pending is never counted as paid; settlement maps to one receipt/ledger entry.
+5. **Release candidate:** resolve PR graph, exact-head CI, independent approvals and branch protection; preview from a specific SHA with smoke/E2E evidence; backup/restore and rollback rehearsal. Acceptance: owner approves each specific merge, migration and production deployment separately.
+6. **Performance:** benchmark discovery, deduplication, preparation and each permitted submission channel separately with mock/sandbox traffic. Acceptance: report measured p50/p95, throughput, error rate, queue growth, provider limits and cost; do not publish a global 20/minute claim unless every relevant route independently sustains it lawfully.
+
+**Outstanding owner approvals:** none are requested by this report for merges, migrations, deployment, policy enablement, external sends/submissions, payment actions or spending. Each requires separate explicit approval at its own gate.
