@@ -1,4 +1,5 @@
 import { authorizeWorkspaceConnection } from "../_shared/commerce-connection-start-auth.ts";
+import { writeAuthorizationStartedAudit } from "../_shared/commerce-connection-start-audit.ts";
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -127,13 +128,28 @@ Deno.serve(async (req: Request) => {
   });
   if (insertError) return json({ error: "Could not create a secure authorization session." }, 500);
 
-  await admin.schema("private").from("commerce_integration_audit").insert({
-    organization_id: organizationId,
-    actor_user_id: userData.user.id,
-    event_type: "authorization_started",
-    outcome: "pending",
-    details: { provider: "shopify", shop_domain: shopDomain, scopes, expires_in_seconds: 600 }
-  });
+  try {
+    await writeAuthorizationStartedAudit(
+      async () => {
+        const { error } = await admin.schema("private").from("commerce_integration_audit").insert({
+          organization_id: organizationId,
+          actor_user_id: userData.user.id,
+          event_type: "authorization_started",
+          outcome: "pending",
+          details: { provider: "shopify", shop_domain: shopDomain, scopes, expires_in_seconds: 600 }
+        });
+        return { error };
+      },
+      async () => {
+        const { error } = await admin.schema("private").from("commerce_oauth_states")
+          .delete().eq("state_hash", stateHash).is("consumed_at", null);
+        return { error };
+      },
+    );
+  } catch (error) {
+    console.error("Shopify authorization audit failed; authorization was blocked.", error);
+    return json({ error: "Could not record the authorization audit. No authorization URL was issued." }, 500);
+  }
 
   const authorize = new URL("https://" + shopDomain + "/admin/oauth/authorize");
   authorize.searchParams.set("client_id", clientId);
