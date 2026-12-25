@@ -7,11 +7,13 @@ export const normalizeRecipient = (value: unknown): string =>
   String(value ?? "").trim().toLowerCase();
 export function isValidEvidenceUrl(value: unknown): boolean {
   const raw = String(value ?? "").trim();
-  if (!raw || /\s/.test(raw)) return false;
+  const commonHttpsUrl = /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:[/?#][^\s]*)?$/i;
+  if (!raw || raw !== raw.trim() || /\s/.test(raw) || !commonHttpsUrl.test(raw)) return false;
   try {
     const parsed = new URL(raw);
     return parsed.protocol === "https:" && !!parsed.hostname &&
-      !parsed.username && !parsed.password && parsed.hostname.includes(".");
+      !parsed.username && !parsed.password && parsed.hostname.includes(".") &&
+      parsed.port === "";
   } catch {
     return false;
   }
