@@ -10,16 +10,16 @@ const cases = [
 for (const [name, path] of cases) {
   test(name + " checks suppression/live prospect safety before Gmail send", async () => {
     const source = await readFile(path, "utf8");
-    assert.match(source, /import \{ checkOutboundRecipientSafety \}/);
-    const guard = source.indexOf("await checkOutboundRecipientSafety(");
+    assert.match(source, /import \{ (?:checkOutboundRecipientSafety|sendWithOutboundSafety)/);
+    const guard = Math.max(source.indexOf("await checkOutboundRecipientSafety("), source.indexOf("await sendWithOutboundSafety("));
     const providerSend = source.indexOf("https:\/\/gmail.googleapis.com\/gmail\/v1\/users\/me\/messages\/send");
     assert.ok(guard >= 0, "safety guard must be present");
     assert.ok(providerSend > guard, "Gmail send route must occur after safety guard");
-    const blocked = source.indexOf("if(!safety.ok)", guard);
+    const blocked = Math.max(source.indexOf("if(!safety.ok)", guard), source.indexOf("if(!guardedSend.ok)", guard));
     assert.ok(blocked > guard && blocked < providerSend, "failed safety result must exit before provider send");
     const blockedBranch = source.slice(blocked, providerSend);
     if (name === "manual dispatcher") {
-      assert.match(blockedBranch, /return json\(409,/,
+      assert.match(blockedBranch, /return json\(409,/
         "manual route must return a conflict response when the safety gate blocks");
     } else {
       assert.match(blockedBranch, /continue;/,
