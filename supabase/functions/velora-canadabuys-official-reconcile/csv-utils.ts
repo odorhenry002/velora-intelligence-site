@@ -34,7 +34,11 @@ export function parseCanadaBuysCsv(csv:string):{headers:string[];records:CanadaB
 export function normalizeTitle(s:string){return s.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");}
 function normalizeReference(s:string){return s.trim().toUpperCase().replace(/\s+/g,"");}
 export function parseCanadaBuysDeadline(s:string):string|null{
-  const v=s.trim();if(!v||/^\d{4}-\d{2}-\d{2}$/.test(v))return null;
+  const v=s.trim();if(!v)return null;
+  if(/^\d{4}-\d{2}-\d{2}$/.test(v)){
+    const ms=Date.parse(v+"T00:00:00-05:00");
+    return Number.isFinite(ms)?new Date(ms).toISOString():null;
+  }
   let candidate=v;
   if(!/(?:Z|[+-]\d{2}:?\d{2})$/i.test(candidate))candidate=candidate.replace(" ","T")+"-05:00";
   else candidate=candidate.replace(/([+-]\d{2})(\d{2})$/,"$1:$2");
