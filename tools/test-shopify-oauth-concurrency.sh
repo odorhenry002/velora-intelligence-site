@@ -48,6 +48,48 @@ insert into private.commerce_oauth_states(
 );
 SQL
 
+# Two simultaneous callback attempts using the same state must not both win.
+psql -X -v ON_ERROR_STOP=1 <<'SQL'
+insert into private.commerce_oauth_states(
+  id, organization_id, user_id, provider, shop_domain, requested_scopes,
+  state_hash, redirect_uri, expires_at, consumed_at
+) values (
+  '99999999-9999-4999-8999-999999999993',
+  '77777777-7777-4777-8777-777777777777',
+  '88888888-8888-4888-8888-888888888888',
+  'shopify', 'velora-consume-race.myshopify.com',
+  array['read_products','read_inventory'], repeat('1',64),
+  'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback',
+  now() + interval '10 minutes', null
+);
+SQL
+
+call_consumer() {
+  psql -X -A -t -q -v ON_ERROR_STOP=1 -c "
+    begin;
+    set local request.jwt.claims = '{\\"role\\":\\"service_role\\"}';
+    select id from public.velora_consume_shopify_oauth_state(
+      repeat('1',64),
+      'velora-consume-race.myshopify.com',
+      'https://gecptrxvdjwdtlktmmry.supabase.co/functions/v1/commerce-connection-callback'
+    );
+    commit;
+  "
+}
+call_consumer > /tmp/shopify-consume-a.txt &
+consume_pid_a=$!
+call_consumer > /tmp/shopify-consume-b.txt &
+consume_pid_b=$!
+wait "$consume_pid_a"
+wait "$consume_pid_b"
+consume_winners="$(cat /tmp/shopify-consume-a.txt /tmp/shopify-consume-b.txt | sed '/^[[:space:]]*$/d' | wc -l | tr -d ' ')"
+if [[ "$consume_winners" != "1" ]]; then
+  echo "FAIL: expected exactly one concurrent OAuth state consumer, found $consume_winners" >&2
+  cat /tmp/shopify-consume-a.txt /tmp/shopify-consume-b.txt >&2
+  exit 1
+fi
+echo "PASS: concurrent OAuth state consumption allowed exactly one callback"
+
 call_finalizer() {
   local state_id="$1"
   local token="$2"
