@@ -336,3 +336,17 @@ For each fixture verify HTTP status and content type, exact JSON envelope and OC
 Do not mark a process `verified_open` based only on a single release tagged `tender`, a future close date, or an aggregate process status that masks closed/awarded lots. Missing pages, incomplete history, conflicting releases, unknown notice types, stale timestamps, or unresolvable identifier links must remain `unverified`.
 
 Decision remains: FTS/CDP is the priority current-regime public procurement source, but no runtime adapter is approved. The endpoint response contract and full lifecycle behavior remain unverified. No runtime code, production write, migration, cron, queue release, supplier-data access, or submission was performed.
+## Cross-check against current `main` branch — integration reality
+
+Repository inspection on 2026-12-25 confirms `global-opportunity-discovery-source-reliability-engine.html` on `main` (blob SHA `5cb262ebcfead293cc6770a052fe8d0efc288965`) lists UK Find a Tender as `integration_status: catalog_only` and explicitly states that no live connector is deployed. The same source register's UI text identifies World Bank and TED as the only deployed search functions in that workspace. This is consistent with the lack of any `ocdsReleasePackages` or OCDS tender-status implementation found by repository code search.
+
+The same page warns that a registered source record is not proof a tender is open, a supplier qualifies, or Velora has authority to bid or broker. Its source definitions are catalog metadata, not proof of live endpoint connectivity.
+
+The deployed `supabase/functions/velora-sector-opportunity-source-verifier/index.ts` on `main` (blob SHA `fb85217cde61fd4cdbc0c7e445441388f5f05da9`) defines `source_verified` only as an approved publisher URL returning HTTP 200/206 with bounded page content matching the stored title. It updates `source_verified` and `match_explanation.source_verification`; it does not write `current_status_verification` or `current_status_checked_at`, and its own definition explicitly excludes proof of open status, deadline validity, eligibility, counterparty identity and commercial legitimacy.
+
+### Operational conclusion
+
+- UK Find a Tender is presently a portal-only catalog entry in the checked main-branch source register; no CDP/FTS ingestion connector was found.
+- The generic source verifier is not a tender-status verifier and must not be repurposed as one.
+- Do not count any FTS portal records as API-ingested or status-verified until an approved source-specific adapter is implemented and independently validated.
+- This remains a documentation-only audit update. No source registry, Edge Function, database row, schedule, queue, deployment or production setting was changed.
