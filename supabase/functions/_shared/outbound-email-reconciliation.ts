@@ -71,3 +71,23 @@ export function findSentMessageForReview(input: {
     threadId: matches[0].threadId || null
   };
 }
+
+/** Build a broad Gmail search restricted to Sent and a bounded UTC calendar window.
+ * Exact timestamp, recipient, and subject checks must still run locally on returned messages.
+ */
+export function buildSentMailboxQuery(input: {
+  recipient: string;
+  notBeforeMs: number;
+  notAfterMs: number;
+}): string {
+  const recipient = input.recipient.trim().toLowerCase();
+  if (!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(recipient))
+    throw new Error("A valid recipient is required for Sent reconciliation.");
+  if (!Number.isFinite(input.notBeforeMs) || !Number.isFinite(input.notAfterMs) ||
+      input.notBeforeMs < 0 || input.notAfterMs < input.notBeforeMs)
+    throw new Error("A valid bounded reconciliation time window is required.");
+  const day = (value: number) => new Date(value).toISOString().slice(0, 10).replace(/-/g, "/");
+  const beforeExclusive = new Date(input.notAfterMs);
+  beforeExclusive.setUTCDate(beforeExclusive.getUTCDate() + 1);
+  return `in:sent to:${recipient} after:${day(input.notBeforeMs)} before:${day(beforeExclusive.getTime())}`;
+}
