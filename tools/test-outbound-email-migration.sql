@@ -37,14 +37,14 @@ create table public.organization_members (
 create index org_members_user_idx on public.organization_members(user_id);
 
 create function private.is_org_member(p_org_id uuid, p_roles text[] default null)
-returns boolean language sql stable security definer set search_path = '' as $
+returns boolean language sql stable security definer set search_path = '' as $fn$
   select exists (
     select 1 from public.organization_members m
     where m.organization_id = p_org_id
       and m.user_id = (select auth.uid())
       and (p_roles is null or m.role = any(p_roles))
   );
-$;
+$fn$;
 grant usage on schema auth, private to authenticated;
 grant execute on function auth.uid() to authenticated;
 grant execute on function auth.role() to authenticated;
