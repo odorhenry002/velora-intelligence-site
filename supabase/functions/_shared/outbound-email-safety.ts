@@ -119,7 +119,23 @@ export function claimQueuedEmailAction(db: any, actionId: string) {
 }
 
 
-/** Route-level fail-closed gate: recheck recipient safety, atomically claim, then and only then invoke the provider. */
+/** Route-level fail-closed preflight: check recipient safety, then atomically claim the action. */
+export async function checkAndClaimEmailAction(
+  db: any,
+  input: { organizationId: string; recipient: string; businessOutreach: boolean; prospectId?: string | null },
+  actionId: string,
+  claimMode: "approved" | "queued"
+): Promise<{ ok: true } | { ok: false; phase: "safety" | "claim"; reason: string }> {
+  const safety = await checkOutboundRecipientSafety(db, input);
+  if (!safety.ok) return { ok: false, phase: "safety", reason: safety.reason || "outbound_safety_blocked" };
+  const claim = claimMode === "approved"
+    ? await claimApprovedEmailAction(db, actionId)
+    : await claimQueuedEmailAction(db, actionId);
+  if (!claim.ok) return { ok: false, phase: "claim", reason: claim.reason };
+  return { ok: true };
+}
+
+/** Invoke the provider callback only after the same route-level safety and claim gate passes. */
 export async function claimAndSendEmailAction<T>(
   db: any,
   input: { organizationId: string; recipient: string; businessOutreach: boolean; prospectId?: string | null },
@@ -127,11 +143,7 @@ export async function claimAndSendEmailAction<T>(
   claimMode: "approved" | "queued",
   send: () => Promise<T>
 ): Promise<{ ok: true; value: T } | { ok: false; phase: "safety" | "claim"; reason: string }> {
-  const safety = await checkOutboundRecipientSafety(db, input);
-  if (!safety.ok) return { ok: false, phase: "safety", reason: safety.reason || "outbound_safety_blocked" };
-  const claim = claimMode === "approved"
-    ? await claimApprovedEmailAction(db, actionId)
-    : await claimQueuedEmailAction(db, actionId);
-  if (!claim.ok) return { ok: false, phase: "claim", reason: claim.reason };
+  const gate = await checkAndClaimEmailAction(db, input, actionId, claimMode);
+  if (!gate.ok) return gate;
   return { ok: true, value: await send() };
 }
