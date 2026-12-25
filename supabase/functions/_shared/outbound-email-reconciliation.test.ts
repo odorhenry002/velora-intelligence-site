@@ -1,4 +1,4 @@
-import { classifySendFailure, classifyProviderOutcome, findSentMessageForReview } from "./outbound-email-reconciliation.ts";
+import { classifySendFailure, classifyProviderOutcome, findSentMessageForReview, buildSentMailboxQuery } from "./outbound-email-reconciliation.ts";
 
 Deno.test("pre-send exceptions are held, not treated as uncertain sends", () => {
   if (classifySendFailure(false) !== "held") throw new Error("pre-send failure must be held");
@@ -66,4 +66,26 @@ Deno.test("reconciliation rejects wrong recipient, wrong subject and out-of-wind
     ]
   });
   if (result.status !== "no_match") throw new Error("non-matching messages must not be linked");
+});
+
+Deno.test("Sent mailbox query is restricted to Sent and a bounded UTC calendar window", () => {
+  const query = buildSentMailboxQuery({
+    recipient: "Billing@Example.com",
+    notBeforeMs: Date.parse("2026-12-24T23:59:00.000Z"),
+    notAfterMs: Date.parse("2026-12-25T00:01:00.000Z")
+  });
+  if (query !== "in:sent to:billing@example.com after:2026/12/24 before:2026/12/26")
+    throw new Error("unexpected bounded Sent query: " + query);
+});
+
+Deno.test("Sent mailbox query rejects malformed recipients and invalid windows", () => {
+  for (const input of [
+    { recipient: "not-an-email", notBeforeMs: 1000, notAfterMs: 2000 },
+    { recipient: "a@example.com", notBeforeMs: 2000, notAfterMs: 1000 },
+    { recipient: "a@example.com", notBeforeMs: -1, notAfterMs: 1000 }
+  ]) {
+    let rejected = false;
+    try { buildSentMailboxQuery(input); } catch { rejected = true; }
+    if (!rejected) throw new Error("invalid reconciliation query input was accepted");
+  }
 });
