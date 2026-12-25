@@ -1,7 +1,7 @@
 name: Velora source validation
 on:
   push:
-    branches: [main]
+    branches: [main, audit/outbound-email-safety-implementation]
   pull_request:
     branches: [main]
   workflow_dispatch:
