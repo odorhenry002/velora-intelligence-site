@@ -1,7 +1,7 @@
 \set ON_ERROR_STOP on
 
 -- Disposable PostgreSQL harness for the Shopify OAuth migration.
--- This intentionally models only the existing tables/functions the migration depends on.
+-- Reproduces the live commerce table columns, constraints, RLS and grants needed by this migration.
 create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
@@ -101,7 +101,7 @@ grant select, insert, update, delete on table private.commerce_provider_connecti
 grant select, insert on table private.commerce_integration_audit to service_role;
 grant usage, select on sequence private.commerce_integration_audit_id_seq to service_role;
 
-do $
+do $check$
 begin
   if not (select relrowsecurity from pg_class where oid='private.commerce_oauth_states'::regclass)
      or not (select relrowsecurity from pg_class where oid='private.commerce_provider_connections'::regclass)
@@ -135,7 +135,7 @@ begin
     raise exception 'Unexpected browser-facing policy exists on private commerce tables';
   end if;
 end;
-$;
+$check$;
 
 insert into public.organizations(id)
 values ('22222222-2222-4222-8222-222222222222'),
