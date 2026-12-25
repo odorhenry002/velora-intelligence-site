@@ -1,4 +1,4 @@
-import { checkOutboundRecipientSafety, evaluateProspectSafety, normalizeRecipient, isValidEvidenceUrl, sendWithOutboundSafety, claimApprovedEmailAction, claimQueuedEmailAction } from "./outbound-email-safety.ts";
+import { checkOutboundRecipientSafety, evaluateProspectSafety, normalizeRecipient, isValidEvidenceUrl, sendWithOutboundSafety, claimApprovedEmailAction, claimQueuedEmailAction, claimAndSendEmailAction } from "./outbound-email-safety.ts";
 Deno.test("normalizes recipient case and whitespace", () => {
   if (normalizeRecipient("  Sales@Example.com ") !== "sales@example.com") throw new Error("normalization failed");
 });
@@ -231,3 +231,66 @@ for (const [name, prospect] of [
       throw new Error(name + " reached provider callback: " + JSON.stringify({ result, providerCalls }));
   });
 }
+
+
+// Exercises the exact shared gate now used by the authenticated action-dispatcher email route.
+function fakeRouteDb(suppression: any, prospect: any, actionStatus = "approved") {
+  const recipientDb = fakeDb(suppression, prospect);
+  const claimDb = fakeClaimDb(actionStatus);
+  return {
+    row: claimDb.row,
+    from(table: string) {
+      return table === "velora_action_requests" ? claimDb.from(table) : recipientDb.from(table);
+    }
+  };
+}
+for (const [name, suppression, prospect, actionStatus] of [
+  ["active suppression", { data: { reason: "unsubscribe", hold_until: null }, error: null }, { data: base, error: null }, "approved"],
+  ["suppression lookup failure", { data: null, error: { message: "table unavailable" } }, { data: base, error: null }, "approved"],
+  ["missing prospect", { data: null, error: null }, { data: null, error: null }, "approved"],
+  ["unverified prospect", { data: null, error: null }, { data: { ...base, verification_status: "in_review" }, error: null }, "approved"],
+  ["unapproved prospect", { data: null, error: null }, { data: { ...base, lead_status: "qualified" }, error: null }, "approved"],
+  ["do-not-contact prospect", { data: null, error: null }, { data: { ...base, lead_status: "do_not_contact" }, error: null }, "approved"],
+  ["already claimed action", { data: null, error: null }, { data: base, error: null }, "sending"]
+] as const) {
+  Deno.test("action-dispatcher route gate never calls provider for " + name, async () => {
+    const db = fakeRouteDb(suppression, prospect, actionStatus);
+    let providerCalls = 0;
+    const result = await claimAndSendEmailAction(
+      db,
+      { organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1" },
+      "action-1",
+      "approved",
+      async () => { providerCalls++; return { id: "mock-only" }; }
+    );
+    if (result.ok || providerCalls !== 0)
+      throw new Error(name + " reached provider callback: " + JSON.stringify({ result, providerCalls }));
+  });
+}
+Deno.test("action-dispatcher route gate invokes only the mocked provider for an approved action", async () => {
+  const db = fakeRouteDb({ data: null, error: null }, { data: base, error: null });
+  let providerCalls = 0;
+  const result = await claimAndSendEmailAction(
+    db,
+    { organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1" },
+    "action-1",
+    "approved",
+    async () => { providerCalls++; return { id: "mock-only" }; }
+  );
+  if (!result.ok || result.value.id !== "mock-only" || providerCalls !== 1 || db.row.status !== "sending")
+    throw new Error("approved route did not claim once and invoke mocked provider: " + JSON.stringify({ result, providerCalls, row: db.row }));
+});
+Deno.test("action-dispatcher route gate prevents concurrent workers from invoking provider twice", async () => {
+  const db = fakeRouteDb({ data: null, error: null }, { data: base, error: null });
+  let providerCalls = 0;
+  const send = () => claimAndSendEmailAction(
+    db,
+    { organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1" },
+    "action-1",
+    "approved",
+    async () => { providerCalls++; return { id: "mock-only" }; }
+  );
+  const results = await Promise.all([send(), send()]);
+  if (results.filter(x => x.ok).length !== 1 || providerCalls !== 1)
+    throw new Error("concurrent route workers invoked provider more than once: " + JSON.stringify({ results, providerCalls }));
+});
