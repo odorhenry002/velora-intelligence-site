@@ -88,3 +88,18 @@ test("automatic sender quarantines all post-send-start failures and never retrie
   assert.match(source, /\.eq\("status","sending"\)/, "final state update must only affect the claimed sending row");
   assert.doesNotMatch(source, /status:sendStarted\?"queued"/, "uncertain sends must not be requeued automatically");
 });
+
+
+test("automatic sender uses executable uncertainty classifiers and review-only reconciliation helpers", async () => {
+  const source = await readFile("supabase/functions/velora-email-auto-sender/index.ts", "utf8");
+  const helper = await readFile("supabase/functions/_shared/outbound-email-reconciliation.ts", "utf8");
+  const tests = await readFile("supabase/functions/_shared/outbound-email-reconciliation.test.ts", "utf8");
+  assert.match(source, /classifySendFailure/);
+  assert.match(source, /classifyProviderOutcome\(response\.ok,\s*data\?\.id\)/);
+  assert.match(helper, /status:\s*"review_candidate"/);
+  assert.match(helper, /status:\s*"ambiguous"/);
+  assert.match(helper, /never changes action state or authorizes a retry/i);
+  assert.match(tests, /post-send-start exceptions are quarantined/);
+  assert.match(tests, /multiple matching sent messages ambiguous/);
+  assert.match(tests, /rejects wrong recipient, wrong subject and out-of-window/);
+});
