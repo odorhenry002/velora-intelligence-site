@@ -56,6 +56,8 @@ jobs:
         run: deno test --no-check --allow-net=www.w3.org supabase/functions/velora-scheduled-application-preparer/pdf-extraction.test.ts
       - name: Test CanadaBuys CSV reconciliation matching and closing-date rules
         run: deno test --no-check supabase/functions/velora-canadabuys-official-reconcile/csv-utils.test.ts
+      - name: Test Grants.gov status classification and identity guards
+        run: deno test --no-check supabase/functions/_shared/grantsgov-status-verifier_test.ts
 
   validate-shopify-vault-runtime:
     runs-on: ubuntu-latest
