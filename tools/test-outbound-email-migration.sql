@@ -434,7 +434,25 @@ begin
 end $;
 reset role;
 
-do $$
+-- Temporary delivery deferrals are review-only and cannot enter the suppression register.
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+do $
+begin
+  begin
+    insert into public.velora_email_suppressions(
+      organization_id,email_normalized,reason,hold_until
+    ) values (
+      '11111111-1111-4111-8111-111111111111','temporary@example.com',
+      'temporary_deferral',now()+interval '1 hour'
+    );
+    raise exception 'FAIL: temporary deferral was inserted into suppression register';
+  exception when check_violation then null;
+  end;
+end $;
+reset role;
+
+do $
 declare n integer;
 begin
   select count(*) into n from public.velora_email_suppressions
