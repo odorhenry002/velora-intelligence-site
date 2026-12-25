@@ -37,14 +37,18 @@ create table public.organization_members (
 create index org_members_user_idx on public.organization_members(user_id);
 
 create function private.is_org_member(p_org_id uuid, p_roles text[] default null)
-returns boolean language sql stable security definer set search_path = '' as $$
+returns boolean language sql stable security definer set search_path = '' as $
   select exists (
     select 1 from public.organization_members m
     where m.organization_id = p_org_id
       and m.user_id = (select auth.uid())
       and (p_roles is null or m.role = any(p_roles))
   );
-$$;
+$;
+grant usage on schema auth, private to authenticated;
+grant execute on function auth.uid() to authenticated;
+grant execute on function auth.role() to authenticated;
+grant execute on function private.is_org_member(uuid,text[]) to authenticated;
 
 -- Production prospect columns and constraints relevant to the trigger and RLS.
 create table public.global_sales_prospects (
@@ -227,10 +231,15 @@ begin
   update public.global_sales_prospects set notes='member metadata edit'
     where id='33333333-3333-4333-8333-333333333333';
   if not found then raise exception 'FAIL: member could not update unrelated prospect metadata'; end if;
-  -- RLS must prevent changing the organization to a workspace the member does not belong to.
-  update public.global_sales_prospects set organization_id='99999999-9999-4999-8999-999999999999'
-    where id='33333333-3333-4333-8333-333333333333';
-  if found then raise exception 'FAIL: member moved prospect across organizations'; end if;
+  -- The trigger rejects client-side organization reassignment before RLS can permit a cross-workspace move.
+  begin
+    update public.global_sales_prospects set organization_id='99999999-9999-4999-8999-999999999999'
+      where id='33333333-3333-4333-8333-333333333333';
+    raise exception 'FAIL: member moved prospect across organizations';
+  exception when others then
+    if sqlerrm like 'FAIL:%' then raise; end if;
+    if sqlerrm not like 'Prospect organization cannot be changed by a client%' then raise; end if;
+  end;
 end $$;
 reset role;
 
