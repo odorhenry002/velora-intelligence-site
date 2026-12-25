@@ -384,7 +384,7 @@ begin
     raise exception 'FAIL: anon DELETE on suppression register unexpectedly succeeded';
   exception when insufficient_privilege then null;
   end;
-end $;
+end $$;
 reset role;
 
 set role authenticated;
