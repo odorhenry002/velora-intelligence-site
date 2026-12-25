@@ -66,7 +66,7 @@ Deno.serve(async(req:Request)=>{
    const guardedSend=await sendWithOutboundSafety(db,{organizationId:action.organization_id,recipient:action.recipient,businessOutreach,prospectId:action.payload?.prospect_id||null},async()=>{
      let gmail:{accessToken:string,email:string};
      try{gmail=await gmailAccessToken(db,action.organization_id);}catch(e){return {kind:"oauth_error" as const,message:(e as Error).message};}
-     const raw=[`From: ${gmail.email}`,`To: ${action.recipient}`,`Subject: =?UTF-8?B?${btoa(unescape(encodeURIComponent(action.subject)))}?=`,"MIME-Version: 1.0","Content-Type: text/plain; charset=UTF-8","Content-Transfer-Encoding: 8bit","",action.message_body].join("\\r\\n");
+     const raw=[`From: ${gmail.email}`,`To: ${action.recipient}`,`Subject: =?UTF-8?B?${btoa(unescape(encodeURIComponent(action.subject)))}?=`,"MIME-Version: 1.0","Content-Type: text/plain; charset=UTF-8","Content-Transfer-Encoding: 8bit","",action.message_body].join("\r\n");
      try {
        const response=await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send",{method:"POST",headers:{Authorization:`Bearer ${gmail.accessToken}`,"Content-Type":"application/json"},body:JSON.stringify({raw:b64url(raw)})});
        const sent=await response.json();
