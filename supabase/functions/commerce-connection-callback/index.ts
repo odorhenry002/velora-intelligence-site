@@ -92,16 +92,21 @@ Deno.serve(async (req: Request) => {
     return callbackMessage("This authorization request is invalid, expired, or already used. Restart the connection from Velora.", 409);
   }
 
-  const tokenResponse = await fetch(`https://${shop}/admin/oauth/access_token`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Accept": "application/json" },
-    body: JSON.stringify({ client_id: clientId, client_secret: clientSecret, code }),
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!tokenResponse.ok) {
-    return callbackMessage("Shopify did not complete the token exchange. Restart authorization; no token was stored.", 502);
+  let tokenData: any;
+  try {
+    const tokenResponse = await fetch(`https://${shop}/admin/oauth/access_token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ client_id: clientId, client_secret: clientSecret, code }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!tokenResponse.ok) {
+      return callbackMessage("Shopify did not complete the token exchange. Restart authorization; no token was stored.", 502);
+    }
+    tokenData = await tokenResponse.json();
+  } catch {
+    return callbackMessage("Shopify token exchange failed or returned an unreadable response. Restart authorization.", 502);
   }
-  const tokenData = await tokenResponse.json();
   const accessToken = String(tokenData?.access_token || "");
   const grantedScopes = String(tokenData?.scope || "").split(",").map((s: string) => s.trim()).filter(Boolean);
   const requestedScopes = Array.isArray(oauthState.requested_scopes) ? oauthState.requested_scopes : [];
