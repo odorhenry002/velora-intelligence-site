@@ -76,3 +76,40 @@ A source's localized status vocabulary must be explicitly mapped and tested. Unk
 ## Current audit finding
 
 The existing `velora-sector-opportunity-source-verifier` writes `source_verified` after approved-host HTTP success and title match. It does not write `current_status_verification` or `current_status_checked_at`. The CanadaBuys official CSV reconciler is a separate source-specific writer. Other source adapters must not be added by extending the reachability verifier's generic page-text heuristic.
+
+
+## First adapter candidate assessment — Grants.gov
+
+**Preferred first implementation candidate: Grants.gov public Search2 API.** This is a stronger candidate than TED or the World Bank dataset for a two-sided open/closed status adapter because the official Grants.gov API documents a record-level `oppStatus` field and the official publisher defines its values:
+
+- `posted`: announced funding opportunity currently open and accepting applications.
+- `forecasted`: planned opportunity, not yet an official funding opportunity announcement; do not treat as open.
+- `closed`: due date passed and applications are no longer accepted.
+- `archived`: historical record of a closed opportunity.
+
+Official references:
+- Grants.gov Search2 API, including public unauthenticated endpoint and response fields: https://grants.gov/api/common/search2
+- Grants.gov explanation of status semantics: https://grants.gov/help/search-grants/search-grants-tab
+
+### Existing Velora integration
+
+The existing `velora-scheduled-grantsgov-discovery` already calls the official public Search2 endpoint, stores the Grants.gov numeric `id` in `source_record_id`, and records `oppStatus` in `match_explanation.source_status`. It currently requests only `forecasted|posted`, intentionally imports only those two states, and does not set `current_status_verification` or `current_status_checked_at`.
+
+The existing `velora-grantsgov-detail-enrichment` fetches the official `fetchOpportunity` detail endpoint, enriches applicant-type/eligibility evidence, but deliberately leaves `source_verified=false` and does not make a current-status decision.
+
+### Adapter mapping and safeguards
+
+- `posted` may map to `verified_open` only after a fresh official Search2 response for the same opportunity ID is confirmed, the returned title and opportunity number match the stored record, and the response is not stale. Store the publisher's exact status and close-date text; a missing close date remains missing and must be flagged.
+- `closed` and `archived` may map to `verified_not_open` after the same identity and freshness checks.
+- `forecasted` maps to `unverified` for application availability (it is a planned opportunity, not an open FOA). It may remain visible as a forecast lead.
+- Missing, unknown, conflicting, or unrecognized statuses map to `unverified`.
+- Do not infer posted/open from a future close date alone.
+- Recheck the official record by a stable identifier. Confirm whether Search2 supports exact lookup by the stored numeric ID or whether the importer must also persist the official opportunity number in `source_reference_id`; do not use title-only search as identity proof.
+- Keep applicant eligibility separate: Grants.gov status does not establish that a Nigerian or other non-US applicant is eligible.
+- Keep the adapter read-only with respect to external actions; it must not create or submit grant applications.
+
+### Why not TED or World Bank first?
+
+The inspected TED importer requests publication number, notice type, title and tender deadline, but not a documented current application-status field. A future TED deadline alone is insufficient to mark a notice open. The official World Bank Procurement Notice dataset documents notice ID, notice type, publication date and deadline date, but its published dataset field list does not expose a clearly documented open/closed status field. The World Bank endpoint may be useful for deadline-based terminal-state evidence only after exact record and deadline semantics are validated; it is not the first choice for a full open/closed adapter.
+
+**Selection remains provisional until the Grants.gov record-lookup method, response freshness, identity matching, and API status behavior are covered by fixtures and a read-only canary.** No production integration or API call was made as part of this assessment.
