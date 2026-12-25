@@ -438,3 +438,37 @@ This means deploying the current `main` file could remove the deployed preflight
 5. Obtain independent review and passing CI before any deployment. Keep the source disabled/degraded until a separate, documented publisher endpoint/terms validation and authorized approval are complete.
 
 This finding is documentation-only. It does not authorize deployment, source reactivation, pagination expansion, queue release, or external submissions.
+
+
+## World Bank canonical Finances One dataset/API contract — 2026-12-25
+
+A fresh inspection of the World Bank Group's official Finances One dataset page and its linked API Explorer establishes a more authoritative source contract than the older project-search endpoint currently used by the scheduled importer.
+
+### Official dataset metadata
+
+- Dataset: Procurement Notice, identifier `DS00979`, owner Finances One / World Bank Group.
+- The official dataset page reports 430,209 rows and 16 columns, data as of 2026-12-25, daily update frequency, worldwide economy coverage, and notices published from September 2005 to the present.
+- The dataset is classified public and displays Creative Commons Attribution 4.0 International as its license.
+- The official API Explorer is linked directly from the dataset page. It identifies the dataset resource as `RS00909`, documents `top` (page size) and `skip` (offset), and states a maximum of 1,000 records per API page. Its generated request URL is `https://datacatalogapi.worldbank.org/dexapps/fone/api/apiservice?datasetId=DS00979&resourceId=RS00909&top=100&type=json`; the supplied all-record examples use `top=1000` and increment `skip` until fewer than the requested number of records are returned.
+- The published fields include notice ID, URL, notice type, publication date, project ID/name, bid description, procurement category/method, deadline date, country code/name, region and sector. The dataset description says the deadline is the date by which bids must be submitted.
+
+Official references:
+- Dataset page: https://financesone.worldbank.org/d/DS00979
+- Linked API Explorer: https://financesone.worldbank.org/api-explorer?id=DS00979
+- Finances One Terms of Use: https://financesone.worldbank.org/terms
+
+### Difference from the current Velora scheduled importer
+
+The deployed v17 importer calls `https://search.worldbank.org/api/v2/procnotices` with `rows=200&os=0`; it does not call the dataset-specific Finances One API Explorer endpoint above. The official dataset page and API Explorer therefore establish a canonical dataset/API contract that should be evaluated separately; they do not prove that the older Search API is broken or prohibited. Do not silently switch endpoints or assume that their field names, ordering, identifiers, pagination or response envelopes are interchangeable.
+
+The official API Explorer page itself displayed its request template but no response body or response code during this inspection. A bounded direct read-only request to its generated API URL could not be retrieved by the audit web reader. This is an access limitation of the audit tool, not evidence that the World Bank endpoint is down. A successful API response fixture is still required before changing the importer.
+
+### Rights and operational implications
+
+The official dataset page's CC BY 4.0 label and public classification are positive rights evidence for the dataset, but they do not remove the obligation to follow the Finances One Terms of Use and applicable attribution conditions. The importer should retain source attribution and original notice URLs. The dataset contains published procurement contact fields in some source records; any reuse of personal contact details for outreach must be separately assessed under applicable privacy and e-marketing law and must not be inferred from permission to reuse the dataset itself.
+
+The official API documentation recommends the API for datasets over one million rows and suggests using the JSON download for smaller datasets. This dataset is below that threshold at the inspected 430,209 rows. The API still documents a 1,000-row maximum and offset pagination, but the recommended bulk JSON route may be more efficient for a controlled backfill. Any backfill must remain bounded, resumable, rate-limited, deduplicated, and separately tested; do not launch a 430,209-row import as one scheduled execution.
+
+### Decision
+
+The official Finances One dataset is confirmed public, daily updated, globally scoped and CC BY 4.0-labelled. The canonical API Explorer and pagination contract are documented. However, no successful live API response fixture was obtained in this audit, and the current deployed importer uses a different endpoint. Keep the registry disabled/degraded pending a bounded successful endpoint check, exact response/schema and identity validation, attribution review, and authorized registry approval. This evidence does not authorize re-enabling the source or deploying a changed importer.
