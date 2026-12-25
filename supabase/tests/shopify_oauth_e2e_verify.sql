@@ -25,5 +25,26 @@ begin
     and tablename in ('commerce_oauth_states','commerce_provider_connections','commerce_integration_audit')) then
     raise exception 'Unexpected private-schema RLS policy';
   end if;
+
+  -- The rollback callback consumes its state, but finalizer failure must roll
+  -- back the actual Vault secret, connection upsert and success audit together.
+  if not exists (
+    select 1 from private.commerce_oauth_states
+    where shop_domain='velora-rollback.myshopify.com' and consumed_at is not null
+  ) then raise exception 'Expected rollback callback state to remain consumed'; end if;
+  if exists (
+    select 1 from private.commerce_provider_connections
+    where external_account_ref='velora-rollback.myshopify.com'
+  ) then raise exception 'Failed callback left a provider connection behind'; end if;
+  if exists (
+    select 1 from private.commerce_integration_audit
+    where event_type='authorization_completed'
+      and details->>'shop_domain'='velora-rollback.myshopify.com'
+  ) then raise exception 'Failed callback left a success audit behind'; end if;
+  if exists (
+    select 1 from vault.secrets
+    where name='velora-shopify-22222222-2222-4222-8222-222222222222-velora-rollback.myshopify.com'
+  ) then raise exception 'Failed callback left an actual Vault secret behind'; end if;
+  raise notice 'PASS: injected callback/finalizer audit failure rolled back actual Vault secret and connection while keeping OAuth state consumed';
   raise notice 'PASS: callback used public service-role RPCs; private tables and actual Vault contain expected isolated result';
 end $$;
