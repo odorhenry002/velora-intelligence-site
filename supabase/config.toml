@@ -38,3 +38,6 @@ verify_jwt = false
 
 [functions.velora-paystack-health-check]
 verify_jwt = true
+
+[functions.velora-email-reconciliation-review]
+verify_jwt = true
