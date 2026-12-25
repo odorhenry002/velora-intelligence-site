@@ -31,7 +31,8 @@ VALUES
   ('00000000-0000-4000-8000-000000000002','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-BAD','Malformed date','verified_open','2026-12-20T12:00:00Z','2027-02-02T18:00:00Z'),
   ('00000000-0000-4000-8000-000000000003','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-EXP','Expired date',NULL,NULL,'2027-02-03T18:00:00Z'),
   ('00000000-0000-4000-8000-000000000004','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-OPEN','Explicit open',NULL,NULL,'2027-02-04T18:00:00Z'),
-  ('00000000-0000-4000-8000-000000000005','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-CLOSED','Explicit closed',NULL,NULL,'2027-02-05T18:00:00Z');
+  ('00000000-0000-4000-8000-000000000005','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-CLOSED','Explicit closed',NULL,NULL,'2027-02-05T18:00:00Z'),
+  ('00000000-0000-4000-8000-000000000006','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF   SPACE','Spacing   test',NULL,NULL,NULL);
 
 SELECT public.velora_reconcile_canadabuys_records(
   '[
@@ -39,7 +40,7 @@ SELECT public.velora_reconcile_canadabuys_records(
     {"opportunity_id":"00000000-0000-4000-8000-000000000002","matched_reference":"REF-BAD","title":"Malformed date","deadline_at":null,"is_open":null},
     {"opportunity_id":"00000000-0000-4000-8000-000000000003","matched_reference":"REF-EXP","title":"Expired date","deadline_at":"2026-12-01T18:00:00Z","is_open":false},
     {"opportunity_id":"00000000-0000-4000-8000-000000000004","matched_reference":"REF-OPEN","title":"Explicit open","deadline_at":"2027-01-04T18:00:00Z","is_open":true},
-    {"opportunity_id":"00000000-0000-4000-8000-000000000005","matched_reference":"REF-CLOSED","title":"Explicit closed","deadline_at":null,"is_open":false}
+    {"opportunity_id":"00000000-0000-4000-8000-000000000005","matched_reference":"REF-CLOSED","title":"Explicit closed","deadline_at":null,"is_open":false},\n    {"opportunity_id":"00000000-0000-4000-8000-000000000006","matched_reference":"REF SPACE","title":"Spacing test","deadline_at":"2027-03-01T18:00:00Z","is_open":true}
   ]'::jsonb,
   200,
   'text/csv'
