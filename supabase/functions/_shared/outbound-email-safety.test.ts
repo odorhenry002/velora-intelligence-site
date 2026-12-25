@@ -1,4 +1,4 @@
-import { checkOutboundRecipientSafety, evaluateProspectSafety, normalizeRecipient, isValidEvidenceUrl, sendWithOutboundSafety } from "./outbound-email-safety.ts";
+import { checkOutboundRecipientSafety, evaluateProspectSafety, normalizeRecipient, isValidEvidenceUrl, sendWithOutboundSafety, claimApprovedEmailAction } from "./outbound-email-safety.ts";
 Deno.test("normalizes recipient case and whitespace", () => {
   if (normalizeRecipient("  Sales@Example.com ") !== "sales@example.com") throw new Error("normalization failed");
 });
@@ -115,4 +115,45 @@ Deno.test("provider callback runs for a recipient that passes the safety gate", 
   );
   if (!result.ok || result.value.id !== "mock-message" || providerCalls !== 1)
     throw new Error("eligible send callback did not run exactly once: " + JSON.stringify({ result, providerCalls }));
+});
+
+
+function fakeClaimDb(initialStatus = "approved", initialExecutedAt: string | null = null) {
+  const row: any = { id: "action-1", status: initialStatus, executed_at: initialExecutedAt };
+  return {
+    row,
+    from(table: string) {
+      if (table !== "velora_action_requests") throw new Error("unexpected table " + table);
+      const filters: Record<string, unknown> = {};
+      let patch: any = {};
+      const query: any = {
+        update(value: any) { patch = value; return query; },
+        eq(key: string, value: unknown) { filters[key] = value; return query; },
+        is(key: string, value: unknown) { filters[key] = value; return query; },
+        select() { return query; },
+        maybeSingle() {
+          const matches = row.id === filters.id && row.status === filters.status &&
+            (filters.executed_at === null ? row.executed_at === null : true);
+          if (!matches) return Promise.resolve({ data: null, error: null });
+          Object.assign(row, patch);
+          return Promise.resolve({ data: { id: row.id }, error: null });
+        }
+      };
+      return query;
+    }
+  };
+}
+Deno.test("atomic email action claim succeeds once and rejects a concurrent claimant", async () => {
+  const db = fakeClaimDb();
+  const [first, second] = await Promise.all([
+    claimApprovedEmailAction(db, "action-1"),
+    claimApprovedEmailAction(db, "action-1")
+  ]);
+  if (!first.ok || second.ok || db.row.status !== "sending")
+    throw new Error("concurrent claim was not exclusive: " + JSON.stringify({ first, second, row: db.row }));
+});
+Deno.test("atomic email action claim rejects non-approved or already-executed actions", async () => {
+  const pending = await claimApprovedEmailAction(fakeClaimDb("pending_approval"), "action-1");
+  const executed = await claimApprovedEmailAction(fakeClaimDb("approved", "2026-12-24T00:00:00Z"), "action-1");
+  if (pending.ok || executed.ok) throw new Error("claim accepted an ineligible action");
 });
