@@ -35,3 +35,15 @@ Deno.test("rejects malformed state and shop on denial callback", () => {
   const params = new URLSearchParams("error=access_denied&shop=evil.test&state=bad&timestamp=1700000000");
   if (isValidShopifyCallbackFields(params)) throw new Error("malformed denial accepted");
 });
+
+Deno.test("matches the standard HMAC-SHA256 test vector", async () => {
+  const actual = await hmacSha256Hex("key", "The quick brown fox jumps over the lazy dog");
+  const expected = "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8";
+  if (actual !== expected) throw new Error(`HMAC mismatch: ${actual}`);
+});
+Deno.test("compares only valid 64-character hexadecimal HMAC values", () => {
+  const valid = "a".repeat(64);
+  if (!safeHexEqual(valid, valid.toUpperCase())) throw new Error("case-insensitive valid HMAC rejected");
+  if (safeHexEqual(valid, "b".repeat(64))) throw new Error("tampered HMAC accepted");
+  if (safeHexEqual(valid, "not-a-signature")) throw new Error("malformed HMAC accepted");
+});
