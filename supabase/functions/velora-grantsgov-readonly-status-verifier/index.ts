@@ -11,6 +11,39 @@ const SOURCE = "Grants.gov Applicant Search API";
 const DETAIL_API = "https://api.grants.gov/v1/api/fetchOpportunity";
 const SEARCH_API = "https://api.grants.gov/v1/api/search2";
 const TIMEOUT_MS = 15000;
+const MAX_RESPONSE_BYTES = 2_000_000;
+
+async function readBoundedText(response: Response, maxBytes: number): Promise<string> {
+  const contentLength = response.headers.get("content-length");
+  if (contentLength !== null) {
+    const declaredLength = Number(contentLength);
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      await response.body?.cancel();
+      throw new Error("Grants.gov response exceeded 2 MB safety limit");
+    }
+  }
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let totalBytes = 0;
+  let result = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new Error("Grants.gov response exceeded 2 MB safety limit");
+      }
+      result += decoder.decode(value, { stream: true });
+    }
+    result += decoder.decode();
+    return result;
+  } finally {
+    reader.releaseLock();
+  }
+}
 
 async function postJson(url: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
   const response = await fetch(url, {
@@ -20,9 +53,11 @@ async function postJson(url: string, body: Record<string, unknown>): Promise<Rec
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(TIMEOUT_MS)
   });
-  const raw = await response.text();
-  if (!response.ok) throw new Error("Grants.gov HTTP " + response.status);
-  if (raw.length > 2_000_000) throw new Error("Grants.gov response exceeded 2 MB safety limit");
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error("Grants.gov HTTP " + response.status);
+  }
+  const raw = await readBoundedText(response, MAX_RESPONSE_BYTES);
   const payload = JSON.parse(raw);
   if (!payload || typeof payload !== "object" || Number(payload.errorcode) !== 0 || !payload.data || typeof payload.data !== "object") {
     throw new Error("Grants.gov response envelope invalid");
@@ -32,7 +67,7 @@ async function postJson(url: string, body: Record<string, unknown>): Promise<Rec
 
 async function verifyOne(row: StoredOpportunity) {
   const numericId = String(row.source_record_id ?? "").trim();
-  if (!/^\d+$/.test(numericId) || !Number.isSafeInteger(Number(numericId))) {
+  if (!/^\\d+$/.test(numericId) || !Number.isSafeInteger(Number(numericId))) {
     return { id: row.id, outcome: "unverified", reason: "invalid_stored_numeric_id" };
   }
   try {
@@ -85,10 +120,16 @@ export default {
     const limitValue = Number(body.limit);
     const limit = Math.max(1, Math.min(10, Number.isFinite(limitValue) ? Math.floor(limitValue) : 5));
     const requestedIds = body.ids;
-    if (requestedIds !== undefined && (!Array.isArray(requestedIds) || requestedIds.length > 10 || requestedIds.some(id => typeof id !== "string" || id.length > 64))) {
-      return Response.json({ error: "ids must contain at most 10 string record IDs." }, { status: 400 });
+    if (requestedIds !== undefined && (
+      !Array.isArray(requestedIds) ||
+      requestedIds.length < 1 ||
+      requestedIds.length > 10 ||
+      requestedIds.some(id => typeof id !== "string" || id.trim().length === 0 || id.trim().length > 64) ||
+      new Set(requestedIds.map(id => typeof id === "string" ? id.trim() : "")).size !== requestedIds.length
+    )) {
+      return Response.json({ error: "ids must contain 1–10 unique, non-blank string record IDs of at most 64 characters." }, { status: 400 });
     }
-    const ids = Array.isArray(requestedIds) ? requestedIds as string[] : undefined;
+    const ids = Array.isArray(requestedIds) ? requestedIds.map(id => (id as string).trim()) : undefined;
 
     let query = ctx.supabaseAdmin.from("sector_opportunities")
       .select("id,source_record_id,title,match_explanation")
@@ -97,7 +138,7 @@ export default {
       .not("source_record_id", "is", null)
       .order("created_at", { ascending: true })
       .limit(limit);
-    if (ids?.length) query = query.in("id", ids);
+    if (ids !== undefined) query = query.in("id", ids);
     const { data, error } = await query;
     if (error) return Response.json({ error: "Opportunity read failed: " + error.message }, { status: 500 });
 
