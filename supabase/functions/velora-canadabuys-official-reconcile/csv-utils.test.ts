@@ -13,7 +13,8 @@ Deno.test("parses quoted commas, embedded newlines and CanadaBuys fields",()=>{
 });
 Deno.test("parses tender closing timestamps as documented UTC-0500",()=>{
  assertEquals(parseCanadaBuysDeadline("2027-01-04T13:00:00"),"2027-01-04T18:00:00.000Z");
- assertEquals(parseCanadaBuysDeadline("2027-01-04"),null);
+ assertEquals(parseCanadaBuysDeadline("2027-01-04"),"2027-01-04T05:00:00.000Z");
+ assertEquals(parseCanadaBuysDeadline("2027-02-31"),null);
  assertEquals(parseCanadaBuysDeadline("not-a-date"),null);
  assertEquals(parseCanadaBuysDeadline(""),null);
 });
