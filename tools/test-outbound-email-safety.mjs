@@ -84,7 +84,10 @@ test("automatic sender quarantines all post-send-start failures and never retrie
   assert.match(source, /if\(classifyProviderOutcome\(response\.ok,\s*data\?\.id\) !== "accepted"\)[\s\S]*?status:"send_uncertain"/, "provider response without confirmed acceptance and message ID must be quarantined");
   assert.match(source, /status:"send_uncertain",result:diagnostic[\s\S]*?\.eq\("id",action\.id\)\.eq\("status","sending"\)/, "provider uncertainty transition must only update the claimed sending row");
   assert.match(source, /status:sendStarted\?"unknown":"failed"/, "attempt record must distinguish pre-send from uncertain send");
-  assert.match(source, /status:sendStarted\?"send_uncertain":"held"/, "exceptions after send start must be quarantined, pre-send failures held");
+  assert.match(source, /status:classifySendFailure\(sendStarted\)/, "exceptions must use the shared pre-send versus post-send classifier");
+  const reconciliation = await readFile("supabase/functions/_shared/outbound-email-reconciliation.test.ts", "utf8");
+  assert.match(reconciliation, /post-send-start exceptions are quarantined/);
+  assert.match(reconciliation, /pre-send failures remain held/);
   assert.match(source, /\.eq\("status","sending"\)/, "final state update must only affect the claimed sending row");
   assert.doesNotMatch(source, /status:sendStarted\?"queued"/, "uncertain sends must not be requeued automatically");
 });
