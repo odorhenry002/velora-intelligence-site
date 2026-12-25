@@ -77,6 +77,7 @@ create policy "workspace owners update action requests"
   with check (exists (select 1 from public.organizations o
     where o.id=velora_action_requests.organization_id and o.owner_id=(select auth.uid())));
 
+grant select on public.organization_members to authenticated;
 grant select, insert, update on public.velora_action_requests to authenticated;
 grant references, trigger, truncate on public.velora_action_requests to anon;
 grant select, insert, update on public.velora_action_requests to service_role;
