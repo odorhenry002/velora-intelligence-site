@@ -44,7 +44,7 @@ export async function checkOutboundRecipientSafety(
   input: { organizationId: string; recipient: string; businessOutreach: boolean; prospectId?: string | null }
 ): Promise<{ ok: boolean; reason?: string }> {
   const email = normalizeRecipient(input.recipient);
-  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     return { ok: false, reason: "recipient_invalid" };
   const now = new Date().toISOString();
   let suppression: any;
