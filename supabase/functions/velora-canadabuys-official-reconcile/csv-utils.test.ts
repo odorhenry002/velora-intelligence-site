@@ -14,6 +14,8 @@ Deno.test("parses quoted commas, embedded newlines and CanadaBuys fields",()=>{
 Deno.test("parses tender closing timestamps as documented UTC-0500",()=>{
  assertEquals(parseCanadaBuysDeadline("2027-01-04T13:00:00"),"2027-01-04T18:00:00.000Z");
  assertEquals(parseCanadaBuysDeadline("2027-01-04"),null);
+ assertEquals(parseCanadaBuysDeadline("not-a-date"),null);
+ assertEquals(parseCanadaBuysDeadline(""),null);
 });
 Deno.test("requires matching reference and normalized title",()=>{
  const records=[{referenceNumber:"REF-1",solicitationNumber:"SOL-1",title:"Café repair & maintenance",deadline:"2027-01-04T13:00:00",status:"Open",published:"2026-11-26",url:null}];
