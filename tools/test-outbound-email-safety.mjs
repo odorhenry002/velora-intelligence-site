@@ -141,6 +141,8 @@ test("uncertain Gmail reconciliation is evidence-only and never promotes action 
 
 test("read-only Gmail reconciliation endpoint is owner-authenticated and cannot mutate or send", async () => {
   const route = await readFile("supabase/functions/velora-email-reconciliation-review/index.ts", "utf8");
+  assert.ok(route.includes(String.raw`replace(/^Bearer\s+/i, "")`), "Bearer prefix must be stripped using a whitespace matcher");
+  assert.ok(route.includes(String.raw`.replace(/[\r\n]/g, " ").replace(/\s+/g, " ").trim()`), "subject header normalization must collapse CR/LF and whitespace");
   assert.match(route, /auth\.getUser\(bearer\)/);
   assert.match(route, /organization\.owner_id !== authData\.user\.id/);
   assert.match(route, /connection\.scopes\.includes\("https:\/\/www\.googleapis\.com\/auth\/gmail\.readonly"\)/);
