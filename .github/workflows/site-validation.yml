@@ -52,6 +52,8 @@ jobs:
         run: node --test tools/test-email-pause-guard.mjs
       - name: Test Groq queue worker contracts
         run: node --test tools/test-groq-queue-worker.mjs
+      - name: Test draft persistence and queue recovery with injected failures
+        run: deno test --no-check supabase/functions/velora-scheduled-application-preparer/draft-persistence.test.ts
       - name: Test bounded AI provider retries, auth failures, fallback and token caps
         run: deno test --no-check supabase/functions/velora-scheduled-application-preparer/provider-client.test.ts
       - name: Type-check scheduled preparation provider client
