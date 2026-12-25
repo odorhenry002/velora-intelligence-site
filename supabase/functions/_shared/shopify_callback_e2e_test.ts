@@ -4,7 +4,7 @@ import { canonicalizeShopifyQuery, hmacSha256Hex } from "./shopify-oauth.ts";
 
 const JWT_SECRET = "velora-e2e-only-jwt-secret-never-use-in-production";
 const SHOPIFY_SECRET = "velora-e2e-only-shopify-secret";
-const RAW_STATE = "velora-isolated-shopify-e2e-state";
+const RAW_STATE = "a".repeat(64);
 const SHOP = "velora-demo.myshopify.com";
 
 function base64url(value: Uint8Array): string {
