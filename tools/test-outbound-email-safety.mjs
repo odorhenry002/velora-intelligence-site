@@ -103,3 +103,19 @@ test("automatic sender uses executable uncertainty classifiers and review-only r
   assert.match(tests, /multiple matching sent messages ambiguous/);
   assert.match(tests, /rejects wrong recipient, wrong subject and out-of-window/);
 });
+
+
+test("both send routes quarantine Gmail-accepted messages when action finalization is not confirmed", async () => {
+  for (const path of [
+    "supabase/functions/velora-action-dispatcher/index.ts",
+    "supabase/functions/velora-email-auto-sender/index.ts"
+  ]) {
+    const source = await readFile(path, "utf8");
+    assert.match(source, /status:"executed"[\s\S]*?\.select\("id"\)\.maybeSingle\(\)/,
+      "success finalization must return the updated action row");
+    assert.match(source, /finalizeError\|\|!finalized\?\.id[\s\S]*?status:"send_uncertain"/,
+      "missing finalization confirmation must remain quarantined");
+    assert.match(source, /Do not retry; reconcile the Sent mailbox and action record/,
+      "diagnostic must explicitly prohibit retry");
+  }
+});
