@@ -178,3 +178,15 @@ This is a possible alternative status source if the Grants.gov Search2 lookup am
 Official documentation: https://wiki.simpler.grants.gov/product/api/search-opportunities
 
 **Decision:** retain Grants.gov Search2 as the existing discovery feed, but do not implement a current-status adapter against either API until one exact, stable identity path and the freshness/status semantics have been proven with controlled fixtures or read-only tests.
+
+### Follow-up source-contract check — 2026-12-25
+
+The official UK Government Open Contracting page confirms that Find a Tender's public OCDS output is mapped to OCDS 1.1.5, that the release-package API can be filtered by publication date, procurement stage, notice or procurement-process OCID, and that release IDs are unique within an OCID. The official FTS notice guidance also distinguishes lifecycle notice types: UK4 tender notices, UK12/UK16 tender-cancellation notices, and UK10/UK11 post-contract amendment/termination notices. These notice types must be retained as evidence; a generic OCDS release tag is not enough to decide availability.
+
+The OCDS standard's tender-status codelist defines tender.status as the current status of the tender process and includes active, cancelled, unsuccessful, complete, and withdrawn. This supports the proposed field semantics, but it does not prove that a live FTS response for every notice family populates the field consistently or that a response is complete and current.
+
+**Live-response validation attempted but not completed in this environment.** The public release-package URL and its API documentation URL could not be retrieved by the web reader; a direct read-only HTTP request from the audit runtime failed at DNS resolution before an HTTP response was received. Therefore no live JSON response, real OCID, pagination link, current compiledRelease, or notice-page cross-check was captured in this run. This is an environment/access limitation, not evidence that the FTS service is down or that the endpoint is invalid.
+
+A secondary API catalogue describes a process record endpoint at /api/1.0/ocdsRecordPackages/{ocid} and reports a compiled current view plus release history. Because this endpoint contract was not independently retrieved from an official FTS documentation page or live response during this audit, treat those response-shape details as unverified until confirmed. Do not build against that assumption.
+
+**Decision remains: candidate only; no adapter approval.** The next validation must obtain, through a working read-only network path, at least one actual release package and one process-level record response; verify ocid, release id/date/tag, tender.status, notice type, deadline semantics, all continuation links, and the process's latest amendments; then cross-check the official notice page. Fixtures must include active, cancellation, completion, and post-award/contract amendments. Until that evidence exists, no FTS production status writes, queue release, schedule, migration, or submission is permitted.
