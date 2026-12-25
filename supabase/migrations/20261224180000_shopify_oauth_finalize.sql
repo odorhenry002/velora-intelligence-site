@@ -126,9 +126,10 @@ begin
   returning id into v_connection_id;
 
   insert into private.commerce_integration_audit (
-    organization_id, connection_id, actor_user_id,
+    id, organization_id, connection_id, actor_user_id,
     event_type, outcome, details
   ) values (
+    nextval(pg_get_serial_sequence('private.commerce_integration_audit', 'id')),
     v_state.organization_id, v_connection_id, v_state.user_id,
     'authorization_completed', 'success',
     jsonb_build_object(
