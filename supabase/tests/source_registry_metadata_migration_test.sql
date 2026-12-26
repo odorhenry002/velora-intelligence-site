@@ -119,6 +119,9 @@ declare
   v_good_id uuid;
   v_verified_at timestamptz := '2026-12-26 08:00:00+00';
 begin
+  update public.sector_source_registry set freshness_sla_hours=24
+  where id='00000000-0000-0000-0000-000000000001';
+
   insert into public.sector_source_verification_evidence
     (organization_id,source_registry_id,official_endpoint,adapter_version,verification_status,verified_at,evidence_digest)
   values
@@ -134,6 +137,22 @@ begin
   exception when check_violation then null;
   end;
 
+  -- Stale successful evidence must not satisfy a 24-hour freshness SLA.
+  insert into public.sector_source_verification_evidence
+    (organization_id,source_registry_id,official_endpoint,adapter_version,verification_status,verified_at,evidence_digest)
+  values
+    ('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','00000000-0000-0000-0000-000000000001',
+     'https://api.example.gov/notices','adapter-1','success','2026-12-20 08:00:00+00',repeat('c',64))
+  returning id into v_bad_id;
+
+  begin
+    update public.sector_source_registry
+    set source_lifecycle_state='live_verified',adapter_version='adapter-1',live_verification_evidence_id=v_bad_id
+    where id='00000000-0000-0000-0000-000000000001';
+    raise exception 'expected stale evidence to fail';
+  exception when check_violation then null;
+  end;
+
   insert into public.sector_source_verification_evidence
     (organization_id,source_registry_id,official_endpoint,adapter_version,verification_status,verified_at,evidence_digest)
   values
@@ -144,6 +163,15 @@ begin
   update public.sector_source_registry
   set source_lifecycle_state='live_verified',adapter_version='adapter-1',live_verification_evidence_id=v_good_id
   where id='00000000-0000-0000-0000-000000000001';
+
+  -- Rebinding a verified source to another workspace must revalidate its evidence.
+  begin
+    update public.sector_source_registry
+    set organization_id='15a8985d-8fd7-49bb-bf62-dc23e1b6fa59'
+    where id='00000000-0000-0000-0000-000000000001';
+    raise exception 'expected organization change on verified source to fail';
+  exception when check_violation then null;
+  end;
 
   if not exists (
     select 1 from public.sector_source_registry
