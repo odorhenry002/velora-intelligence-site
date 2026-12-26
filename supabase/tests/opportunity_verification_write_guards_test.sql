@@ -182,12 +182,39 @@ reset role;
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
 update public.sector_opportunities
- set source_verified=true,current_status_verification='verified_open',
-     current_status_checked_at=now(),eligible_countries=array['NG']
+ set source_verified=true
  where id='22222222-2222-4222-8222-222222222222';
 update public.sector_source_registry
  set rights_status='open_data',permitted_fields=array['title','deadline']
  where source_name='Member proposed source';
+reset role;
+
+-- Source provenance alone cannot qualify an opportunity while current status is unverified.
+set role authenticated;
+select set_config('request.jwt.claim.role','authenticated',false);
+select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
+do $
+begin
+  begin
+    perform public.velora_record_sector_opportunity_review(
+      '22222222-2222-4222-8222-222222222222',
+      'eligible_verified','qualified',true,
+      'https://example.org/listing',
+      'Original publisher listing reviewed; Nigeria eligibility is explicitly stated in the source terms.'
+    );
+    raise exception 'FAIL: unverified current status was qualified';
+  exception when check_violation then null;
+  end;
+end $;
+reset role;
+
+-- The trusted current-status verifier must independently confirm open status.
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+update public.sector_opportunities
+ set current_status_verification='verified_open',
+     current_status_checked_at=now(),eligible_countries=array['NG']
+ where id='22222222-2222-4222-8222-222222222222';
 reset role;
 
 -- Only the workspace owner can record evidence-backed eligibility and qualification.
