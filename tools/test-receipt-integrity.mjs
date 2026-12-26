@@ -28,6 +28,16 @@ test("receipt candidates remain pending human review and do not complete jobs", 
   assert.doesNotMatch(migration, /execution_state','receipt_detected'/);
 });
 
+
+test("direct authenticated table writes cannot forge execution or receipt fields", () => {
+  assert.match(migration, /guard_job_application_execution_fields/);
+  assert.match(migration, /guard_submission_case_receipt_fields/);
+  assert.match(migration, /before insert or update on public\.job_applications/i);
+  assert.match(migration, /before insert or update on public\.velora_submission_cases/i);
+  assert.match(migration, /current_user in \('anon','authenticated'\)/);
+  assert.match(migration, /new\.submitted_at is distinct from old\.submitted_at/);
+});
+
 test("browser queue validates receipt candidate evidence without claiming independent verification", () => {
   assert.match(browserQueue, /"receipt_candidate"/);
   assert.match(browserQueue, /outcome==="receipt_candidate"/);
