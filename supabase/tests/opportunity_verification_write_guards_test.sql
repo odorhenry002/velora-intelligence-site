@@ -160,7 +160,8 @@ insert into public.sector_source_registry(
 do $$
 begin
  if not exists(select 1 from public.sector_source_registry where source_name='Member proposed source'
-   and rights_status='unreviewed' and cardinality(permitted_fields)=0) then
+   and rights_status='unreviewed' and cardinality(permitted_fields)=0
+   and health_status='not_tested' and last_checked_at is null and last_success_at is null) then
    raise exception 'FAIL: member supplied source rights were not neutralized';
  end if;
  begin
