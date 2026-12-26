@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(33);
 select is(pg_catalog.has_function_privilege('anon','public.finalize_ted_import_run(uuid,uuid,timestamp with time zone,text,integer,bigint,bigint,text,timestamp with time zone,integer,integer,integer,integer,integer,jsonb)','EXECUTE'),false,'anon cannot execute TED finalizer');
 select is(pg_catalog.has_function_privilege('authenticated','public.finalize_worldbank_import_run(uuid,jsonb,integer,integer,integer,integer,integer,jsonb)','EXECUTE'),false,'authenticated cannot execute World Bank finalizer');
 select is(pg_catalog.has_function_privilege('service_role','public.finalize_ted_import_run(uuid,uuid,timestamp with time zone,text,integer,bigint,bigint,text,timestamp with time zone,integer,integer,integer,integer,integer,jsonb)','EXECUTE'),true,'service_role can execute TED finalizer');
@@ -69,15 +69,18 @@ select is((public.finalize_worldbank_import_run(
  '[{"id":"WB-ATOMIC-1","title":"Atomic Procurement Test","source_url":"https://projects.worldbank.org/en/projects-operations/procurement-detail/WB-ATOMIC-1"}]'::jsonb,
  1,1,1,0,0,'{"window_records":1}'::jsonb)->>'idempotent')::boolean,true,'World Bank finalizer retry is idempotent');
 
-create function public.fail_worldbank_success_update() returns trigger language plpgsql as $trigger$
+create function public.fail_finalizer_success_update() returns trigger language plpgsql as $trigger$
 begin
- if new.id='30000000-0000-0000-0000-000000000002'::uuid and new.status='succeeded' then
+ if new.id in (
+   '30000000-0000-0000-0000-000000000002'::uuid,
+   '40000000-0000-0000-0000-000000000001'::uuid
+ ) and new.status='succeeded' then
   raise exception 'fixture run ledger failure';
  end if;
  return new;
 end $trigger$;
-create trigger fail_worldbank_success_update before update on public.sector_source_runs
-for each row execute function public.fail_worldbank_success_update();
+create trigger fail_finalizer_success_update before update on public.sector_source_runs
+for each row execute function public.fail_finalizer_success_update();
 insert into public.sector_source_runs(id,organization_id,source_name,importer_key,status)
 values('30000000-0000-0000-0000-000000000002','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','World Bank Group Procurement Notice dataset','worldbank','running');
 insert into public.sector_opportunities(organization_id,sector,opportunity_type,title,source_name,source_url,source_record_id,duplicate_key)
@@ -88,6 +91,21 @@ select throws_ok($query$select public.finalize_worldbank_import_run(
  1,1,1,0,0,'{"window_records":1}'::jsonb)$query$,'P0001','fixture run ledger failure','World Bank finalizer propagates a later ledger failure');
 select is((select source_verified from public.sector_opportunities where source_record_id='WB-ROLLBACK-1'),false,'provenance rolls back when run finalization fails');
 select is((select status from public.sector_source_runs where id='30000000-0000-0000-0000-000000000002'),'running','run remains running after transaction rollback');
+
+
+update public.sector_source_registry set health_status='degraded'
+where source_name='TED Europe public procurement Search API';
+insert into public.sector_source_runs(id,organization_id,source_name,importer_key,status)
+values('40000000-0000-0000-0000-000000000001','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','TED Europe public procurement Search API','ted','running');
+insert into public.ted_iteration_state(id,organization_id,source_name,status,updated_at,iteration_next_token,pages_fetched,notices_fetched)
+values('50000000-0000-0000-0000-000000000001','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','TED Europe public procurement Search API','running','2026-12-26T11:00:00Z','prior-token',1,2);
+select throws_ok($query$select public.finalize_ted_import_run(
+ '40000000-0000-0000-0000-000000000001','50000000-0000-0000-0000-000000000001','2026-12-26T11:00:00Z',
+ 'rollback-token',9,90,900,'completed','2026-12-26T11:10:00Z',10,8,5,3,2,'{"query":"rollback"}'::jsonb)$query$,
+ 'P0001','fixture run ledger failure','TED finalizer propagates a later ledger failure');
+select is((select health_status from public.sector_source_registry where source_name='TED Europe public procurement Search API'),'degraded','TED registry health rolls back when run finalization fails');
+select is((select iteration_next_token from public.ted_iteration_state where id='50000000-0000-0000-0000-000000000001'),'prior-token','TED cursor rolls back when run finalization fails');
+select is((select status from public.sector_source_runs where id='40000000-0000-0000-0000-000000000001'),'running','TED run remains running after transaction rollback');
 
 select * from finish();
 rollback;
