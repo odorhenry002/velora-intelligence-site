@@ -9,7 +9,7 @@ values
    'https://api.ted.europa.eu/v3/notices/search',true,'healthy','open_data','ted-notices-v1'),
   ('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector',
    'World Bank Group Procurement Notice dataset','api',
-   'https://projects.worldbank.org/en/projects-operations/procurement?srce=both',true,'healthy','open_data','worldbank-procnotices-v1');
+   'https://search.worldbank.org/api/v2/procnotices',true,'healthy','open_data','worldbank-procnotices-v1');
 
 do $assert$
 begin
@@ -141,6 +141,16 @@ begin
       'unapproved-adapter', repeat('a',64)
     );
     raise exception 'unapproved adapter unexpectedly accepted';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
+    perform public.record_source_verification_evidence(
+      'World Bank Group Procurement Notice dataset',
+      'https://projects.worldbank.org/en/projects-operations/procurement?srce=both',
+      'worldbank-procnotices-v1', repeat('a',64)
+    );
+    raise exception 'World Bank landing page must not be recorded as the API request endpoint';
   exception when insufficient_privilege then null;
   end;
 
