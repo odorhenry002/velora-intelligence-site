@@ -92,3 +92,22 @@ The production database does **not** currently have the `pgtap` extension instal
 The live database still exposes only the legacy function signature `mark_worldbank_source_verified(text[], timestamptz)`, with `SECURITY DEFINER` and `search_path=public, pg_temp`. The JSONB overload and its grants are not installed. The read-only inspection made no database changes.
 
 Local Supabase CLI, Deno and Docker executables were not available in the current execution environment. Consequently, no migration was generated, and no local database, pgTAP, Deno or Edge Function type-check test was run. The PR remains draft pending those checks.
+
+
+## Branch-versus-deployed source and CI status — 2026-12-26
+
+A fresh read-only fetch compared the two corrected branch Edge Function files with the currently deployed Supabase source snapshots:
+
+- TED branch source: 18,300 characters; deployed snapshot: 17,746 characters.
+- World Bank branch source: 12,452 characters; deployed snapshot: 11,778 characters.
+- Both branch files differ from their deployed snapshots, confirming these corrections remain branch-only.
+
+Static source assertions passed for:
+- TED publisher-fetch failure tracking; health finalization after source-run success; no importer assignment of `enabled=true` or `rights_status`; and explicit rechecks of `enabled=true` and `rights_status='open_data'`.
+- World Bank JSONB evidence parameter; notice-ID deduplication; official World Bank project URL filtering; provenance RPC after successful run-ledger finalization; and absence of the legacy `p_notice_ids` argument.
+
+These are source-pattern/order checks only. They are **not** a TypeScript/Deno compile, runtime test, publisher integration test, or proof of correct live behavior.
+
+GitHub commit-status inspection for this documentation commit returned one failed status from Vercel: `Deployment rate limited — retry in 24 hours`. The commit had zero GitHub Actions check runs. This is a deployment-rate-limit blocker, not a code test result. No deployment was attempted by this audit.
+
+Next gate remains local TypeScript/Deno validation plus isolated pgTAP execution. Only after those pass should the RPC migration and Edge Function deployment be scheduled together with a verified compatibility window.
