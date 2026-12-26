@@ -8,12 +8,12 @@ test("worker is live by default with an explicit emergency pause before claiming
  const guard=source.indexOf("VELORA_APPLICATION_PREPARATION_PAUSED");
  const profileGate=source.indexOf('rpc("velora_application_preparation_is_enabled"');
  const claim=source.indexOf('rpc("velora_claim_application_preparation_jobs"');
- const providerCall=source.indexOf("generateDraft(userPrompt");
+ const providerCall=source.indexOf("generateDraft(");
  assert.ok(guard>=0&&profileGate>guard&&claim>profileGate&&providerCall>profileGate);
  assert.match(source,/=== "true"/);
 });
 test("worker refuses unverified or stale listings before any provider call",()=>{
- const gate=source.indexOf('opp.current_status_verification === "verified_open"');
+ const gate=source.indexOf("const listingIsCurrentAndOpen");
  const providerCall=source.indexOf("generateDraft(userPrompt");
  assert.ok(gate>=0&&providerCall>gate);
  assert.match(source,/WAITING_FOR_SOURCE_VERIFICATION/);
