@@ -928,3 +928,26 @@ This section supersedes earlier PR #83/#93 status and the prior report-head CI s
 - The current integrated branch contains the canonical Vercel CORS origin correction; exact-head CI is pending.
 - The private-schema RLS finding is open for a separately reviewed security change. No production changes, secrets access, payment, email, application submission, merge or deployment occurred.
 - Production decision remains **NOT PRODUCTION READY**.
+
+
+## Follow-up verification — 2026-12-26 (latest PR #98 CI and private-schema access)
+
+### PR #98 exact-head CI completion
+
+- Integrated PR #98 exact head `d0c0bc65d0f408d1f8982cb8b36f7977f42a7d83`, workflow run `51911743879`, completed **all six jobs successfully**: provider-revenue migration test, source validation, Shopify Vault runtime, Shopify migration, Shopify OAuth end-to-end, and general PostgreSQL migration test.
+- Source validation included the CORS allowlist regression for the canonical organisation Vercel domain, as well as type checks and the existing application, email, payment, source-rights and revenue-contract test suites.
+- This is isolated CI evidence only. PR #98 remains open/draft/unmerged; no live Paystack transaction, production migration, production deployment or merchant OAuth connection was performed.
+
+### Effective private-schema access and token-vault routines
+
+- Read-only PostgreSQL privilege checks show `private` schema USAGE is granted to `authenticated` and `service_role`, but not `anon`. The `vault` schema is not usable by anon/authenticated; service_role has USAGE. No anon/authenticated/service_role direct SELECT/INSERT privileges were found on either `private.uk_procurement_fetch_queue` or `private.velora_platform_token_vault`; the tables have no RLS policies and RLS remains disabled.
+- The two private UK queue routines have default function EXECUTE (effective for anon/authenticated/service_role), but are SECURITY INVOKER. Authenticated can resolve the private schema, while the direct table privileges required by these routines are absent. Thus the checked API roles cannot use these routines to read/write the queue tables under their own privileges. The live scheduled jobs invoke both routines as database role `postgres`; this is the evidenced worker execution path.
+- The four public token-vault SECURITY DEFINER routines (`velora_mark_platform_connection`, `velora_read_platform_oauth_tokens`, `velora_revoke_platform_oauth_tokens`, `velora_store_platform_oauth_tokens`) have effective EXECUTE for `service_role` and `postgres` only; anon and authenticated EXECUTE checks are false. Their function search paths are pinned to known schemas. The store routine additionally checks workspace owner/admin membership against the supplied user ID. The read, mark and revoke routines do not perform their own workspace-membership checks; this is acceptable only while their service-role-only execution boundary is preserved and callers enforce authorization before invoking them.
+- The SQL setting `pgrst.db_schemas` was not readable from the current database session, so the exact PostgREST exposed-schema list remains **NOT VERIFIED**. Do not infer that `private` is or is not exposed from that NULL result. Even if exposed, current direct table grants and invoker-function behavior do not establish direct table access for the checked API roles; verify the dashboard/API configuration and server-side callers before making a final exposure determination.
+- Security disposition: no confirmed direct token-vault table read by anon/authenticated in the checked privilege snapshot, and no anon/authenticated EXECUTE on the SECURITY DEFINER token routines. The remaining risk is defense-in-depth (RLS disabled), plus reliance on server-side service-role caller authorization for read/mark/revoke. Do not enable RLS or broaden grants blindly; stage narrowly scoped changes after mapping the actual callers and API schema configuration.
+
+### Updated release gate
+
+- PR #98 has a complete green exact-head CI run, but still lacks independent security review, production-equivalent Supabase restore/migration rehearsal, accessible Vercel preview and end-to-end functional verification.
+- PR #78 report PR remains open and unmerged. This new report revision requires its own exact-head CI result.
+- Production decision remains **NOT PRODUCTION READY**. No production data/schema/function/cron change, merge, deployment, external email, application submission, purchase or financial action was performed.
