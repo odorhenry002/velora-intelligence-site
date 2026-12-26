@@ -74,3 +74,24 @@ Deno.test("changed revision is retained as provenance, not treated as identity m
   assertEquals(result.verification, "verified_open");
   assertEquals(result.sourceRevision, "8");
 });
+
+
+Deno.test("Grants.gov close dates are strictly parsed and elapsed or malformed posted records stay unverified", () => {
+  const now = "2026-12-26T01:00:00.000Z";
+  const base = {
+    stored: { id: "12345", opportunityNumber: "ABC-2026-01", title: "Research & Development Award" },
+    detailPayload: { errorcode: 0, data: { id: 12345, opportunityNumber: "ABC-2026-01", opportunityTitle: "Research & Development Award" } },
+    evidenceCapturedAt: now,
+    checkedAt: now,
+  };
+  const makeSearch = (closeDate: string) => ({
+    errorcode: 0,
+    data: { hitCount: 1, oppHits: [{ id: 12345, number: "ABC-2026-01", title: "Research & Development Award", oppStatus: "posted", closeDate }] },
+  });
+  const expired = verifyGrantsGovPayloads({ ...base, searchPayload: makeSearch("12/25/2026") });
+  const malformed = verifyGrantsGovPayloads({ ...base, searchPayload: makeSearch("02/31/2027") });
+  const future = verifyGrantsGovPayloads({ ...base, searchPayload: makeSearch("2027-02-28") });
+  if (expired.verification !== "unverified" || malformed.verification !== "unverified" || future.verification !== "verified_open") {
+    throw new Error("Grants.gov close-date classification was not fail-closed: " + JSON.stringify({ expired, malformed, future }));
+  }
+});
