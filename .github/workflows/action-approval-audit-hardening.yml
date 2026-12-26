@@ -7,6 +7,8 @@ on:
       - "supabase/migrations/20261226180000_harden_action_approval_and_audit.sql"
       - "supabase/tests/action_approval_audit_hardening_test.sql"
       - "action-control-centre.html"
+      - "supabase/functions/velora-action-dispatcher/index.ts"
+      - "tools/test-source-contracts.mjs"
       - ".github/workflows/action-approval-audit-hardening.yml"
   workflow_dispatch:
 permissions:
