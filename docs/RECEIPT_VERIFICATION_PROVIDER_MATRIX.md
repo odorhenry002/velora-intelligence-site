@@ -63,3 +63,33 @@ A separate adapter is required for the actual e-procurement provider named in ea
 - Provider-specific tender receipt adapters: not implemented.
 - Provider credentials, sandbox access, and read-only receipt APIs: not verified.
 - Production migrations/deployments: not performed by this branch work.
+
+
+## Existing Velora connector inventory: ATS boundary
+
+A read-only inspection of the existing production `velora_portal_connectors` registry found 14 connector definitions. The only ATS entries are Greenhouse, Lever and Workday Career Portals. All three are currently `manual_fallback`, `integration_enabled=false`, with no last-test status. Their supported actions are listing/question capture/application preparation/portal handoff—not independently verified submission receipt. No UNGM, Ariba, In-Tend, Jaggaer, UNOPS eSourcing or Quantum connector is currently registered in this table. This is a snapshot of registry configuration, not a claim that those are the only providers used elsewhere in Velora.
+
+### Greenhouse: no applicant-side receipt API established
+
+Greenhouse Harvest v3 exposes employer-side application records. The official API documentation describes applications as records that place a candidate on a job/prospect pipeline and provides list/search endpoints. Greenhouse's own access guidance says Harvest credentials are created by a Greenhouse Site Admin, with scopes/permissions configured by the employer organization; the API is designed to access that organization's recruiting data. Therefore, the public documentation reviewed does **not** establish an applicant-authorized endpoint that lets an external applicant or Velora independently verify their own submission to an arbitrary Greenhouse employer.
+
+- Harvest v3 List applications: https://harvestdocs.greenhouse.io/reference/get_v3-applications
+- Harvest v3 Search applications: https://harvestdocs.greenhouse.io/reference/get_v3-applications-search
+- Harvest v3 authentication: https://harvestdocs.greenhouse.io/docs/authentication
+- Greenhouse API overview and employer-side credential management: https://support.greenhouse.io/hc/en-us/articles/360029266032-Harvest-API-overview
+
+**Decision:** Do not build a general Greenhouse Harvest receipt verifier using Velora's job-seeker credentials. A Harvest adapter is only viable for an employer customer that explicitly authorizes an integration to its own Greenhouse account and grants least-privilege access; that would verify employer-side ATS records, not provide a universal job-seeker receipt lookup. Until such an employer integration exists, Greenhouse submissions remain user-attested unless the employer sends an authoritative confirmation that can be validated through a separately documented route.
+
+### Lever: same authorization boundary
+
+Lever's official API documentation says its API is authenticated using an API key created by a Super Admin in the Lever account, and its application endpoints expose applications belonging to candidates in that Lever account. Lever distinguishes the authenticated account API from its public Postings API, which is for published job postings/custom job sites. The public Postings API is not evidence of a submitted application.
+
+- Lever API documentation: https://hire.lever.co/developer/documentation
+- Lever API support: https://hire.lever.co/developer/support
+- Lever Postings API: https://github.com/lever/postings-api
+
+**Decision:** Do not build a universal applicant-side Lever receipt verifier from the public Postings API. An authenticated Lever API adapter would require an employer's authorized API key and scope; absent that relationship, use the official portal confirmation and keep it user-attested.
+
+### Pilot recommendation
+
+Given the current Velora registry and the official authorization boundaries, there is no verified applicant-side Greenhouse or Lever API suitable for a general receipt-verification pilot. The safe next pilot is an **employer-authorized test integration** only if a real employer customer grants a sandbox/test account and scoped API credentials. Otherwise, prioritize a portal that explicitly offers applicants an authenticated application-history or receipt API. Do not request employer credentials from an ordinary job applicant, and do not store or reuse employer API keys as applicant credentials.
