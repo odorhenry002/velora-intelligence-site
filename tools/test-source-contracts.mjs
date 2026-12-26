@@ -182,6 +182,7 @@ check("opportunity metadata and evidence policy stay complete", () => {
 
 check("action dispatch requires a durable workspace-owner approval record", () => {
   assert.match(actionDispatcher, /auto_send_category===\"job_application\"/);
+  assert.match(actionDispatcher, /action\.application_id\|\|action\.payload\?\.auto_send_category===\"job_application\"/);
   assert.match(actionDispatcher, /Application email dispatch is disabled until source status/);
   assert.doesNotMatch(actionCentre, /source_current_verified|eligibility_verified|official_email_route_verified/);
   assert.doesNotMatch(actionCentre, /application_route:'Official email'/);
