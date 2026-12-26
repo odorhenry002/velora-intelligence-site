@@ -168,6 +168,9 @@ check("Paystack owner reconciliation remains live-only and writes verified reven
   assert.match(storeAdminOps, /verified_by:user\.id/);
   assert.match(storeAdminOps, /global_revenue_ledger/);
   assert.match(storeAdminOps, /onConflict:"organization_id,store_order_id"/);
+  assert.match(storeAdminOps, /isLivePaystackReceiptEvidence/);
+  assert.match(storeAdminOps, /Delivery requires a provider-confirmed live Paystack receipt/);
+  assert.match(storeAdminOps, /\.eq\("entry_type","receipt"\)[\s\S]*?\.eq\("status","verified"\)/);
   assert.match(paystackWebhook, /validPaystackSignature/);
   assert.match(paystackWebhook, /tx\?\.domain !== "live"|tx\.domain !== "live"/);
 });
