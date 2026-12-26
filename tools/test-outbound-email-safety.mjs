@@ -11,12 +11,13 @@ for (const [name, path] of cases) {
   test(name + " checks suppression/live prospect safety before Gmail send", async () => {
     const source = await readFile(path, "utf8");
     assert.match(source, /import\s*\{[^}]*\b(?:checkAndClaimEmailAction|claimAndSendEmailAction|sendWithOutboundSafety)\b/s);
-    const guardCandidates = ["await claimAndSendEmailAction(", "await checkAndClaimEmailAction(", "await sendWithOutboundSafety("].map(value => source.indexOf(value)).filter(value => value >= 0);
+    const guardCandidates = ["await claimAndSendEmailAction(", "await checkAndClaimEmailAction(", "await checkOutboundRecipientSafety(", "await sendWithOutboundSafety("].map(value => source.indexOf(value)).filter(value => value >= 0);
     const guard = guardCandidates.length ? Math.min(...guardCandidates) : -1;
     if (name === "automatic sender") {
-      assert.match(source, /checkAndClaimEmailAction/, "automatic route must use the shared suppression-and-claim preflight");
-      assert.match(source, /await checkAndClaimEmailAction\([\s\S]*?action\.id,"queued"\)/, "automatic route must atomically claim queued actions after safety checks");
-      assert.match(source, /if\(!preflight\.ok\)/, "automatic route must stop when safety or claim fails");
+      assert.match(source, /await checkOutboundRecipientSafety\(/, "automatic route must check live suppression and prospect safety");
+      assert.match(source, /db\.rpc\("velora_claim_auto_email_action"/, "automatic route must atomically claim only server-authorized queued actions");
+      assert.match(source, /if\(!safety\.ok\)/, "automatic route must stop when live recipient safety fails");
+      assert.match(source, /claimed!==true/, "automatic route must stop when trusted authorization or daily-cap claim fails");
     }
     const providerSend = source.indexOf("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
     assert.ok(guard >= 0, "safety guard must be present");
@@ -77,14 +78,15 @@ test("manual dispatcher restores approval only for pre-provider OAuth failure an
 
 test("automatic sender quarantines all post-send-start failures and never retries them as queued", async () => {
   const source = await readFile("supabase/functions/velora-email-auto-sender/index.ts", "utf8");
-  const claim = source.indexOf("await checkAndClaimEmailAction(");
+  const claim = source.indexOf('db.rpc("velora_claim_auto_email_action"');
   const sendStarted = source.indexOf("sendStarted=true;");
   const provider = source.indexOf("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
-  assert.ok(claim >= 0 && sendStarted > claim && provider > sendStarted, "automatic action must be claimed before provider call");
+  assert.ok(claim >= 0 && sendStarted > claim && provider > sendStarted, "automatic action must be trusted-claimed before provider call");
   assert.match(source, /if\(classifyProviderOutcome\(response\.ok,\s*data\?\.id\) !== "accepted"\)[\s\S]*?status:"send_uncertain"/, "provider response without confirmed acceptance and message ID must be quarantined");
   assert.match(source, /status:"send_uncertain",result:diagnostic[\s\S]*?\.eq\("id",action\.id\)\.eq\("status","sending"\)/, "provider uncertainty transition must only update the claimed sending row");
-  assert.match(source, /status:sendStarted\?"unknown":"failed"/, "attempt record must distinguish pre-send from uncertain send");
   assert.match(source, /status:classifySendFailure\(sendStarted\)/, "exceptions must use the shared pre-send versus post-send classifier");
+  assert.match(source, /db\.rpc\("velora_finalize_auto_email_send"/, "accepted scheduled sends must use the transactional action/audit finalizer");
+  assert.doesNotMatch(source, /category==="job_application"/, "scheduled sender must not retain a job-application send path");
   const reconciliation = await readFile("supabase/functions/_shared/outbound-email-reconciliation.test.ts", "utf8");
   assert.match(reconciliation, /post-send-start exceptions are quarantined/);
   assert.match(reconciliation, /pre-send exceptions are held/);
@@ -184,4 +186,20 @@ test("negotiation history failures are reported after confirmed send without ret
   assert.match(source, /Do not resend; reconcile the conversation history manually/);
   assert.match(source, /ok:true,result,\.\.\.\(negotiationHistoryWarning\?/,
     "history persistence failure must be returned as a warning, not a send failure");
+});
+
+
+test("automatic sender requires immutable enqueue authorization, atomic daily cap and transactional audit finalization", async () => {
+  const source = await readFile("supabase/functions/velora-email-auto-sender/index.ts", "utf8");
+  const migration = await readFile("supabase/migrations/20261226180000_harden_action_approval_and_audit.sql", "utf8");
+  assert.match(source, /db\.rpc\("velora_claim_auto_email_action"/);
+  assert.match(source, /db\.rpc\("velora_finalize_auto_email_send"/);
+  assert.match(source, /event_type","email_auto_sent"/);
+  assert.match(migration, /create table if not exists public\.velora_auto_email_authorizations/);
+  assert.match(migration, /create or replace function public\.velora_authorize_auto_email_action/);
+  assert.match(migration, /content_digest text not null/);
+  assert.match(migration, /pg_advisory_xact_lock/);
+  assert.match(migration, /create or replace function public\.velora_claim_auto_email_action/);
+  assert.match(migration, /create or replace function public\.velora_finalize_auto_email_send/);
+  assert.match(migration, /'email_auto_sent'/);
 });
