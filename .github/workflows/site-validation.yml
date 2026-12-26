@@ -1,7 +1,7 @@
 name: Velora source validation
 on:
   push:
-    branches: [main, reconcile/outbound-safety-from-main]
+    branches: [main, reconcile/outbound-safety-from-main, 'fix/**', 'feat/**', 'security/**', 'replay/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -49,6 +49,17 @@ jobs:
           PGDATABASE: velora_test
         run: psql -v ON_ERROR_STOP=1 -f tools/test-outbound-email-claim-concurrency.sql
 
+      - name: Restore the already-applied source-run migration and test its security contract in a separate database
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: velora_test
+        run: |
+          createdb velora_source_run_test
+          PGDATABASE=velora_source_run_test psql -v ON_ERROR_STOP=1 -f tools/test-sector-source-run-recorder.sql
+
   validate-source:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -66,7 +77,7 @@ jobs:
       - name: Check validator syntax
         run: node --check tools/validate-site.mjs
       - name: Type-check production Edge Function sources
-        run: deno check --no-lock supabase/functions/velora-scheduled-application-preparer/index.ts supabase/functions/velora-email-auto-sender/index.ts supabase/functions/velora-email-reply-monitor/index.ts supabase/functions/velora-email-reconciliation-review/index.ts supabase/functions/velora-action-dispatcher/index.ts supabase/functions/velora-canadabuys-official-reconcile/index.ts
+        run: deno check --no-lock supabase/functions/velora-scheduled-application-preparer/index.ts supabase/functions/velora-email-auto-sender/index.ts supabase/functions/velora-email-reply-monitor/index.ts supabase/functions/velora-email-reconciliation-review/index.ts supabase/functions/velora-action-dispatcher/index.ts supabase/functions/velora-canadabuys-official-reconcile/index.ts supabase/functions/freelance-discovery/index.ts supabase/functions/velora-freelance-opportunity-import/index.ts supabase/functions/velora-scheduled-worldbank-discovery/index.ts supabase/functions/velora-scheduled-remote-work-discovery/index.ts
       - name: Type-check Shopify OAuth callback
         run: deno check --no-lock supabase/functions/commerce-connection-callback/index.ts
       - name: Type-check Shopify connection-start authorization
@@ -97,6 +108,8 @@ jobs:
         run: node --test tools/test-application-package.mjs
       - name: Test global country-sector coverage seed
         run: node --test tools/test-global-coverage-migration.mjs
+      - name: Test remote-work source rights and exact feed allowlist
+        run: deno test --no-check supabase/functions/_shared/remote-source-rights.test.ts
       - name: Test email automation pause guard
         run: node --test tools/test-email-pause-guard.mjs
       - name: Test Groq queue worker contracts

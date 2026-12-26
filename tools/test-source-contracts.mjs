@@ -10,6 +10,7 @@ function check(name, fn) {
 }
 
 const deploy = read(".github/workflows/deploy-pages.yml");
+const siteHealth = read(".github/workflows/site-health.yml");
 const legacy = read(".github/workflows/static.yml");
 const oauthStart = read("supabase/functions/velora-google-oauth-start/index.ts");
 const oauthCallback = read("supabase/functions/velora-google-oauth-callback/index.ts");
@@ -57,9 +58,14 @@ check("one automatic Pages deployment workflow", () => {
   assert.doesNotMatch(legacy, /push:\s*\n\s*branches:/);
 });
 
+check("Pages health check uses the configured repository organization URL", () => {
+  assert.match(siteHealth, /base="https:\/\/velora-intelligence-org\.github\.io\/velora-intelligence-site"/);
+  assert.doesNotMatch(siteHealth, /base="https:\/\/odorhenry002\.github\.io\/velora-intelligence-site"/);
+});
+
 check("Gmail OAuth start authenticates and enforces workspace ownership", () => {
   assert.match(oauthStart, /auth\.getUser\(\)/);
-  assert.match(oauthStart, /organization\.owner_id !== userData\.user\.id/);
+  assert.match(oauthStart, /organization\.owner_id\s*!==\s*userData\.user\.id/);
   assert.match(oauthStart, /SUPABASE_SECRET_KEYS/);
   assert.match(oauthStart, /SUPABASE_PUBLISHABLE_KEYS/);
   assert.match(oauthStart, /expected_email:\s*"odorhenry56@gmail\.com"/);
@@ -95,7 +101,7 @@ check("Gmail refresh-token rotation is encrypted and owner-controlled revocation
     assert.match(source, /rotated refresh token could not be securely stored/);
   }
   assert.match(gmailDisconnect, /auth\.getUser/);
-  assert.match(gmailDisconnect, /org\.owner_id !== userData\.user\.id/);
+  assert.match(gmailDisconnect, /org\.owner_id\s*!==\s*userData\.user\.id/);
   assert.match(gmailDisconnect, /oauth2\.googleapis\.com\/revoke/);
   assert.match(gmailDisconnect, /local_credentials_deleted/);
   assert.match(supabaseConfig, /\[functions\.velora-google-oauth-disconnect\]\s+verify_jwt = true/);
@@ -291,17 +297,44 @@ check("CanadaBuys triage queue refresh only releases current verified-open recor
 });
 
 const worldBankScheduled = read("supabase/functions/velora-scheduled-worldbank-discovery/index.ts");
-check("World Bank procurement discovery uses the public Procurement Notices API envelope and current field names", () => {
+check("World Bank scheduled discovery enforces administrator-controlled source permission before publisher access", () => {
+  assert.match(worldBankScheduled, /\.select\("enabled,rights_status,health_status"\)/);
+  assert.match(worldBankScheduled, /permission\?\.enabled!==true/);
+  assert.match(worldBankScheduled, /permission\?\.rights_status!==\"open_data\"/);
+  assert.match(worldBankScheduled, /permission\?\.health_status!==\"healthy\"/);
+  assert.ok(worldBankScheduled.indexOf('.select("enabled,rights_status,health_status")') < worldBankScheduled.indexOf("fetch(API_BASE"));
+  assert.match(worldBankScheduled, /no publisher request made/);
+  assert.doesNotMatch(worldBankScheduled, /from\("sector_source_registry"\)\s*\.upsert/);
+  assert.doesNotMatch(worldBankScheduled, /enabled:\s*true/);
+  assert.doesNotMatch(worldBankScheduled, /health_status:\s*"healthy"/);
+});
+check("World Bank scheduled discovery uses the bounded public Procurement Notices API and current field names", () => {
   assert.match(worldBankScheduled, /https:\/\/search\.worldbank\.org\/api\/v2\/procnotices/);
+  assert.match(worldBankScheduled, /pagesToFetch=1/);
   assert.match(worldBankScheduled, /payload\.procnotices/);
-  assert.match(worldBankScheduled, /probe\.total/);
   assert.match(worldBankScheduled, /submission_deadline_date/);
   assert.match(worldBankScheduled, /project_ctry_name/);
   assert.match(worldBankScheduled, /noticedate/);
   assert.match(worldBankScheduled, /procurement-detail/);
+  assert.doesNotMatch(worldBankScheduled, /probe\.total/);
   assert.doesNotMatch(worldBankScheduled, /datacatalogapi\.worldbank\.org\/dexapps\/fone\/api\/apiservice/);
 });
 
+
+const scheduledRemoteWork = read("supabase/functions/velora-scheduled-remote-work-discovery/index.ts");
+check("scheduled remote-work discovery gates exact feeds and excludes unapproved Remote OK before publisher requests", () => {
+  assert.match(scheduledRemoteWork, /from\("sector_source_registry"\)/);
+  assert.match(scheduledRemoteWork, /rights_status/);
+  assert.match(scheduledRemoteWork, /health_status/);
+  assert.match(scheduledRemoteWork, /Jobicy/);
+  assert.match(scheduledRemoteWork, /Himalayas/);
+  assert.match(scheduledRemoteWork, /jobicyDue/);
+  assert.match(scheduledRemoteWork, /himalayasDue/);
+  assert.match(scheduledRemoteWork, /https:\/\/jobicy\.com\/api\/jobs\?count=50/);
+  assert.match(scheduledRemoteWork, /https:\/\/himalayas\.app\/jobs\/api\?limit=20/);
+  assert.match(scheduledRemoteWork, /Promise\.resolve\(\{name:"Remote OK",items:\[\],error:null/);
+  assert.doesNotMatch(scheduledRemoteWork, /get\("Remote OK"/);
+});
 
 check("operations dashboard reads preparation metrics through a membership-scoped aggregate RPC, not direct RLS-blocked job rows", () => {
   assert.match(preparationMetricsMigration, /security definer/i);

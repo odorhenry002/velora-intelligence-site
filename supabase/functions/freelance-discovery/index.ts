@@ -1,11 +1,16 @@
-const cors = {
-  "Access-Control-Allow-Origin": "https://odorhenry002.github.io",
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { selectApprovedRemoteFeeds } from "../_shared/remote-source-rights.ts";
+const allowedOrigins = new Set(["https://odorhenry002.github.io", "https://velora-intelligence-site.vercel.app", "https://velora-intelligence-site.netlify.app"]);
+const allowedOrigin = (origin: string) => allowedOrigins.has(origin);
+const corsFor = (origin: string) => ({
+  "Access-Control-Allow-Origin": allowedOrigin(origin) ? origin : "null",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "86400",
   "Vary": "Origin"
-};
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+});
+const json = (body: unknown, status = 200, origin = "") =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsFor(origin), "Content-Type": "application/json" } });
 
 function canonicalJobUrl(value: unknown) {
   try {
@@ -104,31 +109,45 @@ async function fetchWeWorkRemotely() {
   }
 }
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  if ((req.headers.get("origin") || "") !== "https://odorhenry002.github.io") return json({ error: "Origin not allowed" }, 403);
+  const origin = req.headers.get("origin") || "";
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(origin) });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
+  if (!allowedOrigin(origin)) return json({ error: "Origin not allowed" }, 403, origin);
   const auth = req.headers.get("Authorization") || "";
-  if (!auth.startsWith("Bearer ")) return json({ error: "Sign in is required." }, 401);
+  if (!auth.startsWith("Bearer ")) return json({ error: "Sign in is required." }, 401, origin);
   const url = Deno.env.get("SUPABASE_URL");
-  const anon = _publishable;
-  if (!url || !anon) return json({ error: "Function configuration unavailable." }, 503);
+  const publishableKeys = (() => { try { return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}"); } catch { return {}; } })();
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || publishableKeys.default || "";
+  if (!url || !anon) return json({ error: "Function configuration unavailable." }, 503, origin);
   try {
-    const verify = await fetch(url + "/auth/v1/user", { headers: { apikey: anon, Authorization: auth } });
-    if (!verify.ok) return json({ error: "Session invalid or expired. Sign in again." }, 401);
+    const db = createClient(url, anon, { global: { headers: { Authorization: auth } }, auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: userData, error: userError } = await db.auth.getUser();
+    if (userError || !userData.user) return json({ error: "Session invalid or expired. Sign in again." }, 401, origin);
+    const { data: memberships, error: membershipError } = await db.from("organization_members").select("organization_id,organizations(name)").eq("user_id", userData.user.id).order("created_at", { ascending: true });
+    if (membershipError) throw membershipError;
+    if (!memberships?.length) return json({ error: "No workspace membership found." }, 403, origin);
+    const membership = memberships.find((x: any) => String(x.organizations?.name || "").trim() === "VELORA INTELLIGENCE");
+    if (!membership) return json({ error: "VELORA INTELLIGENCE workspace membership required." }, 403, origin);
+    const { data: registry, error: registryError } = await db.from("sector_source_registry").select("source_name,source_url,enabled,health_status,rights_status").eq("organization_id", membership.organization_id).eq("enabled", true).eq("rights_status", "open_data").eq("health_status", "healthy");
+    if (registryError) throw registryError;
     const body = await req.json();
     const keyword = String(body.keyword || "").trim().toLowerCase().slice(0, 100);
     const location = String(body.location || "").trim().toLowerCase().slice(0, 80);
     const limit = Math.min(100, Math.max(10, Number(body.limit || 60)));
-    const feeds = await Promise.all([
-      fetchFeed("Remote OK", "https://remoteok.com/api", d => Array.isArray(d) ? d.slice(1) : []),
-      fetchFeed("Jobicy", "https://jobicy.com/api/v2/remote-jobs?count=50", d => Array.isArray(d.jobs) ? d.jobs : []),
-      fetchFeed("Arbeitnow", "https://www.arbeitnow.com/api/job-board-api?page=1", d => Array.isArray(d.data) ? d.data.filter((x: any) => x.remote === true) : []),
-      fetchFeed("Himalayas", "https://himalayas.app/jobs/api?limit=20", d => Array.isArray(d.jobs) ? d.jobs : []),
-      fetchWeWorkRemotely()
-    ]);
+    const approved = selectApprovedRemoteFeeds(registry || []);
+    const feeds = await Promise.all(approved.map((r: any) => {
+      if (r.source_name === "Jobicy") return fetchFeed("Jobicy", r.source_url, d => Array.isArray(d.jobs) ? d.jobs : Array.isArray(d.data) ? d.data : []);
+      return fetchFeed("Himalayas", r.source_url, d => Array.isArray(d.jobs) ? d.jobs : []);
+    }));
     const all = feeds.flatMap(x => x.jobs);
+    // Interleave source feeds before applying the shared result cap so earlier feeds do not consume every slot.
+    const sourceOrdered: any[] = [];
+    const maxFeedLength = Math.max(0, ...feeds.map(x => x.jobs.length));
+    for (let i = 0; i < maxFeedLength; i++) {
+      for (const feed of feeds) if (feed.jobs[i]) sourceOrdered.push(feed.jobs[i]);
+    }
     const seen = new Set<string>();
-    const filtered = all.filter((j: any) => {
+    const filtered = sourceOrdered.filter((j: any) => {
       const canonical = canonicalJobUrl(j.url);
       if (!canonical || seen.has(canonical)) return false;
       seen.add(canonical);
@@ -141,9 +160,9 @@ Deno.serve(async (req: Request) => {
       count: filtered.length, total_before_filters: all.length, results: filtered,
       feeds: feeds.map(x => ({ source: x.source, count: x.jobs.length, error: x.error || null })),
       retrieved_at: new Date().toISOString(),
-      note: "Public listings only. Himalayas results use their applicationLink. We Work Remotely items come from its public RSS feed; show source attribution and link back to We Work Remotely and the original listing. Listings must not be republished as original content. Confirm country eligibility explicitly: generic remote labels do not prove the role accepts the searched country. Keyword terms are matched together. Confirm deadlines, pay and employer on the original page. No applications are submitted."
-    });
+      note: "Only exact source-registry entries marked enabled, healthy and open_data are queried. Arbeitnow and We Work Remotely are excluded while permission is unresolved. Confirm country eligibility, current availability, deadlines, pay and official route on the original listing. No applications are submitted."
+    }, 200, origin);
   } catch (e) {
-    return json({ error: e instanceof Error ? e.message : "Discovery failed." }, 502);
+    return json({ error: e instanceof Error ? e.message : "Discovery failed." }, 502, origin);
   }
 });
