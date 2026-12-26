@@ -74,3 +74,21 @@ The test is intended to run after the draft SQL has been installed in an isolate
 - No live publisher API was called.
 - No registry permission, health or opportunity row was changed.
 - No PR merge, production release or scheduler run occurred.
+
+
+
+## Read-only production schema compatibility check — 2026-12-26
+
+A read-only inspection of the connected PostgreSQL 17 project confirmed the fields used by the draft RPC and fixtures are compatible with the current `public.sector_opportunities` table:
+
+- `match_explanation` is non-null `jsonb`, default `{}`; the draft's `jsonb_set` update is type-compatible.
+- `source_record_id`, `source_url`, `source_name`, `title`, `organization_id`, `source_verified` and `updated_at` exist with the expected types.
+- `eligibility_status` is non-null text, defaults to `unassessed`, and its check constraint accepts `unassessed`.
+- The fixture's `public_sector` sector is allowed; `source_url` must begin with HTTPS, which all fixtures satisfy. The intentionally mismatched example URL is still HTTPS and therefore valid as a negative provenance case.
+- The organization/source-record/duplicate-key fields used by the test align with the table's existing unique constraint on `(organization_id, duplicate_key)`.
+
+The production database does **not** currently have the `pgtap` extension installed (only `plpgsql` was returned by the read-only extension check). This is not a reason to install pgTAP in production. The test must install/use pgTAP only in the isolated local test database.
+
+The live database still exposes only the legacy function signature `mark_worldbank_source_verified(text[], timestamptz)`, with `SECURITY DEFINER` and `search_path=public, pg_temp`. The JSONB overload and its grants are not installed. The read-only inspection made no database changes.
+
+Local Supabase CLI, Deno and Docker executables were not available in the current execution environment. Consequently, no migration was generated, and no local database, pgTAP, Deno or Edge Function type-check test was run. The PR remains draft pending those checks.
