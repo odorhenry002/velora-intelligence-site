@@ -277,9 +277,10 @@ begin
     or v_row.current_status_verification is distinct from 'verified_open'
     or v_row.current_status_checked_at is null
     or v_eligibility is distinct from 'eligible_verified'
-    or (v_row.deadline_at is not null and v_row.deadline_at < now())
+    or v_row.deadline_at is null
+    or v_row.deadline_at < now()
   ) then
-    raise check_violation using message = 'Qualification requires trusted source verification, independently verified open status, evidence-backed eligibility and a non-expired deadline';
+    raise check_violation using message = 'Qualification requires trusted source verification, independently verified open status, evidence-backed eligibility and a known, non-expired deadline';
   end if;
 
   v_next_action := v_row.next_action;
