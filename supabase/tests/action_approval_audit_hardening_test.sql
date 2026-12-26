@@ -130,6 +130,8 @@ insert into public.organization_members(organization_id,user_id) values
  ('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
  ('11111111-1111-4111-8111-111111111111','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
 
+-- Reproduce a fresh production migration chain where the earlier suppression migration is still pending.
+\ir ../migrations/20261224235000_velora_email_suppressions.sql
 \ir ../migrations/20261226180000_harden_action_approval_and_audit.sql
 \ir ../migrations/20261226190000_trusted_business_outreach_enqueue.sql
 -- Match the live production status constraint and prove the migration adds the
