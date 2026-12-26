@@ -37,6 +37,8 @@ test("direct authenticated table writes cannot forge execution or receipt fields
   assert.match(migration, /before insert or update on public\.velora_submission_cases/i);
   assert.match(migration, /current_user in \('anon','authenticated'\)/);
   assert.match(migration, /new\.submitted_at is distinct from old\.submitted_at/);
+  assert.match(migration, /new\.execution_state is distinct from old\.execution_state/);
+  assert.match(migration, /execution_state:\s*"ready"/);
 });
 
 test("browser queue validates receipt candidate evidence without claiming independent verification", () => {
