@@ -330,23 +330,6 @@ export default {
         completed_at: iterationComplete ? new Date().toISOString() : null,
         last_error: null
       };
-      if (runId) {
-        const { data: ledgerRun, error: ledgerError } = await db.from("sector_source_runs").update({
-          status: "succeeded", fetched_count: notices.length, candidate_count: rows.length,
-          inserted_count: inserted, duplicate_count: Math.max(0, rows.length - inserted),
-          rejected_count: Math.max(0, notices.length - rows.length),
-          completed_at: new Date().toISOString(),
-          result_summary: { query, requested_days: days, limit: pageLimit, pages_fetched_this_batch: pagesFetched,
-            cumulative_pages_fetched: stateUpdate.pages_fetched, total_matching_notices: totalNoticeCount,
-            retrieved_notices_this_batch: notices.length, cumulative_retrieved_notices: stateUpdate.notices_fetched,
-            pagination_mode: "ITERATION", iteration_complete: iterationComplete, state_id: state.id }
-        }).eq("id", runId).select("id").maybeSingle();
-        if (ledgerError) throw ledgerError;
-        if (!ledgerRun) throw new Error("TED successful-run ledger update matched no row.");
-      }
-
-
-
       const completedAt = new Date().toISOString();
       const { data: registryHealth, error: registryHealthError } = await db.from("sector_source_registry")
         .update({ health_status: "healthy", last_checked_at: completedAt, last_success_at: completedAt, last_error: null })
@@ -360,6 +343,23 @@ export default {
         .select("id").maybeSingle();
       if (stateUpdateError) throw stateUpdateError;
       if (!committedState) throw new Error("TED iteration lease was lost before cursor commit; refusing to overwrite a newer worker cursor.");
+      if (runId) {
+        // This is deliberately the final database write: a run cannot be marked
+        // succeeded until publisher evidence, registry health and cursor commit
+        // have all completed successfully.
+        const { data: ledgerRun, error: ledgerError } = await db.from("sector_source_runs").update({
+          status: "succeeded", fetched_count: notices.length, candidate_count: rows.length,
+          inserted_count: inserted, duplicate_count: Math.max(0, rows.length - inserted),
+          rejected_count: Math.max(0, notices.length - rows.length),
+          completed_at: new Date().toISOString(),
+          result_summary: { query, requested_days: days, limit: pageLimit, pages_fetched_this_batch: pagesFetched,
+            cumulative_pages_fetched: stateUpdate.pages_fetched, total_matching_notices: totalNoticeCount,
+            retrieved_notices_this_batch: notices.length, cumulative_retrieved_notices: stateUpdate.notices_fetched,
+            pagination_mode: "ITERATION", iteration_complete: iterationComplete, state_id: state.id }
+        }).eq("id", runId).select("id").maybeSingle();
+        if (ledgerError) throw ledgerError;
+        if (!ledgerRun) throw new Error("TED successful-run ledger update matched no row.");
+      }
       return Response.json({
         ok: true, importer: "TED", organization_id: ORG_ID, run_id: runId, state_id: state.id,
         notices_returned: notices.length, valid_records: rows.length,
