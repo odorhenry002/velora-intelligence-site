@@ -181,10 +181,10 @@ check("opportunity metadata and evidence policy stay complete", () => {
 });
 
 check("action dispatch requires a durable workspace-owner approval record", () => {
-  assert.match(actionDispatcher, /action\\.approved_by!==org\\.owner_id\\|\\|!action\\.approved_at/);
+  assert.match(actionDispatcher, /action\.approved_by!==org\.owner_id\|\|!action\.approved_at/);
   assert.match(actionDispatcher, /event_type","human_approved"/);
-  assert.match(actionApprovalAuditMigration, /new\\.status := 'pending_approval'/);
-  assert.match(actionApprovalAuditMigration, /revoke all on table public\\.velora_action_audit from public, anon, authenticated/i);
+  assert.match(actionApprovalAuditMigration, /new\.status := 'pending_approval'/);
+  assert.match(actionApprovalAuditMigration, /revoke all on table public\.velora_action_audit from public, anon, authenticated/i);
   assert.match(actionApprovalAuditMigration, /Approved action content is immutable/);
 });
 
