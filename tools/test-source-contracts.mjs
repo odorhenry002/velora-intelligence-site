@@ -31,6 +31,8 @@ const collectionPolicy = read("docs/GLOBAL_OPPORTUNITY_COLLECTION_POLICY.md");
 const actionCentre = read("action-control-centre.html");
 const actionDispatcher = read("supabase/functions/velora-action-dispatcher/index.ts");
 const actionApprovalAuditMigration = read("supabase/migrations/20261226180000_harden_action_approval_and_audit.sql");
+const trustedOutreachMigration = read("supabase/migrations/20261226190000_trusted_business_outreach_enqueue.sql");
+const trustedOutreachWorker = read("supabase/functions/velora-business-outreach-enqueue/index.ts");
 const commercialLifecycle = read("supabase/migrations/20261218210000_commercial_application_contract_lifecycle.sql");
 const submissionEvidence = read("supabase/migrations/20261220160000_evidence_backed_portal_submission_confirmation.sql");
 const submissionHandoffGuard = read("supabase/migrations/20261220170000_require_completed_handoff_for_submitted.sql");
@@ -210,6 +212,24 @@ check("action dispatch requires a durable workspace-owner approval record", () =
   assert.match(emailSender, /db\.rpc\("velora_finalize_auto_email_send"/);
   assert.doesNotMatch(emailSender, /category==="job_application"/);
   assert.doesNotMatch(emailSender, /event_type:"email_provider_accepted"/);
+});
+
+check("trusted business outreach producer is owner-gated, idempotent, bounded and queue-only", () => {
+  assert.match(trustedOutreachMigration, /create or replace function public\.enforce_sales_prospect_approval/);
+  assert.match(trustedOutreachMigration, /Only the workspace owner may verify or approve contact-critical prospect fields/);
+  assert.match(trustedOutreachMigration, /create or replace function public\.velora_enqueue_trusted_business_outreach\(/);
+  assert.match(trustedOutreachMigration, /create or replace function public\.velora_enqueue_trusted_business_outreach_batch\(/);
+  assert.match(trustedOutreachMigration, /velora_auto_email_enqueue_one_initial_per_prospect/);
+  assert.match(trustedOutreachMigration, /prospect_verified', true/);
+  assert.match(trustedOutreachMigration, /prospect_email/);
+  assert.match(trustedOutreachMigration, /velora_authorize_auto_email_action/);
+  assert.match(trustedOutreachMigration, /velora_email_suppressions/);
+  assert.match(trustedOutreachMigration, /Message content requires human review/);
+  assert.match(trustedOutreachWorker, /VELORA_OUTREACH_ENQUEUE_SECRET/);
+  assert.match(trustedOutreachWorker, /x-velora-outreach-enqueue-secret/);
+  assert.match(trustedOutreachWorker, /velora_enqueue_trusted_business_outreach_batch/);
+  assert.doesNotMatch(trustedOutreachWorker, /gmail\.googleapis\.com\/gmail\/v1\/users\/me\/messages\/send/);
+  assert.match(supabaseConfig, /\[functions\.velora-business-outreach-enqueue\]\s+verify_jwt = false/);
 });
 
 check("Action Centre starts the deployed Gmail OAuth function", () => {
