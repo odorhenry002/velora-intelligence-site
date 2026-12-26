@@ -13,7 +13,7 @@
 <p class="small">This portal is read-only. It does not collect payments. Contact Velora using your established business contact for corrections or payment instructions.</p>
 </div></main>
 <script type="module">
-import{isProviderConfirmedReceipt,providerReceiptDisplayStatus}from"./assets/js/provider-confirmed-revenue.mjs";
+import{isProviderConfirmedReceipt}from"./assets/js/provider-confirmed-revenue.mjs";
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 const db=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
