@@ -120,11 +120,12 @@ drop policy if exists sector_opportunities_update_member on public.sector_opport
 create or replace function public.velora_guard_sector_source_registry_rights()
 returns trigger
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 begin
-  if coalesce(auth.role(), '') = 'service_role' then
+  if current_user in ('postgres', 'service_role')
+     or coalesce(auth.role(), '') = 'service_role' then
     return new;
   end if;
 
