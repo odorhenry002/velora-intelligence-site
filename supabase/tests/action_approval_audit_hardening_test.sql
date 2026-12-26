@@ -62,14 +62,14 @@ alter table public.velora_action_audit enable row level security;
 create policy org_member_select on public.organization_members for select to authenticated
   using (user_id = (select auth.uid()));
 create policy action_member_select on public.velora_action_requests for select to authenticated
-  using (exists (select 1 from public.organization_members m where m.organization_id=organization_id and m.user_id=(select auth.uid())));
+  using (exists (select 1 from public.organization_members m where m.organization_id=velora_action_requests.organization_id and m.user_id=(select auth.uid())));
 create policy action_member_insert on public.velora_action_requests for insert to authenticated
-  with check (created_by=(select auth.uid()) and exists (select 1 from public.organization_members m where m.organization_id=organization_id and m.user_id=(select auth.uid())));
+  with check (created_by=(select auth.uid()) and exists (select 1 from public.organization_members m where m.organization_id=velora_action_requests.organization_id and m.user_id=(select auth.uid())));
 create policy action_owner_update on public.velora_action_requests for update to authenticated
-  using (exists (select 1 from public.organizations o where o.id=organization_id and o.owner_id=(select auth.uid())))
-  with check (exists (select 1 from public.organizations o where o.id=organization_id and o.owner_id=(select auth.uid())));
+  using (exists (select 1 from public.organizations o where o.id=velora_action_requests.organization_id and o.owner_id=(select auth.uid())))
+  with check (exists (select 1 from public.organizations o where o.id=velora_action_requests.organization_id and o.owner_id=(select auth.uid())));
 create policy audit_member_select on public.velora_action_audit for select to authenticated
-  using (exists (select 1 from public.organization_members m where m.organization_id=organization_id and m.user_id=(select auth.uid())));
+  using (exists (select 1 from public.organization_members m where m.organization_id=velora_action_requests.organization_id and m.user_id=(select auth.uid())));
 create policy "members create action audit" on public.velora_action_audit for insert to authenticated
   with check (actor_id=(select auth.uid()));
 
