@@ -1,5 +1,139 @@
 # VELORA FINALISATION AND PRODUCTION READINESS REPORT
 
+## Latest live audit refresh — 26 December 2026 (current verified snapshot)
+
+### Executive decision
+
+**NOT PRODUCTION READY.** No PR was merged, no production migration was applied, no Supabase function was deployed, no Vercel deployment was triggered, and no live email, application, payment, merchant authorization or customer contact was performed by this audit. The GitHub Pages workflow did automatically deploy main commit `c283aa669dc6b04ab4d01eca79ad24eb251e9927`; that commit only added the outbound HTTP-handler test file and did not change application runtime code.
+
+There is no defensible overall implementation percentage yet. **0 of 18 acceptance criteria can currently be labelled fully production-verified** because realistic staging, independent review, Vercel preview from the correct repository, production migrations, rollback and end-to-end live verification remain incomplete. Branch CI evidence is recorded separately below; it is not production acceptance.
+
+### Repository, hosting and CI baseline
+
+- Current `main`: `c283aa669dc6b04ab4d01eca79ad24eb251e9927`. It is one commit ahead of the previously audited `977bf603ca23a3db6f5da5ac448f79ef05c1596d`; the delta is one added test file, `supabase/functions/_shared/outbound-email-route-handlers.test.ts`.
+- Main commit validation passed: health check run `51911829103`, GitHub Pages deployment run `51911829146`, and source validation run `51911829187`. The Pages deployment log reports the configured URL as `https://velora-intelligence-org.github.io/velora-intelligence-site/`.
+- The main `site-health.yml` still probes the legacy personal-account Pages hostname on scheduled/workflow-run events. PR #82 changes it to the actual organisation Pages URL, but its exact-head Actions run is `action_required` with no jobs; that fix is not CI-verified.
+- The Vercel project remains linked in deployment metadata to `odorhenry002/velora-intelligence-site`, not the required `velora-intelligence-org/velora-intelligence-site`. Its latest production deployment inspected is READY but built from old SHA `07430895c06faffd076fbdf27052d57cd75de446`. No Vercel deployment was found for current main SHA `c283aa669dc6b04ab4d01eca79ad24eb251e9927`. Vercel reports SSO protection for all deployments except custom domains and `live:false`; the custom production domain exists, but this is not evidence of a current-main release.
+- Current Supabase Edge Function inventory: **72 functions, all 72 reported ACTIVE**. ACTIVE is deployment state only, not end-to-end health.
+- Branch protection and required-reviewer configuration remain NOT VERIFIED because the available GitHub connector does not expose the required ruleset/branch-protection read.
+
+### Live Supabase data and opportunity coverage
+
+| Measure | Current read-only result |
+|---|---:|
+| `sector_opportunities` | 62,295 |
+| Source-verified opportunity records | 5,189 |
+| Verified-open opportunity status | 932 |
+| Verified-not-open opportunity status | 79 |
+| `sector_source_registry` entries | 91 |
+| Enabled source entries | 12 |
+| Healthy source entries | 38 |
+| Open-data rights entries | 19 |
+| Country-sector coverage rows | 4,233 |
+| Countries represented in coverage catalogue | 249 |
+| Country-sector rows assessed | 0 (all 4,233 are `not_assessed`) |
+
+Registry health, enabled state, rights status, recent source runs and verified opportunity status are separate dimensions. A country catalogue entry is not evidence of active source coverage. The source-run inventory shows only a subset of named feeds with successful recent runs; no global coverage claim is justified.
+
+### Application execution and receipt integrity
+
+- `job_applications`: 3,272 records; 2 have `submission_route_verified=true`; 0 have `adapter_verified=true`.
+- `velora_portal_submission_attempts`: 1 attempt is in `unknown` status. It is not a confirmed submission and must be reconciled against the destination before any retry.
+- `application_preparation_jobs`: 2,107 queued jobs have `available_at` in 2099; 252 are ready. The scheduled application preparer is disabled.
+- The single application profile has browser automation and run-when-online enabled, but `auto_submit_enabled=false` and `require_approval_for_portal=true`; automatic submission is therefore not enabled by profile policy.
+- Production `velora-automation-approval` v10 still writes the approval decision and audit event separately; deployed `velora-browser-agent-queue` v10 lacks the approval-stamp claim gate from PR #91. The three PR #91 migrations (`20261225160000`, `20261225170000`, `20261226030000`) are absent from production migration history. PR #91's atomic approval/audit and owner-stamp fixes passed exact-head CI, but remain draft and not deployed.
+- All 4,112 rows in `automation_jobs` currently belong to `source_opportunity_triage`; there are no existing application-submission task-family rows in that table. No application was submitted during this audit.
+
+### Outbound email
+
+- Production communication policies keep email, automatic sending and auto-negotiation disabled; external-message approval is required and the automatic daily cap is zero. The sender cron is disabled.
+- Deployed `velora-email-auto-sender` v22 has no suppression-table or live-prospect lookup in its deployed source. Its current pause check only pauses when the secret equals `true`; an unset or malformed value does not fail closed.
+- Deployed `velora-action-dispatcher` v7 uses wildcard CORS and has no suppression lookup in its deployed source.
+- Deployed `velora-email-reply-monitor` v6 does not contain the pending-notification revisit/reconciliation logic now present in repository code.
+- Production lacks `velora_email_suppressions` and `velora_email_delivery_review`; the associated production suppression schema/RPC is not deployed.
+- PR #85 is the authoritative route-test candidate. Exact-head run `51913233232` passed all five jobs on `f60cf748b0a73338d5c86b88bbe646872cf4fa25`. The actual HTTP-handler suite passed 19/19 tests for both routes, including suppression, failed lookup, missing/unverified/unapproved/do-not-contact prospects, claimed actions, concurrency, valid mock-provider invocation and unknown CORS origins. The broader outbound helper suite passed 88 tests and the review-handler suite passed 10 tests. Tests used mocks and a sanitized environment; no Gmail call or real email was made.
+- PR #97 was closed as a duplicate of #85 because its pause helper and regression test were byte-for-byte identical. Keep email disabled until migration, reviewed code, production function deployment and live no-send verification are complete.
+
+### Source rights and CanadaBuys
+
+- Deployed `velora-scheduled-worldbank-discovery` v17 is byte-for-byte identical to the registry-gated implementation in PR #90. The exact production World Bank registry row is disabled/degraded, so the function should skip before publisher access.
+- Deployed `velora-scheduled-remote-work-discovery` v24 checks exact Jobicy and Himalayas registry entries for enabled/open-data/healthy status and does not fetch Remote OK. Earlier source-run totals did not prove a Remote OK request; that inference is withdrawn.
+- A remaining production tenant-isolation defect exists in `freelance-discovery` v19: when no `VELORA INTELLIGENCE` workspace membership is found, it falls back to `memberships[0]`. PR #90 changes this to fail closed. Its exact-head run `51910183518` passed all five jobs on `a1f3831137c5cf47c46ca92632aba3ecb65d1c95`. PR #99 was closed as a duplicate because its World Bank implementation is already included in #90.
+- CanadaBuys CSV import schedule is active but its latest recorded run (25 Dec 14:00 UTC) failed with `job startup timeout`; official reconciliation schedule is disabled and its latest recorded run also failed with startup timeout. CanadaBuys triage refresh last succeeded on 26 Dec 07:10 UTC.
+- PR #96 exact-head run `51909174293` passed all six jobs on `43471b8ce5a80095fba16934b48746d100bf9969`. It covers null/malformed/expired dates and explicit open/closed states. Important limitation: its PostgreSQL 17 test builds a minimal hand-written `sector_opportunities` fixture; it is not a production-equivalent schema/policy clone and does not satisfy the staging migration gate.
+
+### Revenue, payments and commerce
+
+| Measure | Current read-only result |
+|---|---:|
+| `global_revenue_pipeline` | 25,829 |
+| `global_sales_prospects` | 17 |
+| `commercial_proposals` | 0 |
+| `commercial_contracts` | 0 |
+| `global_revenue_channels` | 12 |
+| `store_products` | 6 |
+| `store_orders` | 10 (all pending) |
+| `global_revenue_ledger` | 0 |
+
+- Deployed `paystack-webhook` v18 still hardcodes the historical workspace UUID when writing receipts. Deployed `store-admin-ops` v12 does not include the canonical Vercel production origin in its CORS allowlist.
+- PR #98 fixes dynamic workspace resolution, provider-confirmed receipt validation, idempotency, exact Vercel CORS and the read-only revenue snapshot. Exact-head run `51911743879` passed all six jobs on `d0c0bc65d0f408d1f8982cb8b36f7977f42a7d83`. Production migration `20261226170000` is not applied. No ledger-backed revenue exists; pending order value is not revenue.
+- PR #60 (Shopify OAuth callback/Vault finalisation) is merged and its exact-head CI passed. However production migration `20261224180000_shopify_oauth_finalize` is absent, the `commerce-connection-callback` Edge Function is not deployed, and there are zero Shopify connection records. Shopify is implemented in repository code and CI-tested, not production-deployed or live-verified.
+- One Gmail connection is recorded as connected. No Shopify connection is recorded.
+- PR #100 restores the deployed generic `velora-platform-connection` v2 source into Git. The deployed function already allows the actual canonical Vercel origin `https://velora-intelligence-site.vercel.app`; the PR removes an unconfigured `-org` alias and restores source control only. Exact-head run `51913830165` passed all five jobs on `8fe942338421e915ba0148f2d2f3e2529116d491`. No OAuth connection or token operation occurred.
+
+### Cron reliability and performance
+
+- 24 cron schedules are active and 3 are disabled.
+- In the last 7 days, 21,908 cron runs were recorded: 21,283 succeeded and 625 failed (2.85% failures).
+- All 625 failures clustered on 25 Dec between 11:30 and 16:59 UTC: 614 startup timeouts and 11 statement timeouts. Statement timeouts were 4 each for opportunity-task-generator and revenue-pipeline-sync, and 3 for CanadaBuys triage. The three jobs subsequently recorded successes on 26 Dec, including opportunity-task-generator and revenue-pipeline-sync at 07:15 UTC.
+- The email auto-sender, application preparer and CanadaBuys official reconciliation schedules are disabled. No one-million-search-per-second or 20,000-application-per-day capacity claim is supported by a benchmark.
+
+### Security, backups and release controls
+
+- Supabase security advisor reports 10 SECURITY DEFINER functions executable by authenticated users and 15 RLS-enabled tables without policies. Catalog ACL checks on the inspected no-policy tables show no anon/authenticated grants, consistent with service-role-only use; this is not a blanket finding of exploitable exposure. Review each function/caller individually.
+- Leaked-password protection is disabled and remains a security configuration item.
+- No production-equivalent staging database, production backup/restore rehearsal, rollback rehearsal or end-to-end Vercel preview is evidenced.
+- No branch-protection/ruleset verification or independent security review of the current release PRs is evidenced.
+
+### Current PR disposition
+
+| PR | Current disposition | Exact-head evidence / remaining gate |
+|---|---|---|
+| #56 | Closed, unmerged; superseded by #90 | Older source-rights branch; CI passed on its historical head. |
+| #57 | Closed, unmerged; superseded by #85 | Earlier email-safety branch; historical CI passed. |
+| #58 | Closed, unmerged | Historical CI failed; do not revive duplicate implementation. |
+| #59 | Closed, unmerged | No exact-head run observed; suppression/reconciliation code is in main, but production schema/functions are absent. |
+| #60 | Merged | CI passed; production callback/migration still absent. |
+| #61 | Closed, unmerged; superseded by #88 | Historical preparation CI passed; #88 is the current hardened candidate. |
+| #62 | Closed, unmerged; dependent on #59 branch | Historical migration-test alignment CI passed; #85's current workflow exercises the migration fixture. |
+| #63 | Closed, unmerged; superseded by #96 | #96 is cleanly based on main; its test fixture is not a production clone. |
+| #82 | Open | Pages hostname fix; Actions `action_required`, no jobs. |
+| #85 | Open draft | All five exact-head CI jobs pass; independent review and staging outstanding. |
+| #87 | Open draft | Five jobs passed on `ffa83cac70d562357600a8200ba3a3957e0afbd2`; mocked Grants.gov tests only. |
+| #88 | Open draft | Five jobs passed on `4214a8d0cffbdf0ea4f56c17e88d1dea8399297e`; mocked provider/persistence only; preparer cron remains disabled. |
+| #90 | Open draft | Five jobs passed; fail-closed freelance workspace membership fix remains unreviewed. |
+| #91 | Open draft | Atomic approval/audit and claim-stamp tests pass; production migrations/functions remain old. |
+| #96 | Open draft | Six jobs passed; minimal fixture only, not production-equivalent staging. |
+| #98 | Open draft | Six jobs passed; provider receipt and revenue dashboard code not deployed. |
+| #100 | Open draft | Five jobs passed; generic platform connection source restoration only. |
+| #101 | Open draft | Five jobs passed after fixing one relative link; directory only, no browser-render verification. |
+| #97 | Closed duplicate of #85 | Identical pause helper and test. |
+| #99 | Closed duplicate of #90 | Identical World Bank implementation and type-check coverage. |
+
+All current release PRs remain unmerged. Their exact-head CI is useful evidence but does not replace independent review or production-equivalent staging. Branches based on the prior main SHA are one commit behind current main; confirm base alignment before any merge decision.
+
+### Release decision and next blockers
+
+1. Keep email and application auto-submission disabled. Do not enable live workflows while deployed Edge Functions and database migrations lag the reviewed code.
+2. Complete independent security review for #85, #90, #91, #96 and #98; include #100 and #101 in their relevant review scopes.
+3. Obtain a realistic isolated staging copy of production schema, RLS, grants, Auth, Vault and relevant data. Rehearse every migration there; the current disposable PostgreSQL fixtures are not substitutes.
+4. Align the Vercel project to the correct organisation repository and produce a preview from current main; test it functionally before any production promotion.
+5. Resolve the CanadaBuys importer startup failure and validate the official reconciliation path in staging.
+6. Reconcile the one unknown application attempt against the destination before retrying.
+7. Verify backup/restore, rollback, monitoring and branch-protection requirements.
+8. Obtain explicit owner approval before any production migration, Supabase function deployment, Vercel production promotion, schedule/policy activation or external action.
+
+
 ## Executive summary
 
 - **Overall completion:** 11% of the 18 release acceptance criteria are fully evidenced (2 passed, 7 partially evidenced, 9 blocked/not met). This is a strict release-readiness measure, not a measure of how much code exists.
