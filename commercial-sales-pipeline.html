@@ -61,31 +61,23 @@
 <section class="panel"><h2>How to turn a lead into money</h2><ol><li>Qualify the buyer's actual requirement, budget, timeline and authority.</li><li>Verify the supplier, product specifications, availability, delivery terms and compliance evidence.</li><li>Agree the fee, who pays it, when it becomes payable, and what counts as a completed introduction or transaction.</li><li>Obtain the required written approval and signed agreement before acting as an intermediary.</li><li>Issue an invoice when due and record the payment only after reconciliation.</li></ol><p class="small">Velora does not guarantee deal flow or revenue. External outreach, bids, supplier commitments, signatures and payments remain subject to your approval.</p></section>
 </main>
 <script type="module">
+import{isProviderConfirmedReceipt,providerReceiptDisplayStatus}from"./assets/js/provider-confirmed-revenue.mjs";
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 const db=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
 const $=id=>document.getElementById(id);let session=null,orgId=null,deals=[],opportunityOptions=[],sourcingOptions=[],ledgerRows=[];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2});
-function providerVerifiedReceipt(r){
- if(r?.entry_type!=='receipt'||r?.status!=='verified')return false;
- try{
-  const e=typeof r.evidence_notes==='string'?JSON.parse(r.evidence_notes):r.evidence_notes;
-  return !!e&&typeof e==='object'&&e.provider==='Paystack'&&e.paystack_domain==='live'&&
-   ['server_to_server_success','owner_reconciliation_server_to_server_success'].includes(e.verification)&&
-   e.transaction_id!==undefined&&e.transaction_id!==null&&String(e.transaction_id).length>0;
- }catch{return false;}
-}
 const stages=['discovered','qualifying','contacted','negotiating','proposal_sent','won','lost','on_hold'];
 const stageLabel=s=>s.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
 function status(s){$('status').textContent=s}
 
 function renderLedger(){
  const sums={forecast:{},agreed:{},invoiced:{},received:{}};
- ledgerRows.forEach(r=>{const k=r.currency_code;const b=r.entry_type==='expected_commission'?'forecast':r.entry_type==='commission_agreement'?'agreed':r.entry_type==='invoice'?'invoiced':providerVerifiedReceipt(r)?'received':null;if(b)sums[b][k]=(sums[b][k]||0)+Number(r.amount)});
+ ledgerRows.forEach(r=>{const k=r.currency_code;const b=r.entry_type==='expected_commission'?'forecast':r.entry_type==='commission_agreement'?'agreed':r.entry_type==='invoice'?'invoiced':isProviderConfirmedReceipt(r)?'received':null;if(b)sums[b][k]=(sums[b][k]||0)+Number(r.amount)});
  const show=o=>Object.entries(o).map(([k,v])=>k+' '+fmt(v)).join(' · ')||'0';
  $('ledgerMetrics').innerHTML=[['Forecast',show(sums.forecast)],['Agreed',show(sums.agreed)],['Invoiced',show(sums.invoiced)],['Provider-confirmed receipts',show(sums.received)]].map(([k,v])=>'<div class="metric"><strong>'+esc(v)+'</strong><span class="small">'+esc(k)+'</span></div>').join('');
  $('ledgerDeal').innerHTML='<option value="">No linked deal</option>'+deals.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.title)+'</option>').join('');
- $('ledgerRows').innerHTML=ledgerRows.map(r=>'<tr><td>'+esc(r.event_date)+'<div><b>'+esc(r.title)+'</b></div><div class="small">Due: '+esc(r.due_date||'—')+'</div></td><td>'+esc(deals.find(d=>d.id===r.deal_id)?.title||'Unlinked')+'<div class="small">'+esc(r.counterparty_name||'')+'</div></td><td>'+esc(r.entry_type.replaceAll('_',' '))+'<div class="small"><span class="tag">'+esc(r.entry_type==='receipt'?(providerVerifiedReceipt(r)?'provider confirmed':'reported / excluded'):r.status)+'</span></div></td><td>'+esc(r.currency_code)+' '+fmt(r.amount)+'</td><td>'+esc(r.invoice_reference||'')+' '+esc(r.payment_reference||'')+(r.evidence_url?'<div><a href="'+esc(r.evidence_url)+'" target="_blank" rel="noopener">Evidence</a></div>':'')+'</td><td>'+(r.entry_type==='receipt'?(providerVerifiedReceipt(r)?'Provider-confirmed':'Reported / unverified — excluded from revenue'):r.entry_type==='invoice'?'<button class="btn alt" data-print-invoice="'+esc(r.id)+'">Print / Save PDF</button>':r.status==='verified'?'Evidence verified':'—')+'</td></tr>').join('')||'<tr><td colspan="6">No revenue entries recorded yet.</td></tr>';
+ $('ledgerRows').innerHTML=ledgerRows.map(r=>'<tr><td>'+esc(r.event_date)+'<div><b>'+esc(r.title)+'</b></div><div class="small">Due: '+esc(r.due_date||'—')+'</div></td><td>'+esc(deals.find(d=>d.id===r.deal_id)?.title||'Unlinked')+'<div class="small">'+esc(r.counterparty_name||'')+'</div></td><td>'+esc(r.entry_type.replaceAll('_',' '))+'<div class="small"><span class="tag">'+esc(r.entry_type==='receipt'?(isProviderConfirmedReceipt(r)?'provider confirmed':'reported / excluded'):r.status)+'</span></div></td><td>'+esc(r.currency_code)+' '+fmt(r.amount)+'</td><td>'+esc(r.invoice_reference||'')+' '+esc(r.payment_reference||'')+(r.evidence_url?'<div><a href="'+esc(r.evidence_url)+'" target="_blank" rel="noopener">Evidence</a></div>':'')+'</td><td>'+(r.entry_type==='receipt'?(isProviderConfirmedReceipt(r)?'Provider-confirmed':'Reported / unverified — excluded from revenue'):r.entry_type==='invoice'?'<button class="btn alt" data-print-invoice="'+esc(r.id)+'">Print / Save PDF</button>':r.status==='verified'?'Evidence verified':'—')+'</td></tr>').join('')||'<tr><td colspan="6">No revenue entries recorded yet.</td></tr>';
  document.querySelectorAll('[data-print-invoice]').forEach(b=>b.onclick=()=>printInvoice(b.dataset.printInvoice));
 }
 function printInvoice(id){
