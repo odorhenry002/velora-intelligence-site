@@ -3,11 +3,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 const env = (k: string) => Deno.env.get(k) || "";
 const secretKey = () => env("SUPABASE_SERVICE_ROLE_KEY") || env("SUPABASE_SECRET_KEY") || (() => { try { return JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}").default || ""; } catch { return ""; } })();
 const publishableKey = () => env("SUPABASE_ANON_KEY") || env("SUPABASE_PUBLISHABLE_KEY") || (() => { try { return JSON.parse(env("SUPABASE_PUBLISHABLE_KEYS") || "{}").default || ""; } catch { return ""; } })();
-const allowedOrigins = new Set(["https://odorhenry002.github.io","https://velora-intelligence-site.netlify.app","https://velora-intelligence-site.vercel.app","https://velora-intelligence-site-org.vercel.app"]);
-const appUrl = env("VELORA_ACCOUNT_CENTRE_URL") || "https://odorhenry002.github.io/velora-intelligence-site/account-centre.html";
+const allowedOrigins = new Set(["https://odorhenry002.github.io","https://velora-intelligence-org.github.io","https://velora-intelligence-site.netlify.app","https://velora-intelligence-site.vercel.app","https://velora-intelligence-site-org.vercel.app"]);
+const appUrl = env("VELORA_ACCOUNT_CENTRE_URL") || "https://velora-intelligence-org.github.io/velora-intelligence-site/platform-connections.html";
 const cors = (req: Request) => {
   const origin = req.headers.get("Origin") || "";
-  return { "Access-Control-Allow-Origin": allowedOrigins.has(origin) ? origin : "https://odorhenry002.github.io",
+  return { "Access-Control-Allow-Origin": allowedOrigins.has(origin) ? origin : "https://velora-intelligence-org.github.io",
     "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info",
     "Access-Control-Allow-Methods":"GET, POST, OPTIONS", "Vary":"Origin" };
 };
