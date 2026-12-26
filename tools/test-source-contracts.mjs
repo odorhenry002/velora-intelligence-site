@@ -24,6 +24,8 @@ const providerAccessMigration = read("supabase/migrations/20261222120000_velora_
 const supabaseConfig = read("supabase/config.toml");
 const paystackInit = read("supabase/functions/paystack-initialize/index.ts");
 const paystackVerify = read("supabase/functions/paystack-verify/index.ts");
+const paystackWebhook = read("supabase/functions/paystack-webhook/index.ts");
+const storeAdminOps = read("supabase/functions/store-admin-ops/index.ts");
 const rlsMigration = read("supabase/migrations/20261218180000_restrict_workspace_rpc_and_split_owner_policies.sql");
 const metadataMigration = read("backend/supabase/global-opportunity-metadata.sql");
 const collectionPolicy = read("docs/GLOBAL_OPPORTUNITY_COLLECTION_POLICY.md");
@@ -412,6 +414,23 @@ check("only live server-to-server Paystack evidence can verify receipts or unloc
   assert.match(storeRevenueControl, /function isProviderPaidOrder\(order\)/);
   assert.match(storeRevenueControl, /verifiedReceipts/);
   assert.match(storeRevenueControl, /Only provider-confirmed live Paystack receipts count as revenue or unlock delivery/);
+});
+
+
+check("Paystack owner reconciliation remains live-only and writes verified revenue", () => {
+  assert.match(storeAdminOps, /tx\\.domain!==\\\"live\\\"/);
+  assert.match(storeAdminOps, /status:\\\"verified\\\"/);
+  assert.match(storeAdminOps, /verified_by:user\\.id/);
+  assert.match(storeAdminOps, /global_revenue_ledger/);
+  assert.match(storeAdminOps, /onConflict:\\\"organization_id,store_order_id\\\"/);
+  assert.match(storeAdminOps, /isLivePaystackReceiptEvidence/);
+  assert.match(storeAdminOps, /Delivery requires a matching provider-confirmed live Paystack receipt/);
+  assert.ok(storeAdminOps.includes("receipt.payment_reference!==order.paystack_reference"));
+  assert.ok(storeAdminOps.includes("expectedMinorAmount!==Number(order.amount_kobo)"));
+  assert.ok(storeAdminOps.includes(".eq(\\\"organization_id\\\",orgs[0].id)"));
+  assert.match(storeAdminOps, /\\.eq\\(\\\"entry_type\\\",\\\"receipt\\\"\\)[\\s\\S]*?\\.eq\\(\\\"status\\\",\\\"verified\\\"\\)/);
+  assert.match(paystackWebhook, /validPaystackSignature/);
+  assert.match(paystackWebhook, /tx\\?\\.domain !== \\"live\\"|tx\\.domain !== \\"live\\"/);
 });
 
 console.log("Velora source contract checks passed: " + checks.length);
