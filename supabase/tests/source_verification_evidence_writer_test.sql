@@ -81,6 +81,30 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
+    update public.sector_source_registry set source_name='Renamed trusted publisher'
+    where source_name='TED Europe public procurement Search API';
+    raise exception 'member renamed trusted publisher';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.sector_source_registry set source_url='https://attacker.example/feed'
+    where source_name='TED Europe public procurement Search API';
+    raise exception 'member changed trusted publisher endpoint';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.sector_source_registry set organization_id='15a8985d-8fd7-49bb-bf62-dc23e1b6fa59'
+    where source_name='TED Europe public procurement Search API';
+    raise exception 'member moved trusted publisher to another workspace';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.sector_source_registry set freshness_sla_hours=999
+    where source_name='TED Europe public procurement Search API';
+    raise exception 'member changed trusted publisher freshness SLA';
+  exception when insufficient_privilege then null;
+  end;
+  begin
     insert into public.sector_source_registry
       (organization_id,sector,source_name,source_type,source_url,enabled,health_status,rights_status,adapter_version)
     values
