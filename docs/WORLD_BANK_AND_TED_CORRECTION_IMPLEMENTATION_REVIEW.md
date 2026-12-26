@@ -120,3 +120,12 @@ A further read-only inspection of `.github/workflows/site-validation.yml` found 
 The existing `validate-source` job already provisions Deno v2 and runs several Deno tests, but it does not include `supabase/tests/source_importer_ordering_test.ts` or type-check the two corrected TED/World Bank importer files. To obtain authoritative CI evidence, the workflow trigger and test commands must be introduced on a branch from which GitHub will load the workflow (normally the PR base/default branch), then the importer test and both function checks must be added. A workflow edit made only on PR #103's head cannot be relied on to bootstrap its own pull-request run.
 
 The container runtime was also checked independently: Node.js 22 and npm are present; Deno, Docker, Supabase CLI, psql and pg_prove are absent. No dependencies were installed and no local test or database was started. This remains a tooling/CI trigger gap, not a passing test result.
+
+
+## CI workflow correction — 2026-12-26
+
+Updated the workflow on PR #103's base branch, `feature/global-country-sector-platform-channel-coverage`, rather than only on PR #103's head. The pull-request trigger now includes that exact base branch. The existing validation job now also runs:
+- `deno check --no-lock` against the corrected TED and World Bank importer Edge Functions.
+- `deno test --no-check supabase/tests/source_importer_ordering_test.ts`.
+
+This is a CI configuration change only. It does not deploy either function, apply the draft RPC/migration, or modify production. The workflow change is committed to the base branch in commit `750fd1d5a6456d89589fb5445c9de9e5091d0c47`. A follow-up commit on the PR head is being used to refresh the open PR so GitHub can evaluate the newly available base-branch workflow. Actual CI results must still be inspected before calling any test passed.
