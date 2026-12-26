@@ -54,8 +54,9 @@ jobs:
           PGPORT: 5432
           PGUSER: postgres
           PGPASSWORD: postgres
-          PGDATABASE: velora_test
-        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/opportunity_verification_write_guards_test.sql
+        run: |
+          createdb -h localhost -U postgres opportunity_verification_test
+          psql -h localhost -U postgres -d opportunity_verification_test -v ON_ERROR_STOP=1 -f supabase/tests/opportunity_verification_write_guards_test.sql
 
   validate-source:
     runs-on: ubuntu-latest
