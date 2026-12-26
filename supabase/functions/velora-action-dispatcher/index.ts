@@ -65,6 +65,10 @@ Deno.serve(async(req:Request)=>{
  const {data:org}=await db.from("organizations").select("id,owner_id").eq("id",action.organization_id).maybeSingle();
  if(!org||org.owner_id!==userData.user.id)return json(req,403,{error:"Workspace owner approval required"});
  if(action.status!=="approved")return json(req,409,{error:"Action must be approved before execution"});
+ if(action.approved_by!==org.owner_id||!action.approved_at)return json(req,409,{error:"A recorded workspace-owner approval is required before execution"});
+ const {data:approvalEvent,error:approvalAuditError}=await db.from("velora_action_audit").select("id").eq("organization_id",action.organization_id).eq("action_request_id",action.id).eq("actor_id",org.owner_id).eq("event_type","human_approved").limit(1).maybeSingle();
+ if(approvalAuditError)return json(req,503,{error:"Could not verify the durable owner-approval audit event"});
+ if(!approvalEvent)return json(req,409,{error:"The action has no matching durable workspace-owner approval event"});
  if(action.executed_at)return json(req,409,{error:"This action already has an execution record",result:action.result});
  if(body.mode==="email_send"){
    if(!["email","negotiation"].includes(action.action_type))return json(req,400,{error:"This action is not an email or negotiation message"});
