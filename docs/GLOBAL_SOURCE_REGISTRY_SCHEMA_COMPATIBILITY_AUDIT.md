@@ -23,11 +23,11 @@ The live `public.sector_source_registry` table has 24 existing columns. The cand
 - The existing sector constraint is a 17-value internal taxonomy. ISIC Rev.4 A-U codes remain additive and do not replace the existing sector field.
 - Existing RLS is workspace-scoped for ordinary source registry access. Membership-based UPDATE policy is not, by itself, a field-level lifecycle authorization rule.
 - `public.record_sector_source_run(...)` accepts caller-supplied statuses and counts; those rows are operational telemetry, not independent proof of source delivery.
-- The table's existing TRUNCATE grants to `anon` and `authenticated` remain a separate high-priority privilege issue. This PR does not change those grants; address them in a dedicated, separately tested security migration.
+- A fresh read-only grants query confirmed `anon` had REFERENCES, TRIGGER and TRUNCATE, while `authenticated` had TRUNCATE, REFERENCES and TRIGGER in addition to workspace CRUD. These privileges are not needed for normal RLS-scoped use.
 
 ## Branch-only migration test coverage
 
-A new isolated PostgreSQL 17 workflow reconstructs the observed 24-column registry shape, applies the candidate migration, reapplies it to check idempotency, and tests:
+A new isolated PostgreSQL 17 workflow reconstructs the observed 24-column registry shape and observed unsafe table grants, applies the metadata migration, reapplies it to check idempotency, applies the least-privilege grant correction, and tests:
 
 - Valid three-digit M49 strings including leading zeroes.
 - Rejection of two-character, four-digit and alphanumeric M49 values.
@@ -37,8 +37,10 @@ A new isolated PostgreSQL 17 workflow reconstructs the observed 24-column regist
 - Rejection of evidence with a mismatched endpoint.
 - Acceptance of successful evidence matching organization, source row, endpoint and adapter version.
 - Evidence-derived verification timestamp and timestamp clearing when leaving `live_verified`.
+- Removal of all direct table privileges from `anon`.
+- Removal of TRUNCATE, REFERENCES and TRIGGER from `authenticated`, while retaining its SELECT/INSERT/UPDATE/DELETE grants for existing RLS policies.
 
-These checks are pending CI for the latest branch commit until the workflow reports success. The fixture reconstructs the observed table shape; it is not a full production database clone and does not prove every production RLS policy interaction.
+These expanded checks are pending CI for the latest branch commit until the workflow reports success. The fixture reconstructs the observed table shape; it is not a full production database clone and does not prove every production RLS policy interaction.
 
 ## Verification limits and safety
 
@@ -51,4 +53,4 @@ These checks are pending CI for the latest branch commit until the workflow repo
 
 ## Decision
 
-**Compatibility: structurally plausible. Candidate security controls: implemented in branch, pending isolated PostgreSQL CI. Production readiness: not approved.** Keep PR #103 draft and unmerged until the new migration workflow passes, the full production policy interactions are tested, and a separate review addresses the existing TRUNCATE grants.
+**Compatibility: structurally plausible. Candidate security controls: implemented in branch, pending isolated PostgreSQL CI. Production readiness: not approved.** Keep PR #103 draft and unmerged until the expanded migration workflow passes and the complete production policy interactions are tested.
