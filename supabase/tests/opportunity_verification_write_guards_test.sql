@@ -180,6 +180,12 @@ begin
    and rate_limit_policy is null and enabled is true) then
    raise exception 'FAIL: legacy source rights and health metadata were not reset safely';
  end if;
+ begin
+   delete from public.sector_source_registry
+   where id='44444444-4444-4444-8444-444444444444';
+   raise exception 'FAIL: source with legacy trust snapshot was deleted';
+ exception when foreign_key_violation then null;
+ end;
  if not exists(select 1 from public.sector_source_registry_legacy_snapshot
    where source_registry_id='44444444-4444-4444-8444-444444444444'
    and rights_status='open_data' and permitted_fields=array['title','deadline']
