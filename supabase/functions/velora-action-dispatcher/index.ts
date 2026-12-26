@@ -116,11 +116,17 @@ Deno.serve(async(req:Request)=>{
      const {error:uncertainError}=await db.from("velora_action_requests").update({status:"send_uncertain",result:diagnostic,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
      return json(req,502,{error:"Gmail accepted the message, but atomic finalization is unconfirmed. Do not retry.",reconciliation_status:uncertainError?"still_sending_needs_manual_reconciliation":"send_uncertain",result:diagnostic});
    }
+   let negotiationHistoryWarning:string|undefined;
    if(action.action_type==="negotiation"&&sent.threadId){
-     const {data:thread}=await db.from("velora_negotiation_threads").upsert({organization_id:action.organization_id,action_request_id:action.id,application_id:action.application_id||null,counterparty_email:action.recipient,subject:action.subject,channel:"email",state:"active",provider_thread_id:sent.threadId,created_by:userData.user.id,updated_at:new Date().toISOString()},{onConflict:"organization_id,provider_thread_id"}).select("id").single();
-     if(thread)await db.from("velora_negotiation_messages").insert({organization_id:action.organization_id,thread_id:thread.id,direction:"outbound",provider_message_id:sent.id,sender,recipient:action.recipient,subject:action.subject,body:action.message_body,approval_status:"sent",sent_at:new Date().toISOString(),created_by:userData.user.id,metadata:{action_request_id:action.id}});
+     const {data:thread,error:threadError}=await db.from("velora_negotiation_threads").upsert({organization_id:action.organization_id,action_request_id:action.id,application_id:action.application_id||null,counterparty_email:action.recipient,subject:action.subject,channel:"email",state:"active",provider_thread_id:sent.threadId,created_by:userData.user.id,updated_at:new Date().toISOString()},{onConflict:"organization_id,provider_thread_id"}).select("id").single();
+     if(threadError||!thread){
+       negotiationHistoryWarning="Gmail accepted the email and the action/audit record is finalized, but the negotiation thread history could not be saved. Do not resend; reconcile the conversation history manually.";
+     }else{
+       const {error:messageError}=await db.from("velora_negotiation_messages").insert({organization_id:action.organization_id,thread_id:thread.id,direction:"outbound",provider_message_id:sent.id,sender,recipient:action.recipient,subject:action.subject,body:action.message_body,approval_status:"sent",sent_at:new Date().toISOString(),created_by:userData.user.id,metadata:{action_request_id:action.id}});
+       if(messageError)negotiationHistoryWarning="Gmail accepted the email and the action/audit record is finalized, but the outbound negotiation message could not be saved. Do not resend; reconcile the conversation history manually.";
+     }
    }
-   return json(req,200,{ok:true,result});
+   return json(req,200,{ok:true,result,...(negotiationHistoryWarning?{warning:negotiationHistoryWarning}: {})});
  }
  const connectorId=action.payload?.connector_id;
  if(connectorId){const {data:c}=await db.from("velora_portal_connectors").select("*").eq("id",connectorId).eq("organization_id",action.organization_id).maybeSingle();if(c?.integration_enabled&&c.integration_status==="verified"&&(c.supported_actions||[]).includes("submit"))return json(req,501,{error:"No executable adapter is registered in this dispatcher. Execution safely blocked."});}
