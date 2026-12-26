@@ -192,8 +192,8 @@ check("action dispatch requires a durable workspace-owner approval record", () =
   assert.match(actionApprovalAuditMigration, /revoke all on table public\.velora_action_audit from public, anon, authenticated/i);
   assert.match(actionApprovalAuditMigration, /Approved action content is immutable/);
   assert.match(actionApprovalAuditMigration, /velora_finalize_action_email_send/);
-  assert.match(actionApprovalAuditMigration, /grant execute on function public\\.velora_finalize_action_email_send[\\s\\S]*?to service_role/i);
-  assert.match(actionDispatcher, /db\\.rpc\\("velora_finalize_action_email_send"/);
+  assert.ok(actionApprovalAuditMigration.includes("grant execute on function public.velora_finalize_action_email_send") && actionApprovalAuditMigration.includes("to service_role"));
+  assert.ok(actionDispatcher.includes('db.rpc("velora_finalize_action_email_send"'));
   assert.doesNotMatch(actionDispatcher, /event_type:"email_sent"/);
 });
 
