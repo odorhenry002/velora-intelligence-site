@@ -218,5 +218,5 @@ test("trusted business outreach producer is secret-gated and queue-only", async 
   assert.match(migration, /velora_auto_email_enqueue_one_initial_per_prospect/);
   assert.match(migration, /prospect_verified', true/);
   assert.match(migration, /email_auto_enqueued/);
-  assert.match(migration, /do not send/i);
+  assert.match(migration, /never sends email/i);
 });
