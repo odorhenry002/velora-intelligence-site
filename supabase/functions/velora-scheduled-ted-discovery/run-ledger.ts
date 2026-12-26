@@ -12,6 +12,6 @@ export async function captureRunLedgerFailure(
   } catch (error) {
     return error instanceof Error
       ? error.message.slice(0, 500)
-      : "TED run failure update rejected unexpectedly.";
+      : "Run-ledger failure update rejected unexpectedly.";
   }
 }
