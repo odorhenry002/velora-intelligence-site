@@ -162,9 +162,10 @@ export default {
     if (actionError) return json({ ok: false, error: "Could not load sent email threads." }, 500);
 
 
-    const { data: watch } = actions?.length
+    const { data: watch, error: watchError } = actions?.length
       ? await db.from("velora_email_watch").select("action_request_id,last_checked_at").in("action_request_id", actions.map((a: any) => a.id))
-      : { data: [] };
+      : { data: [], error: null };
+    if (watchError) return json({ ok: false, error: "Could not load email-watch checkpoints." }, 500);
     const last = new Map((watch || []).map((w: any) => [w.action_request_id, new Date(w.last_checked_at).getTime()]));
     const batch = [...(actions || [])].sort((a: any, b: any) => (last.get(a.id) || 0) - (last.get(b.id) || 0)).slice(0, 6);
 
@@ -210,16 +211,21 @@ export default {
     const summary = { checked: 0, new_replies: 0, new_bounces: 0, new_acknowledgements: 0, opt_outs: 0, errors: 0 };
     for (const a of batch) {
       const threadId = a.result?.thread_id, ourId = a.result?.provider_message_id;
-      const markChecked = () => db.from("velora_email_watch").upsert({ action_request_id: a.id, last_checked_at: new Date().toISOString() });
+      let actionHadErrors = false;
+      const markChecked = async () => {
+        const { error } = await db.from("velora_email_watch").upsert({ action_request_id: a.id, last_checked_at: new Date().toISOString() });
+        if (error) { summary.errors++; actionHadErrors = true; }
+      };
       if (!threadId) { await markChecked(); continue; }
       try {
         const r = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/threads/" + encodeURIComponent(threadId) + "?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Auto-Submitted", { headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(15000) });
-        if (!r.ok) { summary.errors++; await markChecked(); continue; }
+        if (!r.ok) { summary.errors++; actionHadErrors = true; continue; }
         const thread = await r.json();
         summary.checked++;
         const inbound = (thread.messages || []).filter((m: any) => m.id !== ourId && !header(m, "From").toLowerCase().includes(SENDER));
         if (inbound.length) {
-          const { data: known } = await db.from("velora_email_events").select("gmail_message_id").in("gmail_message_id", inbound.map((m: any) => m.id));
+          const { data: known, error: knownError } = await db.from("velora_email_events").select("gmail_message_id").in("gmail_message_id", inbound.map((m: any) => m.id));
+          if (knownError) throw new Error("Could not check previously recorded inbound email events.");
           const knownIds = new Set((known || []).map((k: any) => k.gmail_message_id));
           for (const m of inbound.filter((m: any) => !knownIds.has(m.id))) {
             const from = header(m, "From"), subject = header(m, "Subject"), snippet = String(m.snippet || "").slice(0, 240);
@@ -229,11 +235,16 @@ export default {
               organization_id: ORG_ID, action_request_id: a.id, thread_id: threadId, gmail_message_id: m.id, kind, classification,
               from_address: from.slice(0, 200), subject: subject.slice(0, 300), snippet, received_at: new Date(Number(m.internalDate)).toISOString()
             });
-            if (insErr) continue;
+            if (insErr) { summary.errors++; actionHadErrors = true; continue; }
             const prospectId = a.payload?.prospect_id;
             if (kind === "bounce") {
               summary.new_bounces++;
-              await db.from("velora_action_requests").update({ result: { ...(a.result || {}), delivery_status: "bounced", bounce_detected_at: new Date().toISOString() }, updated_at: new Date().toISOString() }).eq("id", a.id);
+              const { error: bounceUpdateError } = await db.from("velora_action_requests").update({ result: { ...(a.result || {}), delivery_status: "bounced", bounce_detected_at: new Date().toISOString() }, updated_at: new Date().toISOString() }).eq("id", a.id);
+              if (bounceUpdateError) {
+                summary.errors++; actionHadErrors = true;
+                const { error: eventUpdateError } = await db.from("velora_email_events").update({ classification: "bounce_action_update_failed_review_required" }).eq("gmail_message_id", m.id);
+                if (eventUpdateError) summary.errors++;
+              }
             } else if (kind === "acknowledgement") summary.new_acknowledgements++;
             else {
               summary.new_replies++;
@@ -241,9 +252,19 @@ export default {
                 const optOut = /(unsubscribe|remove me|stop (emailing|contacting)|do not contact|don'?t contact)/i.test(subject + " " + snippet);
                 if (optOut) {
                   summary.opt_outs++;
-                  await db.rpc("velora_mark_prospect_from_reply", { p_prospect: prospectId, p_status: "do_not_contact", p_note: "Explicit opt-out received. Do not email again." });
+                  const { error: prospectUpdateError } = await db.rpc("velora_mark_prospect_from_reply", { p_prospect: prospectId, p_status: "do_not_contact", p_note: "Explicit opt-out received. Do not email again." });
+                  if (prospectUpdateError) {
+                    summary.errors++; actionHadErrors = true;
+                    const { error: eventUpdateError } = await db.from("velora_email_events").update({ classification: "prospect_opt_out_update_failed_review_required" }).eq("gmail_message_id", m.id);
+                    if (eventUpdateError) summary.errors++;
+                  }
                 } else {
-                  await db.rpc("velora_mark_prospect_from_reply", { p_prospect: prospectId, p_status: "replied", p_note: "Reply received (" + classification + "). Owner to review." });
+                  const { error: prospectUpdateError } = await db.rpc("velora_mark_prospect_from_reply", { p_prospect: prospectId, p_status: "replied", p_note: "Reply received (" + classification + "). Owner to review." });
+                  if (prospectUpdateError) {
+                    summary.errors++; actionHadErrors = true;
+                    const { error: eventUpdateError } = await db.from("velora_email_events").update({ classification: "prospect_reply_update_failed_review_required" }).eq("gmail_message_id", m.id);
+                    if (eventUpdateError) summary.errors++;
+                  }
                 }
               }
             }
@@ -257,17 +278,21 @@ export default {
               });
               if (suppressionError) {
                 summary.errors++;
-                await db.from("velora_email_events").update({ classification: "suppression_record_failed_review_required" }).eq("gmail_message_id",m.id);
+                const { error: eventUpdateError } = await db.from("velora_email_events").update({ classification: "suppression_record_failed_review_required" }).eq("gmail_message_id",m.id);
+                if (eventUpdateError) summary.errors++;
               }
             }
           }
         }
-      } catch (_e) { summary.errors++; }
-      await markChecked();
+      } catch (_e) { summary.errors++; actionHadErrors = true; }
+      // Do not advance the checkpoint after a partial/failed persistence pass.
+      if (!actionHadErrors) await markChecked();
     }
     let deliveryReview: any = { listed: 0, fetched: 0, inserted: 0, already_seen: 0, errors: 0, unlinked: 0 };
     try { deliveryReview = await scanDeliveryNotifications(db, token, [...(actions || []), ...(uncertainActions || [])]); }
     catch (_e) { deliveryReview.errors++; }
-    return json({ ok: true, ...summary, reconciliation, delivery_review: deliveryReview, note: "Read-only Gmail reconciliation and delivery-notification review. Unmatched notifications are queued for review only; no suppression is created and nothing is sent." });
+    const allErrors = summary.errors + reconciliation.errors + deliveryReview.errors;
+    return json({ ok: allErrors === 0, ...summary, reconciliation, delivery_review: deliveryReview,
+      note: "No outbound messages are sent. Inbound reply events and delivery notifications are persisted for review; partial persistence failures are reported and their watch checkpoints are not advanced." }, allErrors === 0 ? 200 : 207);
   })
 };
