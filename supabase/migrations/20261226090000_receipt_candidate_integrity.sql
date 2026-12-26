@@ -27,7 +27,7 @@ begin
          or lower(btrim(coalesce(new.status,''))) in ('receipt_detected','submitted') then
         raise insufficient_privilege using message='Submission outcome and receipt fields can only be written by trusted execution functions';
       end if;
-    elsif new.execution_state is distinct from old.execution_state
+    elsif (coalesce(new.execution_state,'') in ('receipt_detected','submitted') and new.execution_state is distinct from old.execution_state)
        or new.execution_last_report is distinct from old.execution_last_report
        or new.submission_reference is distinct from old.submission_reference
        or new.submission_evidence_url is distinct from old.submission_evidence_url
