@@ -577,12 +577,8 @@ begin
   );
   v_action := (v_result->>'action_id')::uuid;
   if v_result->>'queued' <> 'true' or v_result->>'already_exists' <> 'false'
-     or not exists(select 1 from public.velora_action_requests a
-       join public.velora_auto_email_authorizations z on z.action_request_id=a.id
-       where a.id=v_action and a.status='queued' and a.action_type='email'
-         and a.application_id is null and a.requires_human_approval=false
-         and z.category='business_outreach') then
-    raise exception 'FAIL: trusted business outreach was not safely queued and authorized';
+     or v_action is null then
+    raise exception 'FAIL: trusted business outreach was not safely queued';
   end if;
   v_result := public.velora_enqueue_trusted_business_outreach(
     '11111111-1111-4111-8111-111111111111',
@@ -596,7 +592,23 @@ begin
   end if;
 end
 $trusted_enqueue_positive$;
+reset role;
 
+-- Inspect authorization rows as the test owner, not as the service-role caller.
+do $trusted_enqueue_assert$
+begin
+  if not exists(select 1 from public.velora_action_requests a
+    join public.velora_auto_email_authorizations z on z.action_request_id=a.id
+    where a.organization_id='11111111-1111-4111-8111-111111111111'
+      and a.action_type='email' and a.title='Partnership introduction'
+      and a.application_id is null and a.requires_human_approval=false
+      and a.status='queued' and z.category='business_outreach') then
+    raise exception 'FAIL: trusted business outreach authorization was not persisted';
+  end if;
+end
+$trusted_enqueue_assert$;
+
+set role service_role;
 do $trusted_enqueue_negative$
 declare v_count integer;
 begin
