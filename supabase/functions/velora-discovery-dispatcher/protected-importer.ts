@@ -17,3 +17,16 @@ export function classifyProtectedImporterResult(
   }
   return { status: "succeeded" };
 }
+
+
+export function hasDiscoveryPermission(
+  organization: any,
+  membership: any,
+  userId: string,
+  expectedOrganizationId: string
+): boolean {
+  if (!organization || organization.id !== expectedOrganizationId || organization.name !== "VELORA INTELLIGENCE") return false;
+  if (!userId) return false;
+  const role = String(membership?.role ?? "").trim().toLowerCase();
+  return organization.owner_id === userId || role === "owner" || role === "admin";
+}
