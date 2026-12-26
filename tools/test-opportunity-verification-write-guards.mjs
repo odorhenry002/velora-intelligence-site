@@ -38,6 +38,7 @@ test("owner review RPC requires evidence and cannot change system verification",
   assert.match(migration, /Eligibility cannot be marked verified before trusted source verification/);
   assert.match(migration, /Qualification requires trusted source verification/);
   assert.match(migration, /current_status_verification <> 'verified_open'/);
+  assert.match(migration, /current_status_checked_at is null/);
   assert.match(migration, /set eligibility_status = v_eligibility,[\s\S]*?status = v_status/);
   assert.doesNotMatch(migration, /set source_verified\s*=/);
   assert.match(migration, /sector_opportunity_review_events/);
