@@ -305,6 +305,26 @@ begin
     if sqlerrm like 'FAIL:%' then raise; end if;
     if sqlerrm not like 'Verified receipts require a successful live Paystack%' then raise; end if;
   end;
+  begin
+    insert into public.global_revenue_ledger(id,organization_id,created_by,entry_type,status,evidence_notes)
+    values ('33333333-3333-4333-8333-333333333335','11111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','receipt','verified',
+      '{"provider":"Paystack","verification":"server_to_server_success","paystack_domain":"live","transaction_id":"not-a-number"}');
+    raise exception 'FAIL: nonnumeric transaction ID was accepted';
+  exception when others then
+    if sqlerrm like 'FAIL:%' then raise; end if;
+    if sqlerrm not like 'Verified receipts require a successful live Paystack%' then raise; end if;
+  end;
+  begin
+    insert into public.global_revenue_ledger(id,organization_id,created_by,entry_type,status,evidence_notes)
+    values ('33333333-3333-4333-8333-333333333336','11111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','receipt','verified',
+      '{"provider":"Paystack","verification":"server_to_server_success","paystack_domain":"live","transaction_id":0}');
+    raise exception 'FAIL: zero transaction ID was accepted';
+  exception when others then
+    if sqlerrm like 'FAIL:%' then raise; end if;
+    if sqlerrm not like 'Verified receipts require a successful live Paystack%' then raise; end if;
+  end;
 end $service_role_checks$;
 reset role;
 
