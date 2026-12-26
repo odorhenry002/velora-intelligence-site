@@ -157,19 +157,26 @@ Deno.serve(async (req: Request) => {
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) return json({error:"Invalid order ID."},400);
     const allowed=["not_started","in_progress","ready_for_delivery","delivered","accepted","cancelled"];
     if(!allowed.includes(status)) return json({error:"Invalid delivery status."},400);
-    const {data:order,error:orderError}=await admin.from("store_orders").select("id,user_id,status").eq("id",orderId).maybeSingle();
+    const {data:order,error:orderError}=await admin.from("store_orders").select("id,user_id,status,amount_kobo,currency_code,paystack_reference").eq("id",orderId).maybeSingle();
     if(orderError) throw orderError;
     if(!order) return json({error:"Order not found."},404);
     if(order.status!=="paid") return json({error:"Delivery cannot be marked for an unpaid or unverified order."},409);
     const {data:receipt,error:receiptError}=await admin.from("global_revenue_ledger")
-      .select("evidence_notes")
+      .select("evidence_notes,amount,currency_code,payment_reference")
+      .eq("organization_id",orgs[0].id)
       .eq("store_order_id",order.id)
       .eq("entry_type","receipt")
       .eq("status","verified")
       .maybeSingle();
     if(receiptError) throw receiptError;
-    if(!receipt || !isLivePaystackReceiptEvidence(receipt.evidence_notes)){
-      return json({error:"Delivery requires a provider-confirmed live Paystack receipt. Reconcile the order before recording delivery."},409);
+    const fractionDigits=new Intl.NumberFormat("en",{style:"currency",currency:order.currency_code}).resolvedOptions().maximumFractionDigits;
+    const expectedMinorAmount=Math.round(Number(receipt?.amount||0)*(10**fractionDigits));
+    if(!receipt ||
+       !isLivePaystackReceiptEvidence(receipt.evidence_notes) ||
+       receipt.payment_reference!==order.paystack_reference ||
+       receipt.currency_code!==order.currency_code ||
+       expectedMinorAmount!==Number(order.amount_kobo)){
+      return json({error:"Delivery requires a matching provider-confirmed live Paystack receipt. Reconcile the order before recording delivery."},409);
     }
     const patch={
       order_id:order.id,user_id:order.user_id,
