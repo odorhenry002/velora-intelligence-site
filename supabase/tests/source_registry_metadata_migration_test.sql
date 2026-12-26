@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 begin;
 
 insert into public.sector_source_registry (id, organization_id, sector, source_name, source_type, source_url)
@@ -60,6 +60,17 @@ begin
     update public.sector_source_registry set source_lifecycle_state='live_verified'
     where id='00000000-0000-0000-0000-000000000001';
     raise exception 'expected member lifecycle promotion to fail';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.sector_source_registry set source_url='https://attacker.example/changed'
+    where id='00000000-0000-0000-0000-000000000001';
+    raise exception 'expected member source endpoint change on live source to fail';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from public.sector_source_verification_evidence;
+    raise exception 'expected evidence table read to be denied';
   exception when insufficient_privilege then null;
   end;
 end
