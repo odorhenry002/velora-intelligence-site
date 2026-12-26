@@ -272,4 +272,39 @@ begin
   ) then raise exception 'FAIL: trusted email finalizer did not write matching audit event'; end if;
 end $$;
 
+-- Privileged application workers can append/read audit events, but cannot mutate history.
+do $
+begin
+  if has_table_privilege('service_role','public.velora_action_audit','UPDATE')
+     or has_table_privilege('service_role','public.velora_action_audit','DELETE')
+     or has_table_privilege('service_role','public.velora_action_audit','TRUNCATE') then
+    raise exception 'FAIL: service_role retains audit mutation privileges';
+  end if;
+end $;
+
+-- Even an accidental future re-grant cannot bypass the append-only triggers.
+grant update, delete, truncate on public.velora_action_audit to service_role;
+set role service_role;
+do $
+begin
+  begin
+    update public.velora_action_audit set details='{"tampered":true}'::jsonb
+    where event_type='action_requested';
+    raise exception 'FAIL: service_role updated an audit row';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.velora_action_audit where event_type='action_requested';
+    raise exception 'FAIL: service_role deleted an audit row';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    execute 'truncate table public.velora_action_audit';
+    raise exception 'FAIL: service_role truncated the audit table';
+  exception when insufficient_privilege then null;
+  end;
+end $;
+reset role;
+revoke update, delete, truncate on public.velora_action_audit from service_role;
+
 select 'PASS: action approval and audit integrity regression tests' as result;
