@@ -122,6 +122,40 @@ insert into public.organization_members(organization_id,user_id) values
 \ir ../migrations/20261226180000_harden_action_approval_and_audit.sql
 \ir ../migrations/20261226190000_trusted_business_outreach_enqueue.sql
 
+-- Only the workspace owner may verify and approve prospect contact fields.
+insert into public.global_sales_prospects(
+  id,organization_id,company_name,email,contact_basis,verification_status,lead_status,source_url
+) values (
+  '88888888-8888-4888-8888-888888888888',
+  '11111111-1111-4111-8111-111111111111',
+  'Batch Example Ltd','batch-contact@example.org','not_recorded','unverified','new',null
+);
+set role authenticated;
+select set_config('request.jwt.claim.role','authenticated',false);
+select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',false);
+do $prospect_non_owner_guard$
+begin
+  begin
+    update public.global_sales_prospects set verification_status='verified'
+    where id='88888888-8888-4888-8888-888888888888';
+    raise exception 'FAIL: non-owner verified a prospect';
+  exception when insufficient_privilege then null;
+  end;
+end
+$prospect_non_owner_guard$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.role','authenticated',false);
+select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
+update public.global_sales_prospects
+set verification_status='verified',contact_basis='public_business_contact',
+    source_url='https://example.org/contact'
+where id='88888888-8888-4888-8888-888888888888';
+update public.global_sales_prospects
+set lead_status='approved_to_contact'
+where id='88888888-8888-4888-8888-888888888888';
+reset role;
+
 -- A member's forged approval/execution values are neutralized on INSERT.
 set role authenticated;
 select set_config('request.jwt.claim.role','authenticated',false);
