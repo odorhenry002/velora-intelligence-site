@@ -250,6 +250,17 @@ export default {
         if (error) throw error;
         inserted += data?.length ?? 0;
       }
+      // Append publisher-response evidence through the service-role-only, source-allowlisted RPC.
+      // This proves a successful TED API response was captured; it does not promote lifecycle state.
+      const evidenceDigest = await sha256Hex({ source: SOURCE, endpoint: SOURCE_URL, notices });
+      const { data: evidenceId, error: evidenceError } = await db.rpc("record_source_verification_evidence", {
+        p_source_name: SOURCE,
+        p_official_endpoint: SOURCE_URL,
+        p_adapter_version: ADAPTER_VERSION,
+        p_evidence_digest: evidenceDigest
+      });
+      if (evidenceError || !evidenceId) throw evidenceError ?? new Error("TED verification evidence writer returned no evidence ID.");
+
       const stateUpdate = {
         iteration_next_token: token,
         pages_fetched: Number(state.pages_fetched || 0) + pagesFetched,
@@ -275,16 +286,7 @@ export default {
         }).eq("id", runId);
         if (ledgerError) throw ledgerError;
       }
-      // Append publisher-response evidence through the service-role-only, source-allowlisted RPC.
-      // This proves a successful TED API response was captured; it does not promote lifecycle state.
-      const evidenceDigest = await sha256Hex({ source: SOURCE, endpoint: SOURCE_URL, notices });
-      const { data: evidenceId, error: evidenceError } = await db.rpc("record_source_verification_evidence", {
-        p_source_name: SOURCE,
-        p_official_endpoint: SOURCE_URL,
-        p_adapter_version: ADAPTER_VERSION,
-        p_evidence_digest: evidenceDigest
-      });
-      if (evidenceError || !evidenceId) throw evidenceError ?? new Error("TED verification evidence writer returned no evidence ID.");
+
 
       const completedAt = new Date().toISOString();
       const { data: registryHealth, error: registryHealthError } = await db.from("sector_source_registry")
