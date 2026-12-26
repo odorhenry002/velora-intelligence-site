@@ -90,5 +90,7 @@ test("legacy verification values are snapshotted and reset without deleting oppo
   assert.match(legacyMigration, /eligibility_status = 'unassessed'/);
   assert.match(legacyMigration, /eligible_countries = array\[\]::text\[\]/);
   assert.match(legacyMigration, /Legacy verification snapshot is append-only/);
+  assert.match(legacyMigration, /on delete restrict/i);
+  assert.match(migration, /on delete restrict/i);
   assert.doesNotMatch(legacyMigration, /delete from public\.sector_opportunities/i);
 });
