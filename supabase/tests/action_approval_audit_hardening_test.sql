@@ -652,7 +652,7 @@ begin
     raise exception 'FAIL: workspace human-approval policy was bypassed';
   exception when insufficient_privilege then null; end;
   if (select count(*) from public.velora_action_requests
-      where payload->>'auto_send_category'='business_outreach') <> v_count + 1 then
+      where payload->>'auto_send_category'='business_outreach') <> v_count then
     raise exception 'FAIL: a rejected enqueue attempt created an action';
   end if;
 end
