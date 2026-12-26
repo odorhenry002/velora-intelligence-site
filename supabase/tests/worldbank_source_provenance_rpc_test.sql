@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(18);
 
 select ok(
   exists (
@@ -54,6 +54,37 @@ select is(
   public.mark_worldbank_source_verified('[]'::jsonb),
   0,
   'empty evidence batch changes no records'
+);
+
+select throws_ok(
+  $ select public.mark_worldbank_source_verified('null'::jsonb) $,
+  '22023',
+  'p_notices must be a JSON array',
+  'JSON null is rejected as an invalid evidence batch'
+);
+select throws_ok(
+  $ select public.mark_worldbank_source_verified('{"id":"not-an-array"}'::jsonb) $,
+  '22023',
+  'p_notices must be a JSON array',
+  'JSON objects are rejected as an invalid evidence batch'
+);
+select throws_ok(
+  $ select public.mark_worldbank_source_verified('[{"id":"WB-1","title":"Valid title","source_url":"https://projects.worldbank.org/notice/1"},{"id":"WB-1","title":"Valid title","source_url":"https://projects.worldbank.org/notice/1"}]'::jsonb) $,
+  '22023',
+  'Duplicate World Bank notice IDs are not allowed in one batch',
+  'duplicate notice IDs are rejected'
+);
+select throws_ok(
+  $ select public.mark_worldbank_source_verified('[{"id":"WB-2","title":"Valid title","source_url":"https://projects.worldbank.org.evil.example/notice/2"}]'::jsonb) $,
+  '22023',
+  'Every World Bank evidence item must include id, title and an official HTTPS notice URL',
+  'lookalike publisher domains are rejected'
+);
+select throws_ok(
+  $ select public.mark_worldbank_source_verified((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id','WB-'||g,'title','Valid title','source_url','https://projects.worldbank.org/notice/'||g)) from pg_catalog.generate_series(1,15001) g)) $,
+  '22023',
+  'Too many World Bank notice evidence records in one batch',
+  'evidence batches above the 15000-record bound are rejected'
 );
 
 insert into public.sector_opportunities (
