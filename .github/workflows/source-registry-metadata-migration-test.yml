@@ -45,6 +45,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261226120000_extend_global_source_inventory_metadata.sql
+      - name: Reapply candidate migration to verify idempotency
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261226120000_extend_global_source_inventory_metadata.sql
       - name: Test M49 validation and protected lifecycle evidence
         env:
           PGPASSWORD: postgres
