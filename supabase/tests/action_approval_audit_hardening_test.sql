@@ -147,10 +147,39 @@ begin
   ) then raise exception 'FAIL: request creation audit event missing'; end if;
 end $$;
 
--- Only the owner can approve; the transition automatically creates the audit event.
+-- Pending-action edits are audited by field name without copying private content.
 set role authenticated;
 select set_config('request.jwt.claim.role','authenticated',false);
 select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
+update public.velora_action_requests
+set title='Reviewed request title', message_body='private message body must not enter audit'
+where id='22222222-2222-4222-8222-222222222222';
+
+do $
+declare
+  v_details jsonb;
+begin
+  select details into v_details from public.velora_action_audit
+  where action_request_id='22222222-2222-4222-8222-222222222222'
+    and event_type='action_content_updated'
+  order by created_at desc limit 1;
+  if v_details is null
+     or not (v_details->'changed_fields' ? 'title')
+     or not (v_details->'changed_fields' ? 'message_body')
+     or v_details::text like '%private message body must not enter audit%' then
+    raise exception 'FAIL: pending content edit audit is missing, incomplete, or contains private content';
+  end if;
+
+  begin
+    update public.velora_action_requests
+    set result='{"forged":"client result"}'::jsonb
+    where id='22222222-2222-4222-8222-222222222222';
+    raise exception 'FAIL: authenticated owner changed trusted action result';
+  exception when insufficient_privilege then null;
+  end;
+end $;
+
+-- Only the owner can approve; the transition automatically creates the audit event.
 update public.velora_action_requests
 set status='approved', approved_by=auth.uid(), approved_at=now()
 where id='22222222-2222-4222-8222-222222222222';
