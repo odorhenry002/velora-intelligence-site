@@ -85,6 +85,8 @@ jobs:
         run: node --test tools/test-store-admin-ops-cors.mjs
       - name: Test aggregate-only store revenue endpoint contracts
         run: node --test tools/test-store-revenue-summary-contracts.mjs
+      - name: Test read-only revenue operations dashboard
+        run: node --test tools/test-revenue-ops-dashboard-contracts.mjs
       - name: Test PII-free store revenue summary
         run: deno test supabase/functions/store-admin-ops/revenue-summary.test.ts
       - name: Test submission reconciliation matching and duplicate safety
