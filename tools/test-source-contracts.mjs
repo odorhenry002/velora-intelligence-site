@@ -391,7 +391,7 @@ check("scheduled application preparation checks a service-role-only profile gate
 
 const platformConnection = read("supabase/functions/velora-platform-connection/index.ts");
 check("platform connection source restored with canonical Vercel CORS and server-side workspace authorization", () => {
-  assert.match(platformConnection, /https:\/\/velora-intelligence-site-org\.vercel\.app/);
+  assert.match(platformConnection, /https:\/\/velora-intelligence-site\.vercel\.app/);
   assert.match(platformConnection, /async function authenticated\(req:Request,db:any\)/);
   assert.match(platformConnection, /await assertWorkspace\(db,org,user\.id\)/);
   assert.match(platformConnection, /state_hash/);
