@@ -1,9 +1,18 @@
 \set ON_ERROR_STOP on
 -- Disposable PostgreSQL 17 test fixture based on the live production columns,
 -- grants and RLS policies. Never run against production.
-create role anon nologin;
-create role authenticated nologin;
-create role service_role nologin bypassrls;
+do $
+begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then
+    execute 'create role anon nologin';
+  end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+    execute 'create role authenticated nologin';
+  end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then
+    execute 'create role service_role nologin bypassrls';
+  end if;
+end $;
 
 create schema auth;
 create table auth.users(id uuid primary key);
