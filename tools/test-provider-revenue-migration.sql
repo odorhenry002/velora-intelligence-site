@@ -63,9 +63,22 @@ create table public.global_revenue_ledger (
   updated_at timestamptz not null default now()
 );
 create table public.invoice_payment_allocations (
+  id uuid primary key default gen_random_uuid(),
   organization_id uuid not null,
-  receipt_entry_id uuid not null references public.global_revenue_ledger(id)
+  invoice_entry_id uuid not null references public.global_revenue_ledger(id),
+  receipt_entry_id uuid not null references public.global_revenue_ledger(id),
+  amount numeric(18,2) not null,
+  created_at timestamptz not null default now()
 );
+create function public.validate_invoice_payment_allocation()
+returns trigger language plpgsql set search_path = '' as $function$
+begin
+  return new;
+end;
+$function$;
+create trigger validate_invoice_payment_allocation
+before insert or update on public.invoice_payment_allocations
+for each row execute function public.validate_invoice_payment_allocation();
 
 create function public.guard_global_revenue_verification()
 returns trigger language plpgsql set search_path = '' as $fn$
@@ -135,7 +148,7 @@ grant execute on function auth.uid() to authenticated;
 grant execute on function private.is_org_member(uuid,text[]) to authenticated;
 grant select,insert,update on public.global_revenue_ledger to authenticated, service_role;
 grant select on public.client_portal_access to authenticated;
-grant select on public.invoice_payment_allocations to authenticated, service_role;
+grant select,insert,update on public.invoice_payment_allocations to authenticated, service_role;
 
 insert into auth.users(id) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
@@ -160,8 +173,13 @@ values
  ('22222222-2222-4222-8222-222222222223','11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','receipt','verified',
   '{"provider":"Paystack","verification":"server_to_server_success","paystack_domain":"live","transaction_id":12345}');
 reset role;
-insert into public.invoice_payment_allocations(organization_id,receipt_entry_id)
-values ('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222');
+insert into public.global_revenue_ledger(id,organization_id,created_by,client_id,entry_type,status,title,amount,currency_code)
+values ('22222222-2222-4222-8222-222222222224','11111111-1111-4111-8111-111111111111',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  'invoice','issued','Test invoice',100,'NGN');
+insert into public.invoice_payment_allocations(organization_id,invoice_entry_id,receipt_entry_id,amount)
+values ('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222224',
+  '22222222-2222-4222-8222-222222222222',10);
 
 -- Apply the candidate migration against the disposable production-shaped schema.
 \i supabase/migrations/20261226170000_require_provider_confirmed_revenue_receipts.sql
@@ -213,7 +231,34 @@ begin
     if sqlerrm like 'FAIL:%' then raise; end if;
     if sqlerrm not like 'Provider-confirmed receipts cannot be changed%' then raise; end if;
   end;
-end $$;
+end $;
+
+-- New invoice allocations must reject legacy/manual receipts, but accept a
+-- provider-confirmed receipt. The old allocated manual row above is preserved.
+do $allocation_guard$
+begin
+  begin
+    insert into public.invoice_payment_allocations(organization_id,invoice_entry_id,receipt_entry_id,amount)
+    values ('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222224',
+      '22222222-2222-4222-8222-222222222221',5);
+    raise exception 'FAIL: unverified manual receipt was allocated';
+  exception when others then
+    if sqlerrm like 'FAIL:%' then raise; end if;
+    if sqlerrm not like 'Only provider-confirmed receipts can be allocated%' then raise; end if;
+  end;
+  insert into public.invoice_payment_allocations(organization_id,invoice_entry_id,receipt_entry_id,amount)
+  values ('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222224',
+    '22222222-2222-4222-8222-222222222223',5);
+  begin
+    update public.invoice_payment_allocations
+    set receipt_entry_id='22222222-2222-4222-8222-222222222221'
+    where receipt_entry_id='22222222-2222-4222-8222-222222222223' and amount=5;
+    raise exception 'FAIL: provider allocation was reassigned to a manual receipt';
+  exception when others then
+    if sqlerrm like 'FAIL:%' then raise; end if;
+    if sqlerrm not like 'Only provider-confirmed receipts can be allocated%' then raise; end if;
+  end;
+end $allocation_guard$;
 reset role;
 
 -- Trusted service-role writes pass only with complete live Paystack evidence.
