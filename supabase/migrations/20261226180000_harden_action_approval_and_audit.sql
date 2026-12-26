@@ -67,6 +67,17 @@ begin
     end if;
 
     if new.status = 'approved' then
+      if new.action_type is distinct from old.action_type
+         or new.application_id is distinct from old.application_id
+         or new.title is distinct from old.title
+         or new.recipient is distinct from old.recipient
+         or new.subject is distinct from old.subject
+         or new.message_body is distinct from old.message_body
+         or new.target_url is distinct from old.target_url
+         or new.payload is distinct from old.payload
+         or new.risk_level is distinct from old.risk_level then
+        raise insufficient_privilege using message = 'Review and save action content before approving it';
+      end if;
       if new.approved_by is distinct from auth.uid() or new.approved_at is null then
         raise check_violation using message = 'Approval must identify the authenticated workspace owner and timestamp';
       end if;
