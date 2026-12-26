@@ -86,6 +86,8 @@ Registry health, enabled state, rights status, recent source runs and verified o
 - 24 cron schedules are active and 3 are disabled.
 - In the last 7 days, 21,908 cron runs were recorded: 21,283 succeeded and 625 failed (2.85% failures).
 - All 625 failures clustered on 25 Dec between 11:30 and 16:59 UTC: 614 startup timeouts and 11 statement timeouts. Statement timeouts were 4 each for opportunity-task-generator and revenue-pipeline-sync, and 3 for CanadaBuys triage. The three jobs subsequently recorded successes on 26 Dec, including opportunity-task-generator and revenue-pipeline-sync at 07:15 UTC.
+- Successful cron execution durations over the same 7-day window (not end-user latency): opportunity-task-generator p50 5.19s / p95 50.16s / max 104.71s (649 successes); revenue-pipeline-sync p50 4.50s / p95 24.06s / max 63.68s (615); global-work application queue p50 3.41s / p95 9.08s / max 152.50s (1,859); CanadaBuys triage p50 3.52s / p95 4.29s / max 16.60s (214); UK procurement process p50 0.07s / p95 0.51s / max 19.52s (3,138).
+- These are cron invocation durations only; no benchmark of opportunity records/second, application submissions/day, external API latency or resource saturation has been completed.
 - The email auto-sender, application preparer and CanadaBuys official reconciliation schedules are disabled. No one-million-search-per-second or 20,000-application-per-day capacity claim is supported by a benchmark.
 
 ### Security, backups and release controls
