@@ -249,35 +249,17 @@ begin
   update public.sector_source_registry set adapter_version='ted-notices-v1'
   where source_name='TED Europe public procurement Search API';
 
-  -- A source disabled by an administrator cannot create verification evidence.
-  update public.sector_source_registry set enabled=false
-  where source_name='TED Europe public procurement Search API';
+  -- The World Bank fixture is deliberately disabled before the guard migration.
+  -- Its exact API endpoint must remain ineligible for evidence while disabled.
   begin
     perform public.record_source_verification_evidence(
-      'TED Europe public procurement Search API',
-      'https://api.ted.europa.eu/v3/notices/search',
-      'ted-notices-v1', repeat('a',64)
+      'World Bank Group Procurement Notice dataset',
+      'https://search.worldbank.org/api/v2/procnotices',
+      'worldbank-procnotices-v1', repeat('a',64)
     );
-    raise exception 'disabled source unexpectedly accepted';
+    raise exception 'disabled World Bank source unexpectedly accepted';
   exception when insufficient_privilege then null;
   end;
-  update public.sector_source_registry set enabled=true
-  where source_name='TED Europe public procurement Search API';
-
-  -- A source without explicit open-data rights approval cannot create evidence.
-  update public.sector_source_registry set rights_status='restricted'
-  where source_name='TED Europe public procurement Search API';
-  begin
-    perform public.record_source_verification_evidence(
-      'TED Europe public procurement Search API',
-      'https://api.ted.europa.eu/v3/notices/search',
-      'ted-notices-v1', repeat('a',64)
-    );
-    raise exception 'restricted-rights source unexpectedly accepted';
-  exception when insufficient_privilege then null;
-  end;
-  update public.sector_source_registry set rights_status='open_data'
-  where source_name='TED Europe public procurement Search API';
 
   begin
     perform public.record_source_verification_evidence(

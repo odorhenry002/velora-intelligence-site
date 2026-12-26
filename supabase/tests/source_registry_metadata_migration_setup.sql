@@ -54,4 +54,4 @@ insert into public.sector_source_registry
 values
   ('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector',
    'World Bank Group Procurement Notice dataset','api',
-   'https://projects.worldbank.org/en/projects-operations/procurement?srce=both',true,'healthy','open_data');
+   'https://projects.worldbank.org/en/projects-operations/procurement?srce=both',false,'healthy','open_data');
