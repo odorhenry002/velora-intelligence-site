@@ -167,18 +167,20 @@ begin
     raise insufficient_privilege using message = 'Authenticated workspace owner required';
   end if;
 
-  select s, o.owner_id
-    into v_row, v_owner_id
+  select s.*
+    into v_row
   from public.sector_opportunities s
-  join public.organizations o on o.id = s.organization_id
   where s.id = p_opportunity_id
-  for update of s;
+  for update;
 
   if not found then
     raise no_data_found using message = 'Opportunity not found';
   end if;
 
   v_org_id := v_row.organization_id;
+  select o.owner_id into v_owner_id
+  from public.organizations o
+  where o.id = v_org_id;
   if v_owner_id is distinct from v_actor then
     raise insufficient_privilege using message = 'Only the workspace owner may record verified eligibility reviews';
   end if;
