@@ -257,6 +257,7 @@ set search_path = ''
 as $$
 declare
   v_user_id uuid := auth.uid();
+  v_policy public.velora_communication_policies%rowtype;
 begin
   if v_user_id is null or coalesce(auth.role(), '') <> 'authenticated' then
     raise insufficient_privilege using message = 'Authenticated workspace owner required';
@@ -269,11 +270,30 @@ begin
     raise insufficient_privilege using message = 'Workspace owner record not found';
   end if;
 
+  -- Never trust browser-supplied audit details. Snapshot the persisted policy
+  -- under a row lock so the event cannot claim settings that were not saved.
+  select p.* into v_policy
+  from public.velora_communication_policies p
+  where p.organization_id = p_organization_id
+  for share;
+  if not found then
+    raise no_data_found using message = 'Communication policy not found';
+  end if;
+
   insert into public.velora_action_audit
     (organization_id, action_request_id, actor_id, event_type, details)
   values
     (p_organization_id, null, v_user_id, 'communication_policy_updated',
-     coalesce(p_details, '{}'::jsonb));
+     jsonb_build_object(
+       'email_enabled', v_policy.email_enabled,
+       'auto_send_enabled', v_policy.auto_send_enabled,
+       'auto_negotiate_enabled', v_policy.auto_negotiate_enabled,
+       'approval_required_for_external_messages', v_policy.approval_required_for_external_messages,
+       'approval_required_for_price_or_terms', v_policy.approval_required_for_price_or_terms,
+       'approval_required_for_contracts', v_policy.approval_required_for_contracts,
+       'max_auto_emails_per_day', v_policy.max_auto_emails_per_day,
+       'max_negotiation_value', v_policy.max_negotiation_value
+     ));
 end;
 $$;
 
