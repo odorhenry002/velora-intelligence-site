@@ -1,4 +1,5 @@
 import { captureRunLedgerFailure } from "../functions/velora-scheduled-ted-discovery/run-ledger.ts";
+import { hasDiscoveryPermission } from "../functions/velora-discovery-dispatcher/protected-importer.ts";
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
@@ -149,4 +150,28 @@ Deno.test("source inventory metadata migration creates documentation column befo
   const evidenceMigration = await Deno.readTextFile(new URL("../migrations/20261226150000_server_only_source_evidence_writer.sql", import.meta.url));
   assert(metadataMigration.includes("add column if not exists official_documentation_url text"), "ordered metadata migration creates the documentation column");
   assert(evidenceMigration.indexOf("update public.sector_source_registry") >= 0, "evidence-writer migration normalizes the existing registry row only after earlier timestamped migrations");
+});
+
+Deno.test("manual discovery requires the configured Velora workspace and owner or admin permission", () => {
+  const orgId = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
+  const org = { id: orgId, name: "VELORA INTELLIGENCE", owner_id: "owner-user" };
+  assert(hasDiscoveryPermission(org, null, "owner-user", orgId), "workspace owner is authorized");
+  assert(hasDiscoveryPermission(org, { role: "admin" }, "admin-user", orgId), "workspace admin is authorized");
+  assert(!hasDiscoveryPermission(org, { role: "member" }, "member-user", orgId), "ordinary member is denied");
+  assert(!hasDiscoveryPermission(org, null, "outsider-user", orgId), "non-member/non-owner is denied");
+  assert(!hasDiscoveryPermission({ ...org, id: "other-org" }, { role: "admin" }, "admin-user", orgId), "mismatched workspace is denied");
+  assert(!hasDiscoveryPermission({ ...org, name: "OTHER WORKSPACE" }, { role: "admin" }, "admin-user", orgId), "wrong workspace name is denied");
+  assert(!hasDiscoveryPermission(org, { role: "viewer" }, "viewer-user", orgId), "viewer is denied");
+});
+
+Deno.test("manual dispatcher resolves only the configured workspace and checks operator role before any importer call", async () => {
+  const source = await Deno.readTextFile(new URL("../functions/velora-discovery-dispatcher/index.ts", import.meta.url));
+  const orgLookup = source.indexOf('.from("organizations")');
+  const memberLookup = source.indexOf('.from("organization_members")');
+  const permissionCheck = source.indexOf("hasDiscoveryPermission(org, membership, userData.user.id, ORG_ID)");
+  const importerDispatch = source.indexOf("Promise.all(selected.map");
+  assert(orgLookup >= 0 && memberLookup > orgLookup && permissionCheck > memberLookup && importerDispatch > permissionCheck, "workspace and role authorization precede importer execution");
+  assert(source.includes('.eq("id", ORG_ID)'), "dispatcher resolves the configured organization by exact ID");
+  assert(!source.includes("memberships[0]"), "dispatcher never falls back to an arbitrary membership");
+  assert(source.includes('select("role").eq("organization_id", ORG_ID).eq("user_id", userData.user.id)'), "dispatcher checks the caller's role in the configured workspace");
 });
