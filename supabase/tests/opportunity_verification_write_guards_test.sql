@@ -131,6 +131,20 @@ insert into public.sector_source_registry(
  'global',array['NG'],array['en'],60,'one-request-per-minute'
 );
 
+insert into public.sector_source_registry(
+ id,organization_id,sector,source_name,source_type,source_url,access_mode,terms_url,
+ enabled,health_status,last_checked_at,last_success_at,last_error,created_by,
+ rights_status,permitted_fields,coverage_scope,country_codes,language_codes,
+ refresh_interval_minutes,rate_limit_policy
+) values (
+ '44444444-4444-4444-8444-444444444444',
+ '11111111-1111-4111-8111-111111111111',
+ 'technology','Legacy trusted source','public_feed','https://example.org/legacy-feed',
+ 'public_no_key','https://example.org/terms',true,'healthy',now(),now(),null,
+ 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','open_data',array['title','deadline'],
+ 'global',array['NG'],array['en'],60,'one-request-per-minute'
+);
+
 \ir ../migrations/20261226200000_protect_opportunity_verification_and_source_rights.sql
 \ir ../migrations/20261226210000_snapshot_and_reset_unproven_opportunity_verification.sql
 
@@ -149,6 +163,22 @@ begin
    and current_status_checked_at is null and eligibility_status='unassessed'
    and cardinality(eligible_countries)=0 and status='screening') then
    raise exception 'FAIL: legacy unproven verification flags were not reset while preserving workflow status';
+ end if;
+ if not exists(select 1 from public.sector_source_registry_legacy_snapshot
+   where source_registry_id='44444444-4444-4444-8444-444444444444'
+   and rights_status='open_data' and permitted_fields=array['title','deadline']
+   and health_status='healthy' and enabled is true and coverage_scope='global') then
+   raise exception 'FAIL: legacy source trust metadata was not preserved in snapshot';
+ end if;
+ if not exists(select 1 from public.sector_source_registry
+   where id='44444444-4444-4444-8444-444444444444'
+   and rights_status='unreviewed' and cardinality(permitted_fields)=0
+   and access_mode='manual' and health_status='not_tested'
+   and last_checked_at is null and last_success_at is null
+   and coverage_scope='unspecified' and cardinality(country_codes)=0
+   and cardinality(language_codes)=0 and refresh_interval_minutes is null
+   and rate_limit_policy is null and enabled is true) then
+   raise exception 'FAIL: legacy source rights and health metadata were not reset safely';
  end if;
  if not exists(select 1 from public.sector_source_registry_legacy_snapshot
    where source_registry_id='44444444-4444-4444-8444-444444444444'
@@ -189,6 +219,10 @@ begin
    raise exception 'FAIL: workspace owner modified immutable snapshot';
  exception when insufficient_privilege then null;
  end;
+ if not exists(select 1 from public.sector_source_registry_legacy_snapshot
+   where source_registry_id='44444444-4444-4444-8444-444444444444') then
+   raise exception 'FAIL: workspace owner cannot read legacy source-registry snapshot';
+ end if;
 end $snapshot_owner$;
 reset role;
 
@@ -200,6 +234,10 @@ begin
  if exists(select 1 from public.sector_opportunity_verification_legacy_snapshot
    where opportunity_id='33333333-3333-4333-8333-333333333333') then
    raise exception 'FAIL: ordinary member read owner-only legacy snapshot';
+ end if;
+ if exists(select 1 from public.sector_source_registry_legacy_snapshot
+   where source_registry_id='44444444-4444-4444-8444-444444444444') then
+   raise exception 'FAIL: ordinary member read owner-only legacy source-registry snapshot';
  end if;
  if exists(select 1 from public.sector_source_registry_legacy_snapshot
    where source_registry_id='44444444-4444-4444-8444-444444444444') then
