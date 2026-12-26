@@ -112,6 +112,52 @@ export default {
         .select("*").eq("organization_id", ORG_ID).eq("source_name", SOURCE)
         .eq("status", "running").order("started_at", { ascending: true }).limit(1).maybeSingle();
       if (stateError) throw stateError;
+      if (state) {
+        // Use updated_at as a short lease so a second scheduler invocation cannot
+        // process the same iteration cursor while the first worker is active.
+        const leaseMs = 15 * 60 * 1000;
+        const lastUpdatedAt = Date.parse(String(state.updated_at));
+        if (!Number.isFinite(lastUpdatedAt) || Date.now() - lastUpdatedAt < leaseMs) {
+          if (runId) {
+            const { error: skipLedgerError } = await db.from("sector_source_runs").update({
+              status: "succeeded", fetched_count: 0, candidate_count: 0, inserted_count: 0,
+              duplicate_count: 0, completed_at: new Date().toISOString(),
+              result_summary: { skipped: true, reason: "TED iteration is already leased by an active worker", state_id: state.id }
+            }).eq("id", runId);
+            if (skipLedgerError) throw skipLedgerError;
+          }
+          return Response.json({
+            ok: true, importer: "TED", skipped: true,
+            reason: "An active worker currently owns the TED iteration lease.",
+            state_id: state.id
+          });
+        }
+
+        // Compare-and-set the lease. If another worker claimed it first, this
+        // update returns no row and this invocation exits without fetching TED.
+        const claimedAt = new Date().toISOString();
+        const { data: claimedState, error: claimError } = await db.from("ted_iteration_state")
+          .update({ updated_at: claimedAt })
+          .eq("id", state.id).eq("status", "running").eq("updated_at", state.updated_at)
+          .select("id").maybeSingle();
+        if (claimError) throw claimError;
+        if (!claimedState) {
+          if (runId) {
+            const { error: skipLedgerError } = await db.from("sector_source_runs").update({
+              status: "succeeded", fetched_count: 0, candidate_count: 0, inserted_count: 0,
+              duplicate_count: 0, completed_at: new Date().toISOString(),
+              result_summary: { skipped: true, reason: "TED iteration lease was claimed by another worker", state_id: state.id }
+            }).eq("id", runId);
+            if (skipLedgerError) throw skipLedgerError;
+          }
+          return Response.json({
+            ok: true, importer: "TED", skipped: true,
+            reason: "Another worker claimed the TED iteration before this invocation.",
+            state_id: state.id
+          });
+        }
+        state = { ...state, updated_at: claimedAt };
+      }
       if (!state) {
         const { data: recentCompleted, error: completedError } = await db.from("ted_iteration_state")
           .select("id,updated_at,notices_fetched,pages_fetched")
