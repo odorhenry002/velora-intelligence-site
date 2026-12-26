@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const migration = read("supabase/migrations/20261226090000_receipt_candidate_integrity.sql");
+const browserQueue = read("supabase/functions/velora-browser-agent-queue/index.ts");
+const browserConsole = read("browser-agent-console.html");
+const submissionHub = read("submission-hub.html");
+
+test("authenticated receipt RPCs accept candidate reports but not verified receipt outcomes", () => {
+  for (const name of ["velora_report_browser_application_task", "velora_report_submission_task"]) {
+    const start = migration.indexOf("create or replace function public." + name);
+    assert.notEqual(start, -1, name + " migration definition exists");
+    const body = migration.slice(start, migration.indexOf("$function$;", start) + 11);
+    assert.match(body, /'receipt_candidate'/);
+    assert.match(body, /receipt verification is not available through this authenticated RPC/);
+    assert.doesNotMatch(body, /'receipt_detected'\s*\)/);
+    assert.match(body, /receipt_verified',false/);
+  }
+});
+
+test("receipt candidates remain pending human review and do not complete jobs", () => {
+  assert.match(migration, /when 'receipt_candidate' then 'receipt_candidate'/);
+  assert.match(migration, /status=case when p_outcome='filled' then 'completed' else 'waiting_human' end/);
+  assert.match(migration, /'receipt_verified',false/);
+  assert.match(migration, /'receipt_candidate'/);
+  assert.doesNotMatch(migration, /execution_state','receipt_detected'/);
+});
+
+test("browser queue validates receipt candidate evidence without claiming independent verification", () => {
+  assert.match(browserQueue, /"receipt_candidate"/);
+  assert.match(browserQueue, /outcome==="receipt_candidate"/);
+  assert.match(browserQueue, /it is not independently verified/);
+  assert.doesNotMatch(browserQueue, /"receipt_detected"/);
+});
+
+test("operator consoles label receipt reports as candidates for review", () => {
+  assert.match(browserConsole, /Save receipt candidate for review/);
+  assert.match(browserConsole, /independent portal verification is required/);
+  assert.match(browserConsole, /sendReport\("receipt_candidate"/);
+  assert.match(submissionHub, /Save receipt candidate for review/);
+  assert.match(submissionHub, /report\("receipt_candidate"/);
+  assert.doesNotMatch(browserConsole, /sendReport\("receipt_detected"/);
+  assert.doesNotMatch(submissionHub, /report\("receipt_detected"/);
+});
