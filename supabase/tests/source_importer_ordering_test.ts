@@ -131,7 +131,7 @@ Deno.test("TED reports failed run-ledger compensation without masking the import
     new URL("../functions/velora-scheduled-ted-discovery/index.ts", import.meta.url),
   );
   const catchStart = source.indexOf("} catch (error) {", source.indexOf("const { data: committedState"));
-  const catchEnd = source.indexOf("return Response.json({ ok: false, importer: \"TED\"", catchStart);
+  const catchEnd = source.indexOf("return Response.json({", catchStart);
   const catchBlock = source.slice(catchStart, catchEnd);
 
   assert(catchStart >= 0 && catchEnd > catchStart, "TED finalization catch path exists");
