@@ -191,7 +191,7 @@ Deno.test("TED recent-completion skip checks the run-ledger write before returni
   const recentReturn = source.indexOf('return Response.json({ ok: true, importer: "TED", skipped: true, reason: "matching query completed within four hours"', recentBranch);
   const recentBlock = source.slice(recentBranch, recentReturn);
   assert(recentBranch >= 0 && recentReturn > recentBranch, "recent-completion skip branch exists");
-  assert(recentBlock.includes("const { error: recentSkipLedgerError }"), "recent-completion branch captures ledger errors");
+  assert(recentBlock.includes("const { data: recentSkipLedger, error: recentSkipLedgerError }"), "recent-completion branch captures ledger errors and affected row");
   assert(recentBlock.includes("if (recentSkipLedgerError) throw recentSkipLedgerError;"), "ledger failure prevents a successful skipped response");
   assert(recentBlock.includes("if (!recentSkipLedger) throw new Error"), "zero-row ledger update prevents a successful recent-skip response");
   const leaseSkipBranch = source.indexOf("if (!Number.isFinite(lastUpdatedAt)");
