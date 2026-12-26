@@ -17,3 +17,25 @@ test("a unique Gmail Sent match is review evidence, never automatic execution", 
   assert.doesNotMatch(block, /velora_action_audit/);
   assert.doesNotMatch(block, /job_applications/);
 });
+
+
+test("reply monitor checks persistence results and does not advance failed watch checkpoints", () => {
+  assert.match(source, /const \{ data: watch, error: watchError \}/);
+  assert.match(source, /if \(watchError\) return json/);
+  assert.match(source, /const \{ data: known, error: knownError \}/);
+  assert.match(source, /if \(knownError\) throw new Error/);
+  assert.match(source, /if \(insErr\) \{ summary\.errors\+\+; actionHadErrors = true; continue; \}/);
+  assert.match(source, /error: bounceUpdateError/);
+  assert.match(source, /error: prospectUpdateError/);
+  assert.match(source, /if \(error\) \{ summary\.errors\+\+; actionHadErrors = true; \}/);
+  assert.match(source, /if \(!actionHadErrors\) await markChecked\(\)/);
+  assert.match(source, /allErrors === 0 \? 200 : 207/);
+  assert.doesNotMatch(source, /Read-only Gmail reconciliation/);
+});
+
+test("reply monitor reports partial follow-up failures for manual repair", () => {
+  assert.match(source, /bounce_action_update_failed_review_required/);
+  assert.match(source, /prospect_opt_out_update_failed_review_required/);
+  assert.match(source, /prospect_reply_update_failed_review_required/);
+  assert.match(source, /suppression_record_failed_review_required/);
+});
