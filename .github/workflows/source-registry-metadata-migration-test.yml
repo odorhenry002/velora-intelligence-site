@@ -6,6 +6,7 @@ on:
       - feature/global-country-sector-platform-channel-coverage
     paths:
       - "supabase/migrations/20261226120000_extend_global_source_inventory_metadata.sql"
+      - "supabase/migrations/20261226130000_revoke_unsafe_source_registry_grants.sql"
       - "supabase/tests/source_registry_metadata_migration_setup.sql"
       - "supabase/tests/source_registry_metadata_migration_test.sql"
       - ".github/workflows/source-registry-metadata-migration-test.yml"
@@ -49,7 +50,11 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261226120000_extend_global_source_inventory_metadata.sql
-      - name: Test M49 validation and protected lifecycle evidence
+      - name: Apply least-privilege grant correction in disposable database
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261226130000_revoke_unsafe_source_registry_grants.sql
+      - name: Test M49 validation, protected lifecycle evidence and table grants
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/source_registry_metadata_migration_test.sql
