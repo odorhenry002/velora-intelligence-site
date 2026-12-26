@@ -106,28 +106,7 @@ Deno.serve(async(req:Request)=>{
     if(!allowed.includes(outcome)) return json({error:"Unsupported report outcome."},400,origin);
     const report=body.report&&typeof body.report==="object"?body.report:{};
     if(outcome==="receipt_detected"){
-      return json({error:"Receipt evidence has been recorded as a candidate only. Independent portal verification is not yet available; do not mark this submission confirmed."},409,origin);
-    }
-    if(outcome==="receipt_detected"){
-      const phrase=String(report.confirmation_phrase||"");
-      const confirmed=/application (?:was )?submitted successfully|thank you for applying|your application has been received|submission (?:was )?received|successfully submitted|we have received your application/i.test(phrase);
-      let receiptUrl;
-      try{receiptUrl=new URL(String(report.confirmation_url||""));}catch{}
-      if(!confirmed||!receiptUrl||receiptUrl.protocol!=="https:"){
-        return json({error:"Receipt evidence must include an HTTPS confirmation page and a recognized portal success message."},400,origin);
-      }
-      const {data:job}=await db.from("automation_jobs").select("input_refs,organization_id,locked_by,status,task_family")
-        .eq("id",body.job_id).eq("locked_by",workerId).eq("status","running").eq("task_family","application_submission").maybeSingle();
-      if(!job) return json({error:"Active queue task not found for receipt validation."},403,origin);
-      const appRef=(job.input_refs||[]).find((x:any)=>x.entity_type==="job_application");
-      const {data:app}=appRef?.entity_id?await db.from("job_applications").select("verified_submission_url")
-        .eq("id",appRef.entity_id).eq("organization_id",job.organization_id).eq("created_by",who.user.id).maybeSingle():{data:null};
-      let portalHost="";
-      try{portalHost=new URL(String(app?.verified_submission_url||"")).hostname.toLowerCase();}catch{}
-      const receiptHost=receiptUrl.hostname.toLowerCase();
-      if(!portalHost||!(receiptHost===portalHost||receiptHost.endsWith("."+portalHost))){
-        return json({error:"Receipt URL must be on the verified official portal host."},400,origin);
-      }
+      return json({error:"Receipt reports are temporarily blocked until the trusted independent portal verifier is implemented. The task remains unconfirmed; use the human-review workflow."},409,origin);
     }
     const {data,error}=await db.rpc("velora_report_browser_application_task",{
       p_job_id:body.job_id,p_worker_id:workerId,p_report:report,p_outcome:outcome
