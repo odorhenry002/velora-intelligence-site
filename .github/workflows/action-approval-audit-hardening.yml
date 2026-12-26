@@ -5,6 +5,9 @@ on:
       - main
     paths:
       - "supabase/migrations/20261226180000_harden_action_approval_and_audit.sql"
+      - "supabase/migrations/20261226190000_trusted_business_outreach_enqueue.sql"
+      - "supabase/functions/velora-business-outreach-enqueue/index.ts"
+      - "supabase/config.toml"
       - "supabase/tests/action_approval_audit_hardening_test.sql"
       - "action-control-centre.html"
       - "supabase/functions/velora-action-dispatcher/index.ts"
