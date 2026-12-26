@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { summarizeStoreRevenue } from "./revenue-summary.ts";
 const _secretKeys = (() => { try { return JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); } catch { return {}; } })();
 const _publishableKeys = (() => { try { return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}"); } catch { return {}; } })();
 const _publishable = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || _publishableKeys.default || "";
@@ -29,9 +30,11 @@ const isLivePaystackReceiptEvidence = (notes: unknown): boolean => {
       evidence.provider === "Paystack" &&
       evidence.paystack_domain === "live" &&
       ["server_to_server_success", "owner_reconciliation_server_to_server_success"].includes(evidence.verification) &&
-      evidence.transaction_id !== undefined &&
-      evidence.transaction_id !== null &&
-      String(evidence.transaction_id).length > 0;
+      (typeof evidence.transaction_id === "number"
+        ? Number.isSafeInteger(evidence.transaction_id) && evidence.transaction_id > 0
+        : typeof evidence.transaction_id === "string" &&
+          /^\d+$/.test(evidence.transaction_id.trim()) &&
+          Number.isSafeInteger(Number(evidence.transaction_id)));
   } catch {
     return false;
   }
@@ -60,6 +63,23 @@ Deno.serve(async (req: Request) => {
     const {data:orgs,error:orgError}=await admin.from("organizations").select("id,name").in("id",orgIds).eq("name","VELORA INTELLIGENCE");
     if(orgError) throw orgError;
     if(!orgs?.length) return jsonForOrigin({error:"Velora workspace owner access required."},403);
+
+    if(req.method==="GET" && new URL(req.url).searchParams.get("summary")==="1"){
+      const [orderResult,receiptResult]=await Promise.all([
+        admin.from("store_orders")
+          .select("id,status,amount_kobo,currency_code,paid_at")
+          .order("created_at",{ascending:false}).limit(1000),
+        admin.from("global_revenue_ledger")
+          .select("id,store_order_id,entry_type,status,amount,currency_code,evidence_notes,verified_at")
+          .eq("organization_id",orgs[0].id).eq("entry_type","receipt").limit(1000)
+      ]);
+      if(orderResult.error) throw orderResult.error;
+      if(receiptResult.error) throw receiptResult.error;
+      const orders=orderResult.data||[];
+      const receipts=receiptResult.data||[];
+      const summary=summarizeStoreRevenue(orders,receipts,orders.length>=1000||receipts.length>=1000);
+      return jsonForOrigin({summary,generated_at:new Date().toISOString()});
+    }
 
     if(req.method==="GET"){
       const {data:orders,error:ordersError}=await admin.from("store_orders")
@@ -135,13 +155,13 @@ Deno.serve(async (req: Request) => {
         return jsonForOrigin({error:"Verified payment amount could not be reconciled."},409);
       }
       const {error:ledgerError}=await admin.from("global_revenue_ledger").upsert({
-        organization_id:"fe577b61-ce5a-4a47-9663-32cf9a19b2d7",
+        organization_id:orgs[0].id,
         created_by:order.user_id,
         store_order_id:order.id,
         entry_type:"receipt",
         title:"Velora Store order payment",
         amount:majorAmount,
-        currency_code:order.currency_code,
+        currency_code:String(order.currency_code||"").toUpperCase(),
         status:"verified",
         event_date:paidAt.slice(0,10),
         payment_reference:order.paystack_reference,
