@@ -111,6 +111,7 @@ begin
   if new.source_lifecycle_state = 'live_verified' and (
     old.source_lifecycle_state is distinct from 'live_verified'
     or new.live_verification_evidence_id is distinct from old.live_verification_evidence_id
+    or new.organization_id is distinct from old.organization_id
     or new.source_url is distinct from old.source_url
     or new.adapter_version is distinct from old.adapter_version
   ) then
@@ -127,7 +128,9 @@ begin
       and e.official_endpoint = new.source_url
       and e.adapter_version = new.adapter_version
       and e.verification_status = 'success'
-      and e.verified_at <= pg_catalog.clock_timestamp();
+      and new.freshness_sla_hours is not null
+      and e.verified_at <= pg_catalog.clock_timestamp()
+      and e.verified_at >= pg_catalog.clock_timestamp() - pg_catalog.make_interval(hours => new.freshness_sla_hours);
 
     if not found then
       raise exception 'verification evidence must match the source, workspace, official endpoint and adapter version'
