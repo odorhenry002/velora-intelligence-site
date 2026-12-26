@@ -107,10 +107,16 @@ begin
     -- A member may suggest a source, but cannot grant it reuse rights.
     new.rights_status := 'unreviewed';
     new.permitted_fields := array[]::text[];
+    new.enabled := false;
     new.health_status := 'not_tested';
     new.last_checked_at := null;
     new.last_success_at := null;
     new.last_error := null;
+    new.coverage_scope := 'unspecified';
+    new.country_codes := array[]::text[];
+    new.language_codes := array[]::text[];
+    new.refresh_interval_minutes := null;
+    new.rate_limit_policy := null;
     return new;
   end if;
 
@@ -122,6 +128,14 @@ begin
      or new.terms_url is distinct from old.terms_url
      or new.rights_status is distinct from old.rights_status
      or new.permitted_fields is distinct from old.permitted_fields
+     or new.enabled is distinct from old.enabled
+     or new.health_status is distinct from old.health_status
+     or new.last_checked_at is distinct from old.last_checked_at
+     or new.last_success_at is distinct from old.last_success_at
+     or new.last_error is distinct from old.last_error
+     or new.coverage_scope is distinct from old.coverage_scope
+     or new.country_codes is distinct from old.country_codes
+     or new.language_codes is distinct from old.language_codes
      or new.rate_limit_policy is distinct from old.rate_limit_policy
      or new.refresh_interval_minutes is distinct from old.refresh_interval_minutes then
     raise insufficient_privilege using message = 'Source identity, access and reuse rights are controlled by trusted administrators';
