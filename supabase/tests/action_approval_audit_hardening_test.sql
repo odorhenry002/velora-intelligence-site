@@ -22,6 +22,14 @@ create table public.organization_members (
   user_id uuid not null,
   primary key (organization_id,user_id)
 );
+create table public.velora_communication_policies (
+  organization_id uuid primary key references public.organizations(id),
+  email_enabled boolean not null default false,
+  auto_send_enabled boolean not null default false,
+  auto_negotiate_enabled boolean not null default false,
+  approval_required_for_external_messages boolean not null default true,
+  max_auto_emails_per_day integer not null default 0
+);
 create table public.velora_action_requests (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id),
@@ -190,7 +198,15 @@ begin
     where action_request_id='22222222-2222-4222-8222-222222222222'
       and event_type='human_approved'
       and actor_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-  ) then raise exception 'FAIL: owner approval audit event missing'; end if;
+      and details->>'approval_digest' = (
+        select approval_digest from public.velora_action_requests
+        where id='22222222-2222-4222-8222-222222222222'
+      )
+  ) then raise exception 'FAIL: owner approval audit event or digest missing'; end if;
+  if (select approval_digest from public.velora_action_requests
+      where id='22222222-2222-4222-8222-222222222222') is null then
+    raise exception 'FAIL: owner approval digest was not stored';
+  end if;
 
   begin
     update public.velora_action_requests set message_body='tampered after approval'
@@ -217,8 +233,35 @@ begin
 end $$;
 
 
+-- Client roles cannot invoke digest verification or provider-finalization RPCs.
+do $
+begin
+  if has_function_privilege('authenticated',
+    'public.velora_verify_action_approval(uuid)','EXECUTE')
+     or has_function_privilege('anon',
+    'public.velora_verify_action_approval(uuid)','EXECUTE') then
+    raise exception 'FAIL: client role can execute approval digest verification';
+  end if;
+  if has_function_privilege('authenticated',
+    'public.velora_finalize_action_email_send(uuid,text,text,uuid)','EXECUTE')
+     or has_function_privilege('anon',
+    'public.velora_finalize_action_email_send(uuid,text,text,uuid)','EXECUTE') then
+    raise exception 'FAIL: client role can execute trusted email finalizer';
+  end if;
+end $;
+
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+do $
+begin
+  if public.velora_verify_action_approval('22222222-2222-4222-8222-222222222222') is not true then
+    raise exception 'FAIL: valid owner approval digest did not verify';
+  end if;
+end $;
+reset role;
+
 -- Client roles cannot invoke the provider-finalization RPC.
-do $$
+do $
 begin
   if has_function_privilege('authenticated',
     'public.velora_finalize_action_email_send(uuid,text,text,uuid)','EXECUTE')
@@ -232,7 +275,7 @@ end $$;
 create function public.test_reject_email_sent_audit()
 returns trigger language plpgsql as $$
 begin
-  if new.event_type = 'email_sent' then
+  if new.event_type in ('email_sent','email_auto_sent') then
     raise exception 'injected audit failure';
   end if;
   return new;
@@ -339,3 +382,106 @@ reset role;
 revoke update, delete, truncate on public.velora_action_audit from service_role;
 
 select 'PASS: action approval and audit integrity regression tests' as result;
+
+
+-- Trusted automatic enqueue is separate from browser-created actions.
+insert into public.velora_communication_policies(
+  organization_id,email_enabled,auto_send_enabled,auto_negotiate_enabled,
+  approval_required_for_external_messages,max_auto_emails_per_day
+) values (
+  '11111111-1111-4111-8111-111111111111',true,true,false,false,1
+);
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+insert into public.velora_action_requests(
+  id,organization_id,created_by,action_type,status,title,recipient,subject,message_body,
+  payload,risk_level,requires_human_approval
+) values (
+  '33333333-3333-4333-8333-333333333333',
+  '11111111-1111-4111-8111-111111111111',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'email','queued','Trusted business outreach',
+  'public-contact@example.org','Partnership enquiry','A factual introductory message.',
+  '{"auto_send_category":"business_outreach","prospect_id":"44444444-4444-4444-8444-444444444444"}'::jsonb,
+  'normal',false
+);
+select public.velora_authorize_auto_email_action('33333333-3333-4333-8333-333333333333');
+do $$
+begin
+  if public.velora_claim_auto_email_action('33333333-3333-4333-8333-333333333333') is not true then
+    raise exception 'FAIL: valid server-authorized automatic action was not claimed';
+  end if;
+end $$;
+
+-- A second authorization can be created, but the atomic daily-cap claim must
+-- refuse it after the first accepted provider message consumes the sole slot.
+insert into public.velora_action_requests(
+  id,organization_id,created_by,action_type,status,title,recipient,subject,message_body,
+  payload,risk_level,requires_human_approval
+) values (
+  '55555555-5555-4555-8555-555555555555',
+  '11111111-1111-4111-8111-111111111111',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'email','queued','Second trusted business outreach',
+  'another-public-contact@example.org','Another partnership enquiry','A second factual introductory message.',
+  '{"auto_send_category":"business_outreach","prospect_id":"66666666-6666-4666-8666-666666666666"}'::jsonb,
+  'normal',false
+);
+select public.velora_authorize_auto_email_action('55555555-5555-4555-8555-555555555555');
+do $$
+begin
+  if public.velora_claim_auto_email_action('55555555-5555-4555-8555-555555555555') is not false then
+    raise exception 'FAIL: daily cap allowed a second concurrent/extra send';
+  end if;
+end $$;
+
+-- Injected audit failure must roll back the automatic sender's action update.
+do $$
+begin
+  begin
+    perform public.velora_finalize_auto_email_send(
+      '33333333-3333-4333-8333-333333333333',
+      'gmail-auto-rollback-test','gmail-auto-thread-test',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    );
+    raise exception 'FAIL: automatic finalizer ignored injected audit failure';
+  exception when others then
+    if sqlerrm = 'FAIL: automatic finalizer ignored injected audit failure' then raise; end if;
+  end;
+  if not exists (
+    select 1 from public.velora_action_requests
+    where id='33333333-3333-4333-8333-333333333333'
+      and status='sending' and executed_at is null
+  ) then raise exception 'FAIL: automatic finalizer did not roll back action update'; end if;
+end $$;
+reset role;
+drop trigger test_reject_email_sent_audit on public.velora_action_audit;
+
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+select public.velora_finalize_auto_email_send(
+  '33333333-3333-4333-8333-333333333333',
+  'gmail-auto-confirmed','gmail-auto-thread-confirmed',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+);
+reset role;
+
+do $$
+begin
+  if not exists (
+    select 1 from public.velora_action_requests
+    where id='33333333-3333-4333-8333-333333333333'
+      and status='executed' and executed_at is not null
+      and result->>'provider_message_id'='gmail-auto-confirmed'
+  ) then raise exception 'FAIL: automatic finalizer did not mark action executed'; end if;
+  if not exists (
+    select 1 from public.velora_action_audit
+    where action_request_id='33333333-3333-4333-8333-333333333333'
+      and event_type='email_auto_sent'
+      and details->>'provider_message_id'='gmail-auto-confirmed'
+  ) then raise exception 'FAIL: automatic finalizer did not record daily-limit event'; end if;
+  if has_table_privilege('service_role','public.velora_auto_email_authorizations','UPDATE')
+     or has_table_privilege('authenticated','public.velora_auto_email_authorizations','INSERT') then
+    raise exception 'FAIL: automatic authorization table is directly mutable by application roles';
+  end if;
+end $$;
