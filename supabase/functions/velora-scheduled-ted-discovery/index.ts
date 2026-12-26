@@ -110,7 +110,8 @@ export default {
       runId = run.id;
       let { data: state, error: stateError } = await db.from("ted_iteration_state")
         .select("*").eq("organization_id", ORG_ID).eq("source_name", SOURCE)
-        .eq("status", "running").order("started_at", { ascending: true }).limit(1).maybeSingle();
+        .eq("query_text", requestedQuery).eq("status", "running")
+        .order("started_at", { ascending: true }).limit(1).maybeSingle();
       if (stateError) throw stateError;
       if (state) {
         // Use updated_at as a short lease so a second scheduler invocation cannot
