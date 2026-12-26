@@ -33,7 +33,6 @@ create policy sector_opportunity_review_events_owner_select
 
 revoke all on public.sector_opportunity_review_events from public, anon, authenticated, service_role;
 grant select on public.sector_opportunity_review_events to authenticated;
-grant select, insert on public.sector_opportunity_review_events to service_role;
 revoke update, delete, truncate, references, trigger
   on public.sector_opportunity_review_events from public, anon, authenticated, service_role;
 
