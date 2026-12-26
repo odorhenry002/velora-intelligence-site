@@ -388,6 +388,32 @@ update public.sector_opportunities
  where id='22222222-2222-4222-8222-222222222222';
 reset role;
 
+-- A missing deadline is not proof that an opportunity remains open.
+set role authenticated;
+select set_config('request.jwt.claim.role','authenticated',false);
+select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
+do $missing_deadline$
+begin
+  begin
+    perform public.velora_record_sector_opportunity_review(
+      '22222222-2222-4222-8222-222222222222',
+      'eligible_verified','qualified',true,
+      'https://example.org/listing',
+      'Original publisher listing reviewed; Nigeria eligibility is explicitly stated in the source terms.'
+    );
+    raise exception 'FAIL: opportunity with unknown deadline was qualified';
+  exception when check_violation then null;
+  end;
+end $missing_deadline$;
+reset role;
+
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+update public.sector_opportunities
+ set deadline_at=now()+interval '7 days'
+ where id='22222222-2222-4222-8222-222222222222';
+reset role;
+
 -- Only the workspace owner can record evidence-backed eligibility and qualification.
 set role authenticated;
 select set_config('request.jwt.claim.role','authenticated',false);
