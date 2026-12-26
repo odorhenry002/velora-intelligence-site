@@ -191,3 +191,17 @@ Deno.test("TED recent-completion skip checks the run-ledger write before returni
   assert(recentBlock.includes("const { error: recentSkipLedgerError }"), "recent-completion branch captures ledger errors");
   assert(recentBlock.includes("if (recentSkipLedgerError) throw recentSkipLedgerError;"), "ledger failure prevents a successful skipped response");
 });
+
+
+Deno.test("World Bank reports failed run-ledger compensation without masking importer failure", async () => {
+  const source = await Deno.readTextFile(
+    new URL("../functions/velora-scheduled-worldbank-discovery/index.ts", import.meta.url),
+  );
+  const catchStart = source.indexOf("} catch(e)");
+  const catchEnd = source.indexOf("\\n  }\\n })", catchStart);
+  const catchBlock = source.slice(catchStart, catchEnd);
+  assert(catchStart >= 0 && catchEnd > catchStart, "World Bank catch path exists");
+  assert(catchBlock.includes("captureRunLedgerFailure"), "World Bank catch path captures secondary ledger failures");
+  assert(catchBlock.includes("run_ledger_update_error:runLedgerFailure"), "World Bank error response exposes failed compensation");
+  assert(catchBlock.includes('const message=e instanceof Error?e.message:"World Bank scheduled import failed."'), "original importer failure remains primary");
+});
