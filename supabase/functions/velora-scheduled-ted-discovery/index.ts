@@ -148,7 +148,7 @@ export default {
         if (claimError) throw claimError;
         if (!claimedState) {
           if (runId) {
-            const { error: skipLedgerError } = await db.from("sector_source_runs").update({
+            const { data: skipLedger, error: skipLedgerError } = await db.from("sector_source_runs").update({
               status: "succeeded", fetched_count: 0, candidate_count: 0, inserted_count: 0,
               duplicate_count: 0, completed_at: new Date().toISOString(),
               result_summary: { skipped: true, reason: "TED iteration lease was claimed by another worker", state_id: state.id }
