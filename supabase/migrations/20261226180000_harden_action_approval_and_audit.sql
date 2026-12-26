@@ -152,40 +152,36 @@ for each row execute function public.velora_record_action_request_audit();
 
 -- Only a fixed, owner-authored communication-policy event is accepted from
 -- the browser. Approval/request events are written by database triggers.
-create or replace function public.velora_record_policy_audit(p_details jsonb default '{}'::jsonb)
+create or replace function public.velora_record_policy_audit(p_organization_id uuid, p_details jsonb default '{}'::jsonb)
 returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
-  v_org_id uuid;
   v_user_id uuid := auth.uid();
 begin
   if v_user_id is null or coalesce(auth.role(), '') <> 'authenticated' then
     raise insufficient_privilege using message = 'Authenticated workspace owner required';
   end if;
 
-  select o.id into v_org_id
-  from public.organizations o
-  where o.owner_id = v_user_id
-  order by o.created_at
-  limit 1;
-
-  if v_org_id is null then
+  if not exists (
+    select 1 from public.organizations o
+    where o.id = p_organization_id and o.owner_id = v_user_id
+  ) then
     raise insufficient_privilege using message = 'Workspace owner record not found';
   end if;
 
   insert into public.velora_action_audit
     (organization_id, action_request_id, actor_id, event_type, details)
   values
-    (v_org_id, null, v_user_id, 'communication_policy_updated',
+    (p_organization_id, null, v_user_id, 'communication_policy_updated',
      coalesce(p_details, '{}'::jsonb));
 end;
 $$;
 
-revoke all on function public.velora_record_policy_audit(jsonb) from public, anon;
-grant execute on function public.velora_record_policy_audit(jsonb) to authenticated;
+revoke all on function public.velora_record_policy_audit(uuid,jsonb) from public, anon;
+grant execute on function public.velora_record_policy_audit(uuid,jsonb) to authenticated;
 
 -- RLS does not protect TRUNCATE. Remove all client-side audit mutation rights.
 drop policy if exists "members create action audit" on public.velora_action_audit;
@@ -202,7 +198,7 @@ comment on function public.velora_guard_action_request_integrity() is
   'Forces client-created actions into human review and protects owner approval metadata and approved content.';
 comment on function public.velora_record_action_request_audit() is
   'Writes immutable request and owner-decision audit events from trusted database triggers.';
-comment on function public.velora_record_policy_audit(jsonb) is
+comment on function public.velora_record_policy_audit(uuid,jsonb) is
   'Records the fixed communication_policy_updated event for the authenticated workspace owner only.';
 
 -- Rollback (only after restoring the prior UI and accepting the prior risk):
@@ -210,5 +206,5 @@ comment on function public.velora_record_policy_audit(jsonb) is
 -- drop trigger if exists trg_velora_record_action_request_audit on public.velora_action_requests;
 -- drop function if exists public.velora_guard_action_request_integrity();
 -- drop function if exists public.velora_record_action_request_audit();
--- drop function if exists public.velora_record_policy_audit(jsonb);
+-- drop function if exists public.velora_record_policy_audit(uuid,jsonb);
 -- Recreate the prior client audit INSERT policy and restore the previous grants.
