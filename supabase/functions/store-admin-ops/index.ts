@@ -13,6 +13,23 @@ const cors = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const isLivePaystackReceiptEvidence = (notes: unknown): boolean => {
+  if (typeof notes !== "string") return false;
+  try {
+    const evidence = JSON.parse(notes);
+    return !!evidence &&
+      typeof evidence === "object" &&
+      !Array.isArray(evidence) &&
+      evidence.provider === "Paystack" &&
+      evidence.paystack_domain === "live" &&
+      ["server_to_server_success", "owner_reconciliation_server_to_server_success"].includes(evidence.verification) &&
+      evidence.transaction_id !== undefined &&
+      evidence.transaction_id !== null &&
+      String(evidence.transaction_id).length > 0;
+  } catch {
+    return false;
+  }
+};
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -144,6 +161,16 @@ Deno.serve(async (req: Request) => {
     if(orderError) throw orderError;
     if(!order) return json({error:"Order not found."},404);
     if(order.status!=="paid") return json({error:"Delivery cannot be marked for an unpaid or unverified order."},409);
+    const {data:receipt,error:receiptError}=await admin.from("global_revenue_ledger")
+      .select("evidence_notes")
+      .eq("store_order_id",order.id)
+      .eq("entry_type","receipt")
+      .eq("status","verified")
+      .maybeSingle();
+    if(receiptError) throw receiptError;
+    if(!receipt || !isLivePaystackReceiptEvidence(receipt.evidence_notes)){
+      return json({error:"Delivery requires a provider-confirmed live Paystack receipt. Reconcile the order before recording delivery."},409);
+    }
     const patch={
       order_id:order.id,user_id:order.user_id,
       fulfilment_type:body.fulfilment_type==="digital"?"digital":"service",
