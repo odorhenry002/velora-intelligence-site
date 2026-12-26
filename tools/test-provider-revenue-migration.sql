@@ -159,9 +159,9 @@ values
  ('22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','receipt','verified','Allocated manual receipt; no provider response'),
  ('22222222-2222-4222-8222-222222222223','11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','receipt','verified',
   '{"provider":"Paystack","verification":"server_to_server_success","paystack_domain":"live","transaction_id":12345}');
+reset role;
 insert into public.invoice_payment_allocations(organization_id,receipt_entry_id)
 values ('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222');
-reset role;
 
 -- Apply the candidate migration against the disposable production-shaped schema.
 \i supabase/migrations/20261226170000_require_provider_confirmed_revenue_receipts.sql
