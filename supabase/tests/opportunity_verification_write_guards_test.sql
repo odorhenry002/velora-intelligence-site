@@ -344,4 +344,21 @@ end $source_registry_member$;
 reset role;
 revoke update, delete, truncate on public.sector_opportunity_review_events from service_role;
 
+do $retention$
+begin
+  begin
+    delete from public.sector_opportunities
+    where id='33333333-3333-4333-8333-333333333333';
+    raise exception 'FAIL: opportunity with legacy verification snapshot was deleted';
+  exception when foreign_key_violation then null;
+  end;
+  begin
+    delete from public.sector_opportunities
+    where id='22222222-2222-4222-8222-222222222222';
+    raise exception 'FAIL: opportunity with human review audit was deleted';
+  exception when foreign_key_violation then null;
+  end;
+end
+$retention$;
+
 select 'PASS: opportunity verification and source-rights write guards' as result;
