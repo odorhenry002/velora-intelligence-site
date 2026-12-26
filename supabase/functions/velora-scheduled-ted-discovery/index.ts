@@ -123,7 +123,7 @@ export default {
         const lastUpdatedAt = Date.parse(String(state.updated_at));
         if (!Number.isFinite(lastUpdatedAt) || Date.now() - lastUpdatedAt < leaseMs) {
           if (runId) {
-            const { error: skipLedgerError } = await db.from("sector_source_runs").update({
+            const { data: skipLedger, error: skipLedgerError } = await db.from("sector_source_runs").update({
               status: "succeeded", fetched_count: 0, candidate_count: 0, inserted_count: 0,
               duplicate_count: 0, completed_at: new Date().toISOString(),
               result_summary: { skipped: true, reason: "TED iteration is already leased by an active worker", state_id: state.id }
@@ -152,8 +152,9 @@ export default {
               status: "succeeded", fetched_count: 0, candidate_count: 0, inserted_count: 0,
               duplicate_count: 0, completed_at: new Date().toISOString(),
               result_summary: { skipped: true, reason: "TED iteration lease was claimed by another worker", state_id: state.id }
-            }).eq("id", runId);
+            }).eq("id", runId).select("id").maybeSingle();
             if (skipLedgerError) throw skipLedgerError;
+            if (!skipLedger) throw new Error("TED skipped-run ledger update matched no row.");
           }
           return Response.json({
             ok: true, importer: "TED", skipped: true,
@@ -173,12 +174,13 @@ export default {
         if (completedError) throw completedError;
         if (recentCompleted) {
           if (runId) {
-            const { error: recentSkipLedgerError } = await db.from("sector_source_runs").update({
+            const { data: recentSkipLedger, error: recentSkipLedgerError } = await db.from("sector_source_runs").update({
               status: "succeeded", fetched_count: 0, candidate_count: 0, inserted_count: 0,
               duplicate_count: 0, completed_at: new Date().toISOString(),
               result_summary: { skipped: true, reason: "matching query completed within four hours", state_id: recentCompleted.id }
-            }).eq("id", runId);
+            }).eq("id", runId).select("id").maybeSingle();
             if (recentSkipLedgerError) throw recentSkipLedgerError;
+            if (!recentSkipLedger) throw new Error("TED recent-skip ledger update matched no row.");
           }
           return Response.json({ ok: true, importer: "TED", skipped: true, reason: "matching query completed within four hours", state_id: recentCompleted.id });
         }
