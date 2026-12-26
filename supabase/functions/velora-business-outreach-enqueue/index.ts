@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
 const cors = {
-  "Access-Control-Allow-Origin": "null",
+  "Access-Control-Allow-Origin": "https://velora-intelligence-site.vercel.app",
   "Access-Control-Allow-Headers": "content-type, x-velora-outreach-enqueue-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json"
