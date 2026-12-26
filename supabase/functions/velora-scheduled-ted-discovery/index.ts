@@ -88,7 +88,7 @@ export default {
       .eq("organization_id", ORG_ID).eq("source_name", SOURCE).eq("source_url", SOURCE_URL)
       .maybeSingle();
     if (sourceGateError) return Response.json({ ok:false, skipped:true, error:"Could not verify TED source permission gate." }, { status:503 });
-    if (!sourceGate || sourceGate.enabled !== true || sourceGate.rights_status !== "open_data" || sourceGate.health_status !== "healthy") {
+    if (!sourceGate || sourceGate.enabled !== true || sourceGate.rights_status !== "open_data" || !["healthy", "degraded"].includes(sourceGate.health_status)) {
       return Response.json({ ok:true, skipped:true, reason:"TED source is not enabled, healthy, and approved for open-data reuse; no API request was made." });
     }
     const body = await req.json().catch(() => ({}));

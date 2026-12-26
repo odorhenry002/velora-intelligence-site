@@ -116,3 +116,15 @@ Deno.test("manual dispatcher does not create an independent success ledger for p
   assert(!protectedPath.includes('.from("sector_source_runs").insert'), "protected route relies on the scheduled importer's own run ledger");
   assert(protectedPath.includes("confirmation = classifyProtectedImporterResult(response.ok, payload, run)"), "protected route rejects failed or incomplete ledger state");
 });
+
+
+Deno.test("TED and World Bank can recover an enabled degraded source without bypassing rights gates", async () => {
+  const ted = await Deno.readTextFile(new URL("../functions/velora-scheduled-ted-discovery/index.ts", import.meta.url));
+  const wb = await Deno.readTextFile(new URL("../functions/velora-scheduled-worldbank-discovery/index.ts", import.meta.url));
+  assert(ted.includes('!["healthy", "degraded"].includes(sourceGate.health_status)'), "TED allows a controlled retry of degraded sources");
+  assert(wb.includes('!["healthy","degraded"].includes(permission.health_status)'), "World Bank allows a controlled retry of degraded sources");
+  for (const source of [ted, wb]) {
+    assert(source.includes('enabled !== true') || source.includes('enabled!==true'), "degraded recovery still requires the source to be enabled");
+    assert(source.includes('rights_status !== "open_data"') || source.includes('rights_status!=="open_data"'), "degraded recovery still requires approved open-data rights");
+  }
+});

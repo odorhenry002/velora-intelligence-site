@@ -69,7 +69,7 @@ export default {
    .select("enabled,rights_status,health_status")
    .eq("organization_id",ORG_ID).eq("source_name",SOURCE).eq("source_url",SOURCE_URL).maybeSingle();
   if(permissionError)return Response.json({ok:false,error:"Source permission preflight failed; no publisher request made."},{status:503});
-  if(permission?.enabled!==true||permission?.rights_status!=="open_data"||permission?.health_status!=="healthy")
+  if(permission?.enabled!==true||permission?.rights_status!=="open_data"||!["healthy","degraded"].includes(permission.health_status))
    return Response.json({ok:true,skipped:true,reason:"World Bank source is not enabled, rights-approved and healthy; no publisher request made."},{status:409});
   const runKey=crypto.randomUUID();
   const started=new Date().toISOString();

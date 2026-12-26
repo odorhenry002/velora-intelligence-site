@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(34);
 select is(pg_catalog.has_function_privilege('anon','public.finalize_ted_import_run(uuid,uuid,timestamp with time zone,text,integer,bigint,bigint,text,timestamp with time zone,integer,integer,integer,integer,integer,jsonb)','EXECUTE'),false,'anon cannot execute TED finalizer');
 select is(pg_catalog.has_function_privilege('authenticated','public.finalize_worldbank_import_run(uuid,jsonb,integer,integer,integer,integer,integer,jsonb)','EXECUTE'),false,'authenticated cannot execute World Bank finalizer');
 select is(pg_catalog.has_function_privilege('service_role','public.finalize_ted_import_run(uuid,uuid,timestamp with time zone,text,integer,bigint,bigint,text,timestamp with time zone,integer,integer,integer,integer,integer,jsonb)','EXECUTE'),true,'service_role can execute TED finalizer');
@@ -38,6 +38,7 @@ select is((public.finalize_worldbank_import_run(
  '[{"id":"WB-ATOMIC-1","title":"Atomic Procurement Test","source_url":"https://projects.worldbank.org/en/projects-operations/procurement-detail/WB-ATOMIC-1"}]'::jsonb,
  1,1,1,0,0,'{"window_records":1}'::jsonb)->>'source_verified_count')::integer,1,'World Bank provenance and run success finalize together');
 select is((select status from public.sector_source_runs where id='30000000-0000-0000-0000-000000000001'),'succeeded','World Bank run is marked succeeded');
+select is((select health_status from public.sector_source_registry where source_name='World Bank Group Procurement Notice dataset'),'healthy','World Bank successful finalization recovers degraded source health atomically');
 select is((select source_verified from public.sector_opportunities where source_record_id='WB-ATOMIC-1'),true,'World Bank provenance is committed');
 select is((select eligibility_status from public.sector_opportunities where source_record_id='WB-ATOMIC-1'),'unassessed','World Bank finalization does not assert eligibility');
 update public.sector_source_registry set enabled=false where source_name='World Bank Group Procurement Notice dataset';

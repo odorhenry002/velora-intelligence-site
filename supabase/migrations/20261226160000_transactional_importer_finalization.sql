@@ -165,10 +165,19 @@ begin
      and r.source_url = 'https://search.worldbank.org/api/v2/procnotices'
      and r.enabled is true
      and r.rights_status = 'open_data'
-   for share;
+   for update;
   if v_registry_id is null then
     raise exception 'World Bank registry permission gate is disabled, restricted, or mismatched' using errcode = '55000';
   end if;
+
+  -- A successful publisher fetch is the recovery signal for a previously degraded
+  -- enabled source. Commit health with provenance and run success in this transaction.
+  update public.sector_source_registry
+     set health_status = 'healthy',
+         last_checked_at = pg_catalog.clock_timestamp(),
+         last_success_at = pg_catalog.clock_timestamp(),
+         last_error = null
+   where id = v_registry_id;
 
   v_verified_count := public.mark_worldbank_source_verified(p_notices);
 
