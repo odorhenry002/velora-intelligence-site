@@ -1,4 +1,4 @@
-import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+function assertEquals(actual: unknown, expected: unknown) { if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(`Expected ${JSON.stringify(expected)}, received ${JSON.stringify(actual)}`); }
 import { isProviderConfirmedReceipt, summarizeStoreRevenue } from "./revenue-summary.ts";
 
 Deno.test("pending checkout value is not revenue and minor units are converted", () => {
