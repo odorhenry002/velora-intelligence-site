@@ -12,6 +12,7 @@ test("authenticated opportunity inserts cannot self-attest verification", () => 
   assert.match(migration, /new\.current_status_checked_at := null/);
   assert.match(migration, /new\.eligibility_status := 'unassessed'/);
   assert.match(migration, /new\.eligible_countries := array\[\]::text\[\]/);
+  assert.match(migration, /new\.status := 'new'/);
 });
 
 test("members cannot directly update opportunity verification fields", () => {
