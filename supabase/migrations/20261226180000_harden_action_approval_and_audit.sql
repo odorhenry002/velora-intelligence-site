@@ -205,7 +205,8 @@ begin
          'action_type', new.action_type,
          'title', new.title,
          'status', new.status,
-         'requires_human_approval', new.requires_human_approval
+         'requires_human_approval', new.requires_human_approval,
+         'approval_digest', new.approval_digest
        )
      end);
 
