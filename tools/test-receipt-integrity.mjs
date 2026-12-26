@@ -14,6 +14,7 @@ test("authenticated receipt RPCs accept candidate reports but not verified recei
     assert.notEqual(start, -1, name + " migration definition exists");
     const body = migration.slice(start, migration.indexOf("$function$;", start) + 11);
     assert.match(body, /'receipt_candidate'/);
+    assert.match(body, /p_outcome is null or p_outcome not in/);
     assert.match(body, /receipt verification is not available through this authenticated RPC/);
     assert.doesNotMatch(body, /'receipt_detected'\s*\)/);
     assert.match(body, /receipt_verified',false/);
