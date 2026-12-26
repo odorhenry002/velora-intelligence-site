@@ -19,6 +19,7 @@ test("members cannot directly update opportunity verification fields", () => {
   assert.match(migration, /revoke update on public\.sector_opportunities from public, anon, authenticated/i);
   assert.match(migration, /drop policy if exists sector_opportunities_update_member/i);
   assert.match(migration, /velora_guard_sector_opportunity_verification/);
+  assert.match(migration, /velora_guard_sector_opportunity_verification\(\)[\s\S]*?security invoker/i);
 });
 
 test("owner review RPC requires evidence and cannot change system verification", () => {
