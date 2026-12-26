@@ -216,6 +216,26 @@ begin
   end;
 end $regression_block_4$;
 
+-- Service-role workers cannot rewrite approved content or manufacture approval.
+reset role;
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+do $service_role_content_guard$
+begin
+  begin
+    update public.velora_action_requests
+    set message_body='trusted worker tamper attempt'
+    where id='22222222-2222-4222-8222-222222222222';
+    raise exception 'FAIL: service_role changed approved content';
+  exception when insufficient_privilege then null;
+  end;
+end
+$service_role_content_guard$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.role','authenticated',false);
+select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
+
 select public.velora_record_policy_audit(
   '11111111-1111-4111-8111-111111111111',
   '{"email_enabled":false}'::jsonb
@@ -247,6 +267,12 @@ begin
      or has_function_privilege('anon',
     'public.velora_finalize_action_email_send(uuid,text,text,uuid)','EXECUTE') then
     raise exception 'FAIL: client role can execute trusted email finalizer';
+  end if;
+  if has_function_privilege('authenticated',
+    'public.velora_claim_approved_email_action(uuid)','EXECUTE')
+     or has_function_privilege('anon',
+    'public.velora_claim_approved_email_action(uuid)','EXECUTE') then
+    raise exception 'FAIL: client role can execute trusted approval claim';
   end if;
 end $regression_block_6$;
 
@@ -287,9 +313,13 @@ for each row execute function public.test_reject_email_sent_audit();
 
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
-update public.velora_action_requests
-set status='sending', updated_at=now()
-where id='22222222-2222-4222-8222-222222222222';
+do $approved_atomic_claim$
+begin
+  if public.velora_claim_approved_email_action('22222222-2222-4222-8222-222222222222') is not true then
+    raise exception 'FAIL: digest-bound approved action could not be atomically claimed';
+  end if;
+end
+$approved_atomic_claim$;
 
 do $regression_block_9$
 begin
