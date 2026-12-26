@@ -106,6 +106,9 @@ Deno.serve(async(req:Request)=>{
     if(!allowed.includes(outcome)) return json({error:"Unsupported report outcome."},400,origin);
     const report=body.report&&typeof body.report==="object"?body.report:{};
     if(outcome==="receipt_detected"){
+      return json({error:"Receipt evidence has been recorded as a candidate only. Independent portal verification is not yet available; do not mark this submission confirmed."},409,origin);
+    }
+    if(outcome==="receipt_detected"){
       const phrase=String(report.confirmation_phrase||"");
       const confirmed=/application (?:was )?submitted successfully|thank you for applying|your application has been received|submission (?:was )?received|successfully submitted|we have received your application/i.test(phrase);
       let receiptUrl;
