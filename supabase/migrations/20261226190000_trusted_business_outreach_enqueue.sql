@@ -106,12 +106,13 @@ as $prospect_guard$
 declare
   v_owner_id uuid;
   v_old jsonb;
-  v_new jsonb := to_jsonb(new);
+  v_new jsonb;
   v_field text;
   v_protected_change boolean := false;
   v_is_verified boolean;
   v_is_approved boolean;
 begin
+  v_new := to_jsonb(new);
   if tg_op = 'INSERT' then
     v_old := '{}'::jsonb;
   else
