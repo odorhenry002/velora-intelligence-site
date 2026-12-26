@@ -1,4 +1,6 @@
 -- Harden action approval state and audit integrity.
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
 -- Client-created requests always enter human review. Only the workspace owner
 -- can approve/reject through the existing owner-only UPDATE policy. A trigger
 -- records those transitions; clients cannot insert or truncate audit history.
@@ -473,8 +475,8 @@ begin
      or v_action.application_id is not null
      or v_action.payload->>'auto_send_category' <> 'business_outreach'
      or v_action.risk_level = 'high'
-     or coalesce((v_action.payload->>'contains_price_or_terms')::boolean, false)
-     or coalesce((v_action.payload->>'contract_related')::boolean, false)
+     or coalesce(v_action.payload->>'contains_price_or_terms', 'false') = 'true'
+     or coalesce(v_action.payload->>'contract_related', 'false') = 'true'
      or coalesce(v_action.recipient, '') = ''
      or coalesce(v_action.subject, '') = ''
      or coalesce(v_action.message_body, '') = '' then
@@ -511,7 +513,7 @@ declare
   v_auth public.velora_auto_email_authorizations%rowtype;
   v_policy public.velora_communication_policies%rowtype;
   v_digest text;
-  v_used integer;
+  v_used bigint;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise insufficient_privilege using message = 'Trusted email sender required';
@@ -544,7 +546,7 @@ begin
       join public.velora_auto_email_authorizations z on z.action_request_id = a.id
       where a.organization_id = v_action.organization_id
         and a.status in ('sending', 'send_uncertain')
-        and z.authorized_at >= date_trunc('day', now()))
+        and a.updated_at >= date_trunc('day', now()))
   into v_used;
   if v_used >= least(greatest(coalesce(v_policy.max_auto_emails_per_day, 0), 0), 50) then
     return false;
