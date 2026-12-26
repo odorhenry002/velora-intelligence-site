@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const migration = await readFile("supabase/migrations/20261226200000_protect_opportunity_verification_and_source_rights.sql", "utf8");
+const legacyMigration = await readFile("supabase/migrations/20261226210000_snapshot_and_reset_unproven_opportunity_verification.sql", "utf8");
 const page = await readFile("discovery-quality-centre.html", "utf8");
 const sqlTest = await readFile("supabase/tests/opportunity_verification_write_guards_test.sql", "utf8");
 const registryWriterPaths = [
@@ -79,4 +80,15 @@ test("interactive importers use a service-role writer for trusted source-registr
     assert.match(source, /registryDb\.from\(["']sector_source_registry["']\)/);
     assert.doesNotMatch(source, /\bdb\.from\(["']sector_source_registry["']\)/);
   }
+});
+
+test("legacy verification values are snapshotted and reset without deleting opportunities", () => {
+  assert.match(legacyMigration, /sector_opportunity_verification_legacy_snapshot/);
+  assert.match(legacyMigration, /on conflict \(opportunity_id\) do nothing/i);
+  assert.match(legacyMigration, /set source_verified = false/);
+  assert.match(legacyMigration, /current_status_verification = 'unverified'/);
+  assert.match(legacyMigration, /eligibility_status = 'unassessed'/);
+  assert.match(legacyMigration, /eligible_countries = array\[\]::text\[\]/);
+  assert.match(legacyMigration, /Legacy verification snapshot is append-only/);
+  assert.doesNotMatch(legacyMigration, /delete from public\.sector_opportunities/i);
 });
