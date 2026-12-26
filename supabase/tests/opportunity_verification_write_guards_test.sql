@@ -1,7 +1,7 @@
 \set ON_ERROR_STOP on
 -- Disposable PostgreSQL 17 test fixture based on the live production columns,
 -- grants and RLS policies. Never run against production.
-do $
+do $roles$
 begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then
     execute 'create role anon nologin';
@@ -12,7 +12,7 @@ begin
   if not exists (select 1 from pg_roles where rolname = 'service_role') then
     execute 'create role service_role nologin bypassrls';
   end if;
-end $;
+end $roles$;
 
 create schema auth;
 create table auth.users(id uuid primary key);
