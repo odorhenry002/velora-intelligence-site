@@ -48,6 +48,7 @@ begin
   where r.organization_id = v_org_id
     and r.source_name = p_source_name
     and r.source_url = p_official_endpoint
+    and r.adapter_version = p_adapter_version
     and r.enabled is true
     and r.rights_status = 'open_data'
   for share;
