@@ -66,9 +66,9 @@ Deno.serve(async(req:Request)=>{
  if(!org||org.owner_id!==userData.user.id)return json(req,403,{error:"Workspace owner approval required"});
  if(action.status!=="approved")return json(req,409,{error:"Action must be approved before execution"});
  if(action.approved_by!==org.owner_id||!action.approved_at)return json(req,409,{error:"A recorded workspace-owner approval is required before execution"});
- const {data:approvalEvent,error:approvalAuditError}=await db.from("velora_action_audit").select("id").eq("organization_id",action.organization_id).eq("action_request_id",action.id).eq("actor_id",org.owner_id).eq("event_type","human_approved").limit(1).maybeSingle();
- if(approvalAuditError)return json(req,503,{error:"Could not verify the durable owner-approval audit event"});
- if(!approvalEvent)return json(req,409,{error:"The action has no matching durable workspace-owner approval event"});
+ const {data:approvalValid,error:approvalVerifyError}=await db.rpc("velora_verify_action_approval",{p_action_id:action.id});
+ if(approvalVerifyError)return json(req,503,{error:"Could not verify the content-bound owner approval"});
+ if(approvalValid!==true)return json(req,409,{error:"The owner approval digest or matching audit event is missing or invalid"});
  if(action.executed_at)return json(req,409,{error:"This action already has an execution record",result:action.result});
  if(body.mode==="email_send"){
    if(action.application_id||action.payload?.auto_send_category==="job_application")return json(req,409,{error:"Application email dispatch is disabled until source status, applicant eligibility and the official employer route are independently verified by trusted server-side evidence"});
