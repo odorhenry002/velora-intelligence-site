@@ -160,6 +160,20 @@ begin
      'https://api.example.gov/notices','adapter-1','success',v_verified_at,repeat('b',64))
   returning id into v_good_id;
 
+  -- Evidence is append-only even for the trusted service role.
+  begin
+    update public.sector_source_verification_evidence
+    set verification_status='failed'
+    where id=v_good_id;
+    raise exception 'expected evidence update to be denied';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.sector_source_verification_evidence where id=v_good_id;
+    raise exception 'expected evidence delete to be denied';
+  exception when insufficient_privilege then null;
+  end;
+
   update public.sector_source_registry
   set source_lifecycle_state='live_verified',adapter_version='adapter-1',live_verification_evidence_id=v_good_id
   where id='00000000-0000-0000-0000-000000000001';
