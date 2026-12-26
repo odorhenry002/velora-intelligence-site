@@ -381,13 +381,21 @@ export default {
       // Do not mutate administrator-controlled source enablement or rights here.
       // Only a failed publisher request/response validation degrades source health.
       // Database persistence failures leave the last successful publisher health intact.
+      let registryHealthFailure: string | null = null;
       if (publisherFetchFailed) {
-        await db.from("sector_source_registry").update({
-          health_status: "degraded", last_checked_at: now, last_error: message.slice(0, 1000)
-        }).eq("organization_id", ORG_ID).eq("source_name", SOURCE).eq("source_url", SOURCE_URL)
-          .eq("enabled", true).eq("rights_status", "open_data");
+        registryHealthFailure = await captureRunLedgerFailure(() =>
+          db.from("sector_source_registry").update({
+            health_status: "degraded", last_checked_at: now, last_error: message.slice(0, 1000)
+          }).eq("organization_id", ORG_ID).eq("source_name", SOURCE).eq("source_url", SOURCE_URL)
+            .eq("enabled", true).eq("rights_status", "open_data")
+        );
       }
-      return Response.json({ ok: false, importer: "TED", error: message, run_ledger_update_error: runLedgerFailure, checked_at: now }, { status: 502 });
+      return Response.json({
+        ok: false, importer: "TED", error: message,
+        run_ledger_update_error: runLedgerFailure,
+        registry_health_update_error: registryHealthFailure,
+        checked_at: now
+      }, { status: 502 });
     }
   })
 };
