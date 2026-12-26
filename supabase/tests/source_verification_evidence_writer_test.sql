@@ -80,6 +80,16 @@ begin
     raise exception 'member changed trusted publisher rights status';
   exception when insufficient_privilege then null;
   end;
+
+  -- An empty/unrecognized API role claim must fail closed, not bypass the guard.
+  perform set_config('request.jwt.claim.role','',true);
+  begin
+    update public.sector_source_registry set rights_status='restricted'
+    where source_name='TED Europe public procurement Search API';
+    raise exception 'missing API role claim unexpectedly bypassed trusted publisher guard';
+  exception when insufficient_privilege then null;
+  end;
+  perform set_config('request.jwt.claim.role','authenticated',true);
   begin
     update public.sector_source_registry set enabled=false
     where source_name='TED Europe public procurement Search API';
