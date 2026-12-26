@@ -1,3 +1,5 @@
+import { captureRunLedgerFailure } from "../functions/velora-scheduled-ted-discovery/run-ledger.ts";
+
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
 }
@@ -151,4 +153,35 @@ Deno.test("TED reports failed run-ledger compensation without masking the import
     catchBlock.includes('const message = error instanceof Error ? error.message : "Scheduled TED import failed."'),
     "original importer failure remains the primary error",
   );
+});
+
+
+Deno.test("TED ledger compensation helper handles successful and returned database errors", async () => {
+  const success = await captureRunLedgerFailure(() => Promise.resolve({ error: null }));
+  assert(success === null, "successful compensation returns no secondary error");
+
+  const returnedError = await captureRunLedgerFailure(() =>
+    Promise.resolve({ error: { message: "permission denied" } })
+  );
+  assert(returnedError === "permission denied", "PostgREST error message is preserved");
+});
+
+Deno.test("TED ledger compensation helper captures rejected writes without masking the original failure", async () => {
+  const rejectedError = await captureRunLedgerFailure(() =>
+    Promise.reject(new Error("network disconnected"))
+  );
+  assert(rejectedError === "network disconnected", "rejected Error message is captured");
+
+  const rejectedValue = await captureRunLedgerFailure(() =>
+    Promise.reject("unexpected rejection")
+  );
+  assert(rejectedValue === "TED run failure update rejected unexpectedly.", "non-Error rejection receives a safe fallback");
+});
+
+Deno.test("TED ledger compensation helper bounds secondary error details", async () => {
+  const longMessage = "x".repeat(800);
+  const result = await captureRunLedgerFailure(() =>
+    Promise.resolve({ error: { message: longMessage } })
+  );
+  assert(result?.length === 500, "secondary error text is capped at 500 characters");
 });
