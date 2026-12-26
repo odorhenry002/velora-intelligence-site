@@ -203,3 +203,20 @@ test("automatic sender requires immutable enqueue authorization, atomic daily ca
   assert.match(migration, /create or replace function public\.velora_finalize_auto_email_send/);
   assert.match(migration, /'email_auto_sent'/);
 });
+
+
+test("trusted business outreach producer is secret-gated and queue-only", async () => {
+  const worker = await readFile("supabase/functions/velora-business-outreach-enqueue/index.ts", "utf8");
+  const migration = await readFile("supabase/migrations/20261226190000_trusted_business_outreach_enqueue.sql", "utf8");
+  assert.match(worker, /VELORA_OUTREACH_ENQUEUE_SECRET/);
+  assert.match(worker, /x-velora-outreach-enqueue-secret/);
+  assert.match(worker, /equalSecret/);
+  assert.match(worker, /velora_enqueue_trusted_business_outreach_batch/);
+  assert.doesNotMatch(worker, /gmail\.googleapis\.com\/gmail\/v1\/users\/me\/messages\/send/);
+  assert.doesNotMatch(worker, /velora_claim_auto_email_action/);
+  assert.match(migration, /Only the workspace owner may verify or approve contact-critical prospect fields/);
+  assert.match(migration, /velora_auto_email_enqueue_one_initial_per_prospect/);
+  assert.match(migration, /prospect_verified', true/);
+  assert.match(migration, /email_auto_enqueued/);
+  assert.match(migration, /do not send/i);
+});
