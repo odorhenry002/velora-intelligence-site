@@ -5,6 +5,7 @@ on:
       - main
       - feature/global-country-sector-platform-channel-coverage
       - reconcile/global-coverage-on-funding-registry
+      - reconcile/source-inventory-on-global-coverage
     paths:
       - "supabase/migrations/20261226120000_extend_global_source_inventory_metadata.sql"
       - "supabase/migrations/20261226130000_revoke_unsafe_source_registry_grants.sql"
