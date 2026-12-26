@@ -239,9 +239,9 @@ export default {
         }
       }
 
-      // Registry health is updated only after opportunity persistence, cursor state,
-      // and the source-run ledger have all completed successfully. Never re-enable a
-      // source or rewrite its administrator-controlled rights state from an importer.
+      // Registry health is finalized after opportunity persistence, publisher evidence,
+      // and source-run success. The iteration cursor advances only after health
+      // finalization. Never rewrite administrator-controlled rights fields here.
 
       const rows = [];
       for (const notice of notices) {
