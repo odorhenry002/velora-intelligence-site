@@ -72,6 +72,10 @@ begin
     raise insufficient_privilege using message = 'Human approval cannot be disabled by a client';
   end if;
 
+  if new.result is distinct from old.result then
+    raise insufficient_privilege using message = 'Action results can only be written by trusted server-side workers';
+  end if;
+
   if new.approved_by is distinct from old.approved_by
      or new.approved_at is distinct from old.approved_at
      or new.executed_at is distinct from old.executed_at then
@@ -152,8 +156,8 @@ as $$
 declare
   v_actor_id uuid;
   v_event_type text;
+  v_changed_fields text[] := array[]::text[];
 begin
-  -- Trusted server workers retain their own execution/audit paths.
   if coalesce(auth.role(), '') = 'service_role' then
     return new;
   end if;
@@ -162,15 +166,27 @@ begin
     v_actor_id := coalesce(auth.uid(), new.created_by);
     v_event_type := 'action_requested';
   else
-    if new.status is not distinct from old.status then
-      return new;
-    end if;
     v_actor_id := coalesce(auth.uid(), new.approved_by, new.created_by);
-    v_event_type := case new.status
-      when 'approved' then 'human_approved'
-      when 'rejected' then 'human_rejected'
-      else null
-    end;
+
+    if new.status is distinct from old.status then
+      v_event_type := case new.status
+        when 'approved' then 'human_approved'
+        when 'rejected' then 'human_rejected'
+        else null
+      end;
+    elsif old.status = 'pending_approval' then
+      if new.action_type is distinct from old.action_type then v_changed_fields := array_append(v_changed_fields, 'action_type'); end if;
+      if new.application_id is distinct from old.application_id then v_changed_fields := array_append(v_changed_fields, 'application_id'); end if;
+      if new.title is distinct from old.title then v_changed_fields := array_append(v_changed_fields, 'title'); end if;
+      if new.recipient is distinct from old.recipient then v_changed_fields := array_append(v_changed_fields, 'recipient'); end if;
+      if new.subject is distinct from old.subject then v_changed_fields := array_append(v_changed_fields, 'subject'); end if;
+      if new.message_body is distinct from old.message_body then v_changed_fields := array_append(v_changed_fields, 'message_body'); end if;
+      if new.target_url is distinct from old.target_url then v_changed_fields := array_append(v_changed_fields, 'target_url'); end if;
+      if new.payload is distinct from old.payload then v_changed_fields := array_append(v_changed_fields, 'payload'); end if;
+      if new.risk_level is distinct from old.risk_level then v_changed_fields := array_append(v_changed_fields, 'risk_level'); end if;
+      if cardinality(v_changed_fields) > 0 then v_event_type := 'action_content_updated'; end if;
+    end if;
+
     if v_event_type is null then
       return new;
     end if;
@@ -180,13 +196,16 @@ begin
     (organization_id, action_request_id, actor_id, event_type, details)
   values
     (new.organization_id, new.id, v_actor_id, v_event_type,
-     jsonb_build_object(
-       'action_type', new.action_type,
-       'title', new.title,
-       'status', new.status,
-       'requires_human_approval', new.requires_human_approval,
-       'approval_digest', new.approval_digest
-     ));
+     case when v_event_type = 'action_content_updated' then
+       jsonb_build_object('changed_fields', to_jsonb(v_changed_fields), 'status', new.status)
+     else
+       jsonb_build_object(
+         'action_type', new.action_type,
+         'title', new.title,
+         'status', new.status,
+         'requires_human_approval', new.requires_human_approval
+       )
+     end);
 
   return new;
 end;
@@ -196,7 +215,7 @@ revoke all on function public.velora_record_action_request_audit() from public, 
 
 drop trigger if exists trg_velora_record_action_request_audit on public.velora_action_requests;
 create trigger trg_velora_record_action_request_audit
-after insert or update of status on public.velora_action_requests
+after insert or update on public.velora_action_requests
 for each row execute function public.velora_record_action_request_audit();
 
 -- Only a fixed, owner-authored communication-policy event is accepted from
