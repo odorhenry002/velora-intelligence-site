@@ -172,10 +172,14 @@ Deno.serve(async (req) => {
     const results = await Promise.all(selected.map(x => runImporter(x.item, token, PUBLIC_KEY, organizationId, userData.user.id, admin, x.attempt)));
     const succeeded = results.filter(r => r.status === "succeeded").length;
     const partial = results.filter(r => r.status === "partial").length;
+    const skipped = results.filter(r => r.status === "skipped").length;
     const failed = results.filter(r => r.status === "failed" || r.status === "not_started").length;
+    const discoveryStatus = failed > 0
+      ? (succeeded + partial > 0 ? "partial" : "failed")
+      : (succeeded + partial > 0 ? "succeeded" : "skipped");
     return json({
-      ok: failed === 0, organization_id: organizationId, trigger: mode === "retry_due" ? "manual_retry" : "manual_authenticated",
-      importer_count: results.length, succeeded, partial, failed, results,
+      ok: failed === 0, discovery_status: discoveryStatus, organization_id: organizationId, trigger: mode === "retry_due" ? "manual_retry" : "manual_authenticated",
+      importer_count: results.length, succeeded, partial, skipped, failed, results,
       note: "Run history and retry timing are recorded. Retry is manually triggered, not yet scheduled. Imported listings remain unverified; check eligibility and deadlines on original sources. No applications, bids, outreach or contracts are submitted."
     }, failed === results.length ? 502 : 200);
   } catch (error) {

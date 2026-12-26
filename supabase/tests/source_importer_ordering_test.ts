@@ -110,6 +110,9 @@ Deno.test("manual protected importers cannot report success without finalized le
   const httpFailure = dispatcher.indexOf('if (!response.ok || payload?.ok !== true || payload?.error)');
   assert(skipResponse >= 0 && httpFailure > skipResponse, "an explicit successful skip is recognized before HTTP failure handling");
   assert(dispatcher.includes('status: "skipped"'), "a skipped protected run is not represented as a successful import");
+  assert(dispatcher.includes('const skipped = results.filter(r => r.status === "skipped").length'), "dispatcher counts intentional no-op skips separately");
+  assert(dispatcher.includes('discovery_status: discoveryStatus'), "top-level response distinguishes skipped discovery from successful discovery");
+  assert(dispatcher.includes('(succeeded + partial > 0 ? "succeeded" : "skipped")'), "all-skipped runs are not reported as discovery success");
   assert((await Deno.readTextFile(new URL("../functions/velora-discovery-dispatcher/protected-importer.ts", import.meta.url))).includes('typeof payload?.run_id !== "string"'), "missing protected run IDs fail closed");
 });
 
