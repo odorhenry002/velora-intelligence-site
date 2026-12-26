@@ -164,6 +164,15 @@ begin
   set source_lifecycle_state='live_verified',adapter_version='adapter-1',live_verification_evidence_id=v_good_id
   where id='00000000-0000-0000-0000-000000000001';
 
+  -- A live source cannot remove its required freshness SLA.
+  begin
+    update public.sector_source_registry
+    set freshness_sla_hours=null
+    where id='00000000-0000-0000-0000-000000000001';
+    raise exception 'expected removal of freshness SLA to fail';
+  exception when check_violation then null;
+  end;
+
   -- Rebinding a verified source to another workspace must revalidate its evidence.
   begin
     update public.sector_source_registry
