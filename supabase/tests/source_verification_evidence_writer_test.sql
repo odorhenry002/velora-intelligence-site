@@ -146,6 +146,54 @@ do $assert$
 declare
   v_id uuid;
 begin
+  -- Service role is not exempt from trusted publisher identity protection.
+  begin
+    insert into public.sector_source_registry
+      (organization_id,sector,source_name,source_type,source_url)
+    values
+      ('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector',
+       'World Bank Group Procurement Notice dataset','api',
+       'https://search.worldbank.org/api/v2/procnotices');
+    raise exception 'service-role trusted publisher insert unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.sector_source_registry set enabled=false
+    where source_name='TED Europe public procurement Search API';
+    raise exception 'service-role trusted publisher enablement change unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.sector_source_registry set rights_status='restricted'
+    where source_name='TED Europe public procurement Search API';
+    raise exception 'service-role trusted publisher rights change unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.sector_source_registry set source_url='https://attacker.example/api'
+    where source_name='TED Europe public procurement Search API';
+    raise exception 'service-role trusted publisher endpoint change unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.sector_source_registry
+    where source_name='TED Europe public procurement Search API';
+    raise exception 'service-role trusted publisher deletion unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  update public.sector_source_registry set health_status='degraded'
+  where source_name='TED Europe public procurement Search API';
+  if not exists (
+    select 1 from public.sector_source_registry
+    where source_name='TED Europe public procurement Search API'
+      and health_status='degraded'
+      and enabled=true
+      and rights_status='open_data'
+      and source_url='https://api.ted.europa.eu/v3/notices/search'
+  ) then
+    raise exception 'service role must retain health updates without changing trusted identity';
+  end if;
+
   begin
     perform public.record_source_verification_evidence(
       'TED Europe public procurement Search API',
