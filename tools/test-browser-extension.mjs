@@ -165,8 +165,9 @@ test("application execution is withheld until a workspace approver approves the 
   assert.match(queueEndpoint, /applicationPackage\.autoSubmitAllowed=Boolean\(ownerApproved &&/);
   assert.match(automationApproval, /Workspace owner or administrator permission required/);
   assert.match(automationApproval, /job\.status !== "waiting_human"/);
-  assert.match(automationApproval, /approved_by: body\.approve \? authData\.user\.id/);
-  assert.match(automationApproval, /approved_at: body\.approve \? timestamp/);
+  assert.match(automationApproval, /admin\.rpc\(["\']velora_decide_automation_job_approval["\']/);
+  assert.doesNotMatch(automationApproval, /from\(["\']automation_job_events["\']\)\.insert/);
+  assert.doesNotMatch(automationApproval, /from\(["\']automation_jobs["\']\)\.update/);
 });
 
 test("one-time submission lock is persistent per application and cannot be cleared with the package", () => {
