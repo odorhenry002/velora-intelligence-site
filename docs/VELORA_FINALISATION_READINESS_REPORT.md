@@ -1,4 +1,4 @@
-# Velora Finalisation and Production Readiness Report
+# VELORA FINALISATION AND PRODUCTION READINESS REPORT
 
 ## Executive summary
 
@@ -435,3 +435,154 @@ Next milestone is **security-first staging**, not deployment: obtain a realistic
 3. Inspect Supabase platform/compute events for the 614 clustered startup timeouts; correlate with CPU/memory/connection saturation and scheduled-job overlap. Do not raise timeouts or reschedule production jobs without evidence and explicit approval.
 4. Run backup/restore and migration rollback drills in the isolated environment. Keep production migrations and deployment gated on separate approval.
 
+
+
+---
+
+## Live baseline refresh — 2026-12-26 (evidence window approximately 06:20–06:25 UTC)
+
+This section supersedes earlier operational snapshots in this document. Older PR heads, deployment SHAs, source counts, cron totals and production observations above remain historical only.
+
+### Executive decision
+
+- **Decision: NOT PRODUCTION READY.**
+- **Evidence-based engineering completion: 35% (7 of 20 tracked workstreams have current implementation or test evidence).** This is a project-progress measure, not a production-readiness score. The remaining 13 workstreams are partial, blocked or not verified. No release gate is waived by this percentage.
+- **Main SHA:** `977bf603ca23a3db6f5da5ac448f79ef05c1596d`.
+- The repository, Supabase project and Vercel project are accessible through authorized connectors. Main has source-validation evidence, but scheduled health, release governance, staging, restore and end-to-end business workflows remain incomplete.
+- No merge, production migration, production deployment, live email, application submission, purchase, subscription, paid staging resource, legal declaration or financial commitment was initiated during this refresh.
+
+### Repository, governance and CI
+
+- Repository: `velora-intelligence-org/velora-intelligence-site`; main remains at the SHA above. The live branch response reports `protected=false`. Required checks/review enforcement are therefore **not configured on main**; no settings were changed.
+- Main push CI at the exact SHA includes successful source validation and deployment workflow evidence. This does not prove the current public site is healthy.
+- The latest scheduled site-health run (`51905466876`, 2026-12-26) failed at the GitHub Pages check: the workflow requested `https://odorhenry002.github.io/velora-intelligence-site/` and received HTTP 404 for the root page after retries. The Vercel check and later provider-origin checks were skipped after this failure. PR #90 proposes the organization hostname, but its own source-contract job failed; PR #82 remains `action_required`. The organization Pages URL could not be independently fetched by the available web client and remains **NOT VERIFIED**.
+- GitHub review queries found no submitted reviews for PRs #73, #78, #83, #88, #90, #91 or #92; PR #91/#92 review-thread queries were empty. Requested reviewers are not approvals. No current-head independent approval was evidenced for these release-impacting changes.
+- Exact-head PR state at refresh:
+  - **#92** — `fix/provider-confirmed-revenue-surfaces`, head `605cd5e2fd23cd78ef419024a27c42bc5b043709`, base `main`; all six jobs passed in run `51883945270`, including source validation, isolated PostgreSQL migration tests, Shopify OAuth E2E/Vault tests and provider-confirmed-revenue migration tests. No review recorded; no staging or production migration.
+  - **#83** — head `c57fbae4b1f0180efb4238c2139c156dd1d7d6ab`, base `main`; source validation failed in run `51883981885`. Deno found four type errors: WebCrypto BufferSource typing in `paystack-webhook`, selected `store_products` relation typed as an array, and possibly-undefined currency fraction digits in the webhook and revenue-summary helper.
+  - **#91** — head `ffca1170b0fa00cfd76576c7e2c6cef643683430`, base `main`; browser-worker and source-validation jobs passed, but PostgreSQL migration test failed in run `51880371303`. The rollback fixture opened a PL/pgSQL body with `AS $` but closed it with `$$`.
+  - **#90** — head `c676ba293a4ee8aad6e34763b30b6b8547015b16`, base `main`; source validation failed in run `51880311503` on a stale Gmail-disconnect source assertion expecting `organization.owner_id` while the implementation uses the local alias `org.owner_id`. The other migration, Vault and OAuth jobs passed.
+  - **#88** — head `4214a8d0cffbdf0ea4f56c17e88d1dea8399297e`; source validation runs recorded success. This does not activate the production preparer schedule.
+  - **#85** — head `2f61d5427a10f89ec2a0b03455323407ed0537ee`; source validation runs recorded success. This is not proof that production suppression policy or live email sending is enabled.
+  - **#73** — head `114f68abb80cc92997135f85ed064094a48891ff`; source validation passed. Independent review not recorded.
+  - **#78** — report branch head before this refresh `8684ec95c0b1e8b14fc7a4223440f529eee81f8f`; source validation passed in run `51870594554`. No review recorded. This report update is being committed to the same reviewable PR branch; the new head still needs exact-head CI.
+  - **#82** — head `de7fbf503e928fcb798e774c2a1bc12af1b3d920`; workflow result `action_required`, no jobs executed.
+  - **#81** — head `6c8b32c1e1aeef483fe225270926f526ddcb8ebc`; no exact-head workflow run returned.
+  - **#87** — head `ffa83cac70d562357600a8200ba3a3957e0afbd`; no exact-head workflow run returned.
+- Three narrow follow-up PRs were created from the exact failing heads:
+  - **#93** `fix/paystack-reconciliation-types`, head `ad5ec58e23100ffa32a9eb74beb60fb83cb508f6`, base `fix/paystack-reconciliation-hardening` (PR #83). It copies HMAC bytes into an ArrayBuffer, indexes the selected product relation as an array, and defaults optional currency fraction digits to 2. No exact-head CI run was returned because the PR targets a feature-branch base.
+  - **#94** `fix/application-approval-fixture-delimiter`, head `28a89a91d17805a71161507efb4a8a95bd164b83`, base `security/action-request-owner-approval-rpc` (PR #91). It corrects the SQL fixture delimiter. No exact-head CI run was returned because the PR targets a feature-branch base.
+  - **#95** `fix/source-rights-contract-alias`, initially head `cf7cc257d783941024583a8064c6af7b59515810`, base `fix/remote-feed-rights-gates-current` (PR #90). Its first push run failed because the test regex was over-escaped; a second commit `d6aae757a6a8496444cdc49e639fb496dacb7519` corrected the regex. The corrected head's CI result was not available at report cut-off. Do not treat either run as a pass.
+- These child PRs remain open and unmerged. Their feature-branch base relationships are explicit dependencies; they are not production approvals. Do not merge a child independently of its parent.
+
+### Production Supabase and migration evidence
+
+- Project `gecptrxvdjwdtlktmmry` reports `ACTIVE_HEALTHY`, PostgreSQL 17.12, region `eu-west-1`. Production migration inventory is available through `20261225002058`.
+- Supabase development-branch inventory is empty. There is no verified isolated staging branch/project in the connected workspace. No staging branch was created because compute can incur cost and no cost approval was supplied.
+- Isolated GitHub Actions PostgreSQL 17 fixtures provide useful but limited evidence. PR #92's provider-confirmed-revenue migration test passed against an isolated database; PR #91's owner-approval fixture failed on the delimiter described above. These fixtures are not a production clone and do not establish equivalence of deployed Auth roles, RLS policies, Vault, secrets, extensions, cron or Edge Function configuration.
+- No production migration was applied. The owner-approval changes in PR #91 and provider-confirmed-revenue changes in PR #92 remain proposed and require realistic staging replay, restore/rollback evidence, independent security review and separate migration approval.
+- Backup/restore readiness is **NOT VERIFIED**. No backup-list/restore tool was available through the connected Supabase actions, and no restore rehearsal evidence was found.
+
+### Security and integrity findings
+
+- Supabase security advisor snapshot (2026-12-26 approximately 06:23 UTC):
+  - 15 tables have RLS enabled with no policies. Several are in the private schema; this can be an intentional fail-closed design, but every table's exposure and service-role path must be confirmed.
+  - 10 `SECURITY DEFINER` functions are executable by `authenticated`. The list includes worker claim/heartbeat/report RPCs and source-run/queue metrics functions. Review each function's owner/tenant checks, search path, grants and concurrency behavior; do not blanket-revoke without understanding callers.
+  - Leaked-password protection is disabled.
+- Performance advisor reports 41 unindexed foreign keys and 332 unused-index advisories. These are review/benchmark candidates, not authorization to add or drop indexes in production.
+- The available audit did not complete a full penetration test or exhaustive code review for XSS, CSRF, SSRF, CORS, SQL injection, webhook replay, OAuth state, file uploads, admin routes or every tenant boundary. Those areas remain **NOT VERIFIED** until the dedicated test matrix is completed.
+- All 72 deployed Edge Functions are reported ACTIVE. 32 have `verify_jwt=false`; each requires its intended alternate gate (HMAC/signature, owner/session check, scheduler secret or one-time OAuth state) to be verified at the HTTP/runtime boundary. A static inventory is not proof of safety.
+- Google OAuth functions are deployed in the inventory; no secret values were read. Live token exchange, account identity, refresh rotation and revoke/reconnect were not exercised in this audit. Shopify OAuth's isolated callback/Vault/migration CI passed on PR #92, but a live merchant authorisation was not performed.
+
+### Global opportunity and source coverage
+
+- Production `sector_opportunities`: **62,295** rows; **5,189** have `source_verified=true`; **932** have `current_status_verification='verified_open'`; **61,283** are explicitly marked `unverified` for current status. Source verification and current-open status are separate facts and must not be conflated.
+- Legacy `opportunities`: **261** rows; zero currently have `source_verification_status='verified'`; 260 are explicitly current-status unverified.
+- Source registry: **93** rows, with country codes represented for **12** countries. Only **11** sources are both enabled, `open_data`, and `healthy`; **65** are `unreviewed`; 5 are restricted; 2 are manual-only; 3 open-data sources are degraded and disabled. This is a source registry, not verified global coverage. Opportunity records span 113 country codes, but that does not establish active, lawful or current ingestion in 113 countries.
+- A global country/sector seed, source registry and active scheduled discovery jobs are implemented. Rights review, terms, permitted fields, credentials, rate limits, source freshness and record-level publisher status remain incomplete for much of the registry.
+
+### Application workflow and submission evidence
+
+- Production `job_applications`: **3,272** records — 2,997 `Queued`, 275 `Ready for review`. All 3,272 have `execution_state='not_queued'` in the current snapshot. These counts are records, not completed preparation or submission.
+- `velora_submission_cases`: **1** record at `human_checkpoint`.
+- Verified official portal adapters: **0 evidenced** in this audit. Confirmed portal submissions/receipts: **0 evidenced**. Do not infer submission from a queued row, prepared CV, browser handoff or status label.
+- Cron job `velora-application-preparer-5m` is inactive. The preparer function can be deployed while its scheduled trigger is disabled. The task worker/requeue schedules are active, but the live queue snapshot above does not show executable application tasks.
+- The aspiration of 20 applications/minute has not been benchmarked. No safe per-provider capacity can be claimed until mock/sandbox tests measure throughput, rate limits, human steps, retries, concurrency and confirmed receipts.
+
+### Outbound email, payments and revenue
+
+- Cron job `velora-email-auto-sender-5m` is inactive. No live email was sent during this audit. Reply monitoring and stale-send reconciliation schedules exist, but those do not prove delivery. Suppression/unsubscribe/bounce/complaint enforcement still needs production-schema and realistic staging verification before activation.
+- Production `store_orders`: **10 pending**, total **NGN 250,000** (25,000,000 kobo); **0 paid**. `global_revenue_ledger` has **0 verified receipt rows**; invoice payment allocations **0**. Confirmed revenue evidenced by these tables: **NGN 0**. Pending checkout value is not revenue.
+- Paystack initialize/verify/webhook and store-admin functions are deployed in the inventory, but live settlement and webhook delivery were not exercised. PR #83 fixes the owner-reconciliation receipt path and currently has a Deno type-check failure; PR #93 is its type-fix follow-up. PR #92's provider-confirmed-revenue migration/UI tests passed isolated CI but are not deployed.
+- No Shopify live merchant authorisation or live order sync was performed. No payment, customer communication or fulfilment action was taken.
+
+### Deployment and operational health
+
+- Vercel project `velora-intelligence-site-org` has a verified default domain `velora-intelligence-site-org.vercel.app`. One production-target deployment is READY: `dpl_32VcX5dmNnWETSnzpkAWJLhBtvjB`, commit `cf43471e295fd7b19aa8edf90bc7d5f4e5290d49`, branch `security/provider-confirmed-revenue-only`. GitHub comparison reports main is one commit ahead of that deployed SHA (no file diff returned). This is not proof that the currently reviewed main SHA is deployed.
+- Latest preview deployment observed: `dpl_7z6jQcbhcmeLXgmFvW6EPUuDaeSL`, commit `bc0fab206f4d39f2567d3ba77f1324461cb81302`, branch `fix/provider-confirmed-revenue-surfaces`, state READY, target null (preview). Project SSO protection is enabled; anonymous public access and authenticated user journeys were not verified. Vercel runtime-error query returned no matching error logs in a 50-minute window; this is not an uptime test.
+- Supabase cron inventory: **27** jobs, **24 active**, **3 inactive** (email auto-sender, application preparer and CanadaBuys official reconciliation). In the last 24 hours, `cron.job_run_details` reported **3,038 succeeded** and **625 failed** (3,663 total; approximately 17.1% failed). Failures are distributed across multiple discovery, processing, email-monitoring and queue jobs; root causes require per-job log/compute correlation. Do not tune schedules or resource limits without staging measurements and approval.
+- Monitoring is partial: CI scheduled checks are failing; Supabase logs are queryable; Vercel runtime error query returned no records in the sampled window. Alert delivery, on-call ownership, restore drill and incident runbook execution remain **NOT VERIFIED**.
+
+### Capability status register
+
+| Capability | Current status | Evidence / limitation |
+|---|---|---|
+| Repository baseline | TESTED | Main SHA and PR inventory read live |
+| Main source validation | TESTED | Exact-main validation pass; does not prove production |
+| Supabase database | LIVE VERIFIED | Project reports ACTIVE_HEALTHY; no restore proof |
+| Production migration inventory | IMPLEMENTED | Recorded through 20261225002058; no staging diff |
+| Edge Functions | PRODUCTION DEPLOYED | 72 ACTIVE; 32 JWT-disabled routes need runtime gate tests |
+| Scheduled discovery | PRODUCTION DEPLOYED | 24/27 cron jobs active; 625 failures in 24h |
+| Source registry | IMPLEMENTED | 93 entries; 11 enabled healthy open-data sources |
+| Current opportunity status | BLOCKED | 61,283 sector records explicitly current-status unverified |
+| Application preparation | BLOCKED | Preparer cron inactive; all 3,272 app records not_queued |
+| Official portal submission | NOT VERIFIED | 0 verified adapters/receipts evidenced |
+| Outbound email | BLOCKED | Sender cron inactive; production suppression path not fully verified |
+| Paystack reconciliation | BLOCKED | 10 pending, 0 paid, 0 verified receipt rows; PR #83 type errors |
+| Shopify OAuth | TESTED | Isolated CI passes; no live merchant authorisation |
+| Vercel production | PRODUCTION DEPLOYED | READY deployment is not exact main SHA; SSO/public path not tested |
+| GitHub Pages health | BLOCKED | Scheduled check returns HTTP 404 on stale hostname |
+| Security/RLS review | BLOCKED | 10 SECURITY DEFINER warnings; 15 RLS/no-policy findings; full audit incomplete |
+| Staging equivalence | NOT IMPLEMENTED | No staging branch/project verified |
+| Backup/restore/rollback | NOT VERIFIED | No restore rehearsal or rollback evidence |
+| Performance benchmark | NOT IMPLEMENTED | 20/min target unmeasured; cron failures ~17.1% |
+| Monitoring/incident readiness | BLOCKED | Health check failures; alert/runbook proof incomplete |
+
+### Prioritized blocker register and acceptance criteria
+
+| Severity | Root cause / blocker | Required fix and verification | Owner / dependency | Approval |
+|---|---|---|---|---|
+| CRITICAL | Main branch protection is disabled | Configure required exact-head CI, independent review and stale-approval dismissal; verify settings/API and test a protected PR | Repository owner | Explicit settings approval |
+| CRITICAL | No realistic staging or restore evidence | Obtain a cost-approved isolated environment; reproduce production roles/RLS/Vault/extensions; restore a backup; replay full migration chain and rollback | Database/release owner | Explicit staging cost and migration approval |
+| CRITICAL | SECURITY DEFINER and RLS findings not fully adjudicated | Review all 10 functions and 15 no-policy tables; test owner/member/outsider, direct grants, service-role and cross-tenant access; fix narrowly | Security lead | Separate production migration approval |
+| CRITICAL | Production Pages health is failing; Vercel access path is gated/unverified | Correct the authoritative Pages host; exact-head CI; verify anonymous and authenticated routes on approved preview; record response codes and logs | Release engineer | Preview/deployment approval |
+| HIGH | PR #83 Paystack type errors; #93 follow-up lacks CI | Run Deno check and webhook/revenue contract tests on a parent-branch exact head; prove idempotency, currency minor units and server-to-server receipt evidence | Commerce engineer | Independent review; no live payment |
+| HIGH | PR #91 approval fixture failure; #94 follow-up lacks CI | Correct delimiter, rerun PostgreSQL 17 migration, direct-update denial, owner/member/outsider, rollback and concurrency tests | Security/database engineer | Independent review and migration approval |
+| HIGH | PR #90 source-contract failure; #95 corrected head lacks CI | Rerun exact-head source validation; confirm regex tests the actual `org.owner_id` guard and does not weaken authorization | Security engineer | Independent review |
+| HIGH | 61,283 current-status-unverified opportunities and 65 unreviewed sources | Complete publisher identity/status, terms, rights, permitted-field, rate-limit and freshness review; use conservative tri-state status and source evidence | Source operations lead | Provider terms/account authorization |
+| HIGH | No verified submission adapters/receipts; application preparer schedule inactive | Verify one official provider at a time in mocks/sandbox; record rate limits and human steps; require owner approval for declarations/final submit; prove receipt audit | Applications lead | Specific live-route approval after staging |
+| HIGH | 625 cron failures/24h | Correlate each failed job with Edge Function logs, compute, statement timeout and retries; benchmark a staging replay; require sustained success target before release | Operations/database lead | Approval for production tuning |
+| HIGH | No verified paid revenue | Test Paystack with provider sandbox, signed webhook and reconciliation fixture; production requires separate live payment approval | Commerce/finance owner | Explicit financial approval |
+| MEDIUM | 41 unindexed FKs and 332 unused-index advisories | Use staging EXPLAIN ANALYZE/BUFFERS and write-amplification benchmarks; propose only measured index changes | Database performance owner | Migration approval |
+| MEDIUM | Leaked-password protection disabled | Review auth impact, enable in a controlled change, test recovery and sign-in policy | Auth owner | Explicit Auth configuration approval |
+| MEDIUM | 20 applications/minute target unmeasured | Benchmark discovery, dedupe, preparation, provider queue and submission separately; enforce per-provider quota and human gates | Performance/integrations lead | No live submissions during test |
+
+### Release milestones
+
+1. **Governance and security gate:** protect main; complete exact-head CI and independent reviews for PRs #83/#93, #91/#94, #90/#95 and the remaining release-critical PRs. Acceptance: no failing required checks, no unresolved critical security finding, no stale approval.
+2. **Staging and recovery gate:** obtain explicit cost approval; build a production-equivalent isolated database; restore a backup; replay all candidate migrations; test RLS, grants, Vault, OAuth, webhook idempotency, queue concurrency and rollback. Acceptance: reproducible restore and rollback evidence attached to the PR.
+3. **Workflow gate:** validate source rights and current status; prove one record from discovery through preparation and a mock official-route submission; verify a provider receipt only in sandbox. Acceptance: zero unverified records presented as current, zero unauthorized external calls, and an auditable receipt trail.
+4. **Operational gate:** resolve Pages/Vercel access, reduce cron failure rate below an agreed threshold over a continuous 24-hour staging run, add alert delivery and rehearse incident recovery. Acceptance: exact SHA, route smoke tests, dashboards and runbook sign-off.
+5. **Controlled release gate:** request separate approvals for each merge, migration and production deployment. Keep email and application submission disabled until all provider-specific permissions and safety gates pass. Benchmark 20/minute only in staging and publish measured capacity, not an aspiration as an achieved result.
+
+### Explicit outstanding approvals
+
+- Main branch-protection/ruleset changes.
+- Any Supabase staging compute or paid resource.
+- Backup restore or production backup configuration changes.
+- Any production database migration or RLS/grant/Auth setting change.
+- Any PR merge, including the parent/follow-up PRs listed above.
+- Any preview deployment or production deployment/promotion.
+- Any live email, application, customer contact, purchase, payment, subscription or legal/financial action.
+
+**Final disposition:** Keep Velora in controlled development/operations mode. Do not declare it production ready, do not activate automatic email or application submission, and do not claim 20 applications/minute or global coverage until the above acceptance evidence exists.
