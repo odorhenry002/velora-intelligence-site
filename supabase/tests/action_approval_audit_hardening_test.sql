@@ -762,6 +762,17 @@ begin
      or has_table_privilege('service_role','public.velora_auto_email_enqueue_keys','INSERT') then
     raise exception 'FAIL: enqueue key table has direct role access';
   end if;
+  if has_table_privilege('authenticated','public.velora_email_delivery_review','SELECT')
+     or not has_table_privilege('service_role','public.velora_email_delivery_review','INSERT')
+     or not has_table_privilege('service_role','public.velora_email_suppressions','SELECT') then
+    raise exception 'FAIL: suppression/review tables do not have service-only access';
+  end if;
+  if has_function_privilege('authenticated',
+    'public.velora_record_email_suppression(uuid,text,text,text,text,text,jsonb)','EXECUTE')
+     or has_function_privilege('anon',
+    'public.velora_record_email_suppression(uuid,text,text,text,text,text,jsonb)','EXECUTE') then
+    raise exception 'FAIL: client role can write trusted email suppressions';
+  end if;
 end
 $trusted_enqueue_permissions$;
 
