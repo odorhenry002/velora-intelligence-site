@@ -2,21 +2,21 @@ function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
 }
 
-Deno.test("TED registry health follows opportunity, cursor and run persistence", async () => {
+Deno.test("TED registry health and iteration cursor follow opportunity, evidence and run persistence", async () => {
   const source = await Deno.readTextFile(
     new URL("../functions/velora-scheduled-ted-discovery/index.ts", import.meta.url),
   );
   const opportunityWrite = source.indexOf('.from("sector_opportunities")');
-  const cursorWrite = source.indexOf('.from("ted_iteration_state").update(stateUpdate)');
+  const evidenceWrite = source.indexOf("record_source_verification_evidence");
   const runSuccess = source.indexOf('status: "succeeded", fetched_count: notices.length');
   const registryHealth = source.indexOf('.update({ health_status: "healthy"');
+  const cursorWrite = source.indexOf('.from("ted_iteration_state").update(stateUpdate)');
 
   assert(opportunityWrite >= 0, "opportunity persistence call exists");
-  const evidenceWrite = source.indexOf("record_source_verification_evidence");
   assert(evidenceWrite > opportunityWrite, "publisher evidence follows opportunity persistence");
   assert(runSuccess > evidenceWrite, "source-run success is recorded only after publisher evidence");
-  assert(cursorWrite > runSuccess, "TED iteration cursor advances only after evidence and run finalization");
   assert(registryHealth > runSuccess, "registry health is updated only after the run is finalized");
+  assert(cursorWrite > registryHealth, "TED iteration cursor advances only after health finalization");
 });
 
 Deno.test("TED health updates preserve administrator-controlled permission fields", async () => {
