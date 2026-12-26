@@ -127,7 +127,7 @@ export default {
               status: "succeeded", fetched_count: 0, candidate_count: 0, inserted_count: 0,
               duplicate_count: 0, completed_at: new Date().toISOString(),
               result_summary: { skipped: true, reason: "TED iteration is already leased by an active worker", state_id: state.id }
-            }).eq("id", runId).select("id").maybeSingle();
+            }).eq("id", runId).eq("status", "running").select("id").maybeSingle();
             if (skipLedgerError) throw skipLedgerError;
             if (!skipLedger) throw new Error("TED skipped-run ledger update matched no row.");
           }

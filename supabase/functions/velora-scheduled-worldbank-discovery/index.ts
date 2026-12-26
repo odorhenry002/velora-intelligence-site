@@ -220,7 +220,7 @@ export default {
      status:"failed",error_count:1,error_summary:message.slice(0,1000),
      completed_at:new Date().toISOString(),
      next_retry_at:new Date(Date.now()+15*60*1000).toISOString()
-    }).eq("id",runId).select("id").maybeSingle()
+    }).eq("id",runId).eq("status","running").select("id").maybeSingle()
    );
    // Preserve the source registry state on importer errors; do not auto-disable it here.
    return Response.json({ok:false,importer:"World Bank",run_id:runId,error:message,run_ledger_update_error:runLedgerFailure},{status:502});

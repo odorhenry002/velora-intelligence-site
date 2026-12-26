@@ -70,6 +70,8 @@ Deno.test("TED and World Bank preserve original importer failures when compensat
   const wb = await Deno.readTextFile(new URL("../functions/velora-scheduled-worldbank-discovery/index.ts", import.meta.url));
   assert(ted.includes("captureRunLedgerFailure") && ted.includes("run_ledger_update_error: runLedgerFailure"), "TED exposes secondary ledger update failure");
   assert(wb.includes("captureRunLedgerFailure") && wb.includes("run_ledger_update_error:runLedgerFailure"), "World Bank exposes secondary ledger update failure");
+  assert(ted.includes('.eq("id", runId).eq("status", "running")'), "TED failure compensation cannot overwrite a committed success");
+  assert(wb.includes('.eq("id",runId).eq("status","running")'), "World Bank failure compensation cannot overwrite a committed success");
 });
 
 Deno.test("TED run-ledger compensation helper captures returned and rejected errors", async () => {
