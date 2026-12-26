@@ -399,12 +399,12 @@ check("only live server-to-server Paystack evidence can verify receipts or unloc
   assert.match(providerRevenueGuardMigration, /server_to_server_success/i);
   assert.match(providerRevenueGuardMigration, /owner_reconciliation_server_to_server_success/i);
   assert.match(providerRevenueGuardMigration, /global_revenue_ledger_select_member/i);
-  assert.match(commercialSalesPipeline, /function providerVerifiedReceipt\(r\)/);
-  assert.match(commercialSalesPipeline, /providerVerifiedReceipt\(r\)\?'received'/);
+  assert.match(commercialSalesPipeline, /provider-confirmed-revenue\.mjs/);
+  assert.match(commercialSalesPipeline, /isProviderConfirmedReceipt\(r\)\?'received'/);
   assert.doesNotMatch(commercialSalesPipeline, /data-verify-receipt/);
   assert.doesNotMatch(commercialSalesPipeline, /async function verifyReceipt\(/);
-  assert.match(revenueEngine, /function providerVerifiedReceipt\(r\)/);
-  assert.match(revenueEngine, /verified=e\.filter\(providerVerifiedReceipt\)/);
+  assert.match(revenueEngine, /provider-confirmed-revenue\.mjs/);
+  assert.match(revenueEngine, /verified=e\.filter\(isProviderConfirmedReceipt\)/);
   assert.match(revenueEngine, /Receipt verification is server-side only/);
   assert.doesNotMatch(revenueEngine, /Admin-verified receipts/);
   assert.match(revenueEngine, /reported \/ excluded/);
