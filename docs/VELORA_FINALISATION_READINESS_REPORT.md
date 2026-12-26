@@ -593,3 +593,53 @@ This section supersedes earlier operational snapshots in this document. Older PR
 - PR #95 corrected head `d6aae757a6a8496444cdc49e639fb496dacb7519` passed all five jobs in exact-head push run `51909007751`. This verifies the source-contract alias assertion and the workflow's PostgreSQL/Shopify fixture jobs; it does not constitute an independent security review or production deployment.
 - The refreshed report in PR #78 is now at head `21eb4152092e8dc0c59f1b47e585a21435f7dfd0`. Its exact-head source-validation run `51909129719` was queued at the last check; treat report CI as **PENDING** until completion.
 - PRs #93 and #94 still have no exact-head workflow run because their base branches are feature branches and the relevant pull-request workflow is scoped to `main`. Their code changes remain **NOT VERIFIED** by CI.
+
+
+### Complete pull-request inventory at 2026-12-26 06:27 UTC
+
+The repository search returned **27 open PRs**. The exact-head table above covers the PRs that directly affect the current release blockers and the three follow-ups. The remaining open PRs are listed here so they are not lost or mistaken for merged work:
+
+| PR | Title | State |
+|---|---|---|
+| #7 | Add Windows Playwright desktop agent | Open |
+| #15 | test: fix workspace owner assertion contract checks | Open |
+| #16 | docs: define Phase B–D global revenue operations build plan | Open |
+| #56 | Gate remote-work feeds by source rights registry | Open |
+| #61 | Milestone 5: harden truthful opportunity preparation | Open draft |
+| #64 | Document evidence-based opportunity current-status verifier contract | Open draft |
+| #65 | Preserve CanadaBuys tri-state status and existing deadlines | Open draft |
+| #66 | Integrate truthful preparation provider hardening on current main | Open draft |
+| #67 | Restore World Bank source permission gate | Open draft |
+| #71 | Fail closed on outbound email pause by default | Open draft |
+| #72 | Add isolated read-only Grants.gov status verifier | Open draft |
+| #73 | Preserve inconclusive CanadaBuys status and deadlines | Open draft |
+| #75 | Add read-only Grants.gov status verifier core | Open draft |
+| #76 | Build bounded read-only Grants.gov API adapter and one-record canary | Open draft |
+| #78 | Velora finalisation and readiness report | Open |
+| #81 | Remove TypeScript syntax from outbound pause helper | Open |
+| #82 | Use organization GitHub Pages URL in health checks | Open |
+| #83 | Harden Paystack reconciliation and add revenue operations snapshot | Open draft |
+| #85 | Complete outbound email no-send route regression coverage | Open draft |
+| #87 | Add bounded read-only Grants.gov status verification | Open draft |
+| #88 | Harden truthful application draft provider and persistence | Open draft |
+| #90 | Enforce registry rights before scheduled source ingestion | Open draft |
+| #91 | Enforce owner approval and atomic audit for application execution | Open draft |
+| #92 | Enforce provider-confirmed receipts across revenue surfaces | Open |
+| #93 | Fix Paystack revenue reconciliation type-check errors | Open |
+| #94 | Fix application approval rollback fixture SQL delimiter | Open |
+| #95 | Fix source contract for aliased Gmail disconnect owner check | Open |
+
+Recent closed PRs relevant to reconciliation are **#84** (provider-confirmed receipts predecessor), **#89** (owner approval predecessor), **#86** (source-rights predecessor), **#77** (owner-approval predecessor), **#79** (CanadaBuys date parser), **#80** (approval test fixture), **#59/#58/#57/#68/#70** (outbound-email predecessors/reconciliations), **#63/#62** (CanadaBuys/outbound follow-ups), and **#60** (Shopify OAuth/Vault). The search endpoint reports these as closed; except where a merge SHA is explicitly verified in PR detail, closure is not treated as proof of merge. Do not reopen, merge, or delete branches solely from this inventory.
+
+### PR dependency graph and review disposition
+
+- **Revenue/payment:** #83 (Paystack reconciliation) → #93 (type-fix follow-up); #92 is the provider-confirmed-revenue migration/UI candidate. #84 is a closed predecessor. Keep #93 based on #83 and #92 separately reviewed; neither is production authority.
+- **Application approval:** #91 (atomic owner approval) → #94 (SQL fixture delimiter fix). #89 and #77 are closed predecessors; #80 is a closed test-fixture follow-up. No production migration has been applied.
+- **Source rights and Pages health:** #90 (rights gates and organization Pages health) → #95 (source-contract assertion fix). #86 is a closed predecessor; #82 separately proposes the Pages URL correction. PR #95 exact-head CI passed run 51909007751 after its second commit; #90's parent head remains failed until the follow-up is incorporated/reconciled.
+- **Outbound safety:** #71 is the fail-closed pause follow-up; #81 is based on the outbound reconciliation branch; #85 contains no-send regression coverage. #57/#58/#59/#68/#70 are closed predecessors/reconciliations. Do not treat a closed predecessor as production enablement; the production email sender cron is inactive.
+- **Grants.gov:** #75 (pure verifier core) → #76 (bounded API adapter); #72 and #87 are related read-only verifier work. Keep the adapter read-only and canary-bounded; no live API canary or persistence permission is implied.
+- **CanadaBuys:** #65 depends on the outbound branch; #73 is the main-based replay. #79 is closed. Preserve ambiguous/malformed status as unverified.
+- **Preparation:** #61 is the older provider-hardening work; #66 is its current-main integration attempt; #88 is the truthful-draft persistence hardening. No production preparer schedule activation is authorized.
+- **Reporting:** #78 is the report branch, base main, latest recorded report head 2eaab14a7ecd08be73716a4e4a8d03bc4b061ba1 before this inventory append. Its earlier exact-head workflow was queued on a prior report revision; no exact-head CI result for the final inventory append is asserted here.
+
+No independent review was recorded on the checked release-impacting PRs #73, #78, #83, #88, #90, #91 and #92. The #91/#92 review-thread queries returned no threads. Branch protection is disabled on main, so required review/check enforcement is not currently effective. Request a fresh independent review against each final head after CI completes.
