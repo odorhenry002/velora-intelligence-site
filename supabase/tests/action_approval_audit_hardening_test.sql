@@ -46,14 +46,6 @@ create table public.global_sales_prospects (
   lead_status text not null,
   source_url text
 );
-create table public.velora_email_suppressions (
-  id uuid primary key default gen_random_uuid(),
-  organization_id uuid not null references public.organizations(id),
-  email_normalized text not null,
-  status text not null default 'active',
-  hold_until timestamptz
-);
-
 create table public.velora_action_requests (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id),
