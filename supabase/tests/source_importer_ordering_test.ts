@@ -178,3 +178,16 @@ Deno.test("TED ledger compensation helper bounds secondary error details", async
   );
   assert(result?.length === 500, "secondary error text is capped at 500 characters");
 });
+
+
+Deno.test("TED recent-completion skip checks the run-ledger write before returning success", async () => {
+  const source = await Deno.readTextFile(
+    new URL("../functions/velora-scheduled-ted-discovery/index.ts", import.meta.url),
+  );
+  const recentBranch = source.indexOf("if (recentCompleted)");
+  const recentReturn = source.indexOf('return Response.json({ ok: true, importer: "TED", skipped: true, reason: "matching query completed within four hours"', recentBranch);
+  const recentBlock = source.slice(recentBranch, recentReturn);
+  assert(recentBranch >= 0 && recentReturn > recentBranch, "recent-completion skip branch exists");
+  assert(recentBlock.includes("const { error: recentSkipLedgerError }"), "recent-completion branch captures ledger errors");
+  assert(recentBlock.includes("if (recentSkipLedgerError) throw recentSkipLedgerError;"), "ledger failure prevents a successful skipped response");
+});
