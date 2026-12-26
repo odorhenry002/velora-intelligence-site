@@ -278,3 +278,116 @@ The stale PRs #57/#58/#59/#61 must be explicitly reconciled against current main
 - The repository-owner-authored Vercel and Supabase live findings above are retained as recorded evidence. This execution session could not independently reproduce those account-level queries: Vercel CLI execution was permission-gated, and Supabase CLI reported that no access token was present. Treat those records as owner-reported until the relevant query/log exports are attached or independently repeated with approved access.
 - Deno/Shopify reruns from this session were blocked because installing/executing the external Deno package was not approved. Earlier exact test evidence remains limited to the previously recorded runs; no new Deno result is claimed here.
 - Main remains `977bf603ca23a3db6f5da5ac448f79ef05c1596d`. No PR was merged; no production database, deployment, sending, application or payment action was performed.
+---
+
+## Live audit continuation — 2026-12-26
+
+This continuation supersedes earlier statements in this report where newer connected-account evidence differs. Production inspection was read-only. No production migration, deployment, PR merge, live email, application submission, payment, purchase or external commitment was performed.
+
+### Executive status
+
+- **Decision: NOT PRODUCTION READY.**
+- **Main:** 977bf603ca23a3db6f5da5ac448f79ef05c1596d.
+- **Evidence coverage:** retain the report's 56% evidence-coverage measure (10 of 18 acceptance areas have at least representative evidence). This is not a product-completion or production-readiness percentage. **Release gates passed: 0 of 8.**
+- **Repository:** 23 open PRs and 57 closed PRs. Main source validation and the current action-approval migration CI are green; multiple follow-up branches still lack exact-head CI or review.
+- **No staging Supabase branch is available** in the connected project. Isolated PostgreSQL CI is useful evidence, but does not replace a realistic staging copy of deployed schema, roles, RLS, extensions, Vault and policies.
+
+### GitHub and hosting — refreshed
+
+- Main source validation run **1006** passed at the exact main SHA. Static validation checked 340 source/document files and 133 HTML pages.
+- Push-triggered Pages deployment run **259** passed. Push-triggered website health run **979** passed. Scheduled health run **981** failed.
+- The scheduled health log proves the failing request was the legacy personal-account Pages URL: https://odorhenry002.github.io/velora-intelligence-site/. The root returned HTTP 404 and the workflow stopped before its later host checks. This identifies a stale health-check target; it does not prove the configured organization Pages host is down.
+- PR **#82** changes the health-check base URL to https://velora-intelligence-org.github.io/velora-intelligence-site and adds a source-contract test. Current head de7fbf503e928fcb798e774c2a1bc12af1b3d920; run **1036** is action_required with no job result; no review is recorded. Do not call the fix verified until the exact-head workflow runs and passes.
+- Vercel project velora-intelligence-site is accessible on the Hobby plan. Production deployment dpl_Bo23tMqK8nh4Wd39D9PmtaFnJAxy reports **READY**, with alias velora-intelligence-site.vercel.app and no alias error. It runs commit 07430895c06faffd076fbdf27052d57cd75de446, while main is 977bf603ca23a3db6f5da5ac448f79ef05c1596d: main is **133 commits ahead** of the deployed production SHA. No preview for current main was created or tested.
+- Vercel project settings report SSO protection for all deployments except custom domains. The vercel.app production alias is not a custom domain; confirm the intended public-access policy before release. An external anonymous browser smoke test remains NOT VERIFIED.
+- Branch-protection rules and required-review settings remain NOT VERIFIED. Repository admin permission is not proof of branch protection.
+
+### Live Supabase inventory and controls
+
+- Project gecptrxvdjwdtlktmmry: **ACTIVE_HEALTHY**, PostgreSQL 17.12, eu-west-1.
+- Live inventory: **154 applied migrations**, **150 public tables**, **72 ACTIVE Edge Functions**, and **27 cron jobs (24 active, 3 inactive)**. Latest recorded migration is 20261225002058.
+- The inspected public table inventory has RLS enabled throughout. Supabase security advisors also report 15 RLS-enabled tables with no policies; the affected tables have no direct anon or authenticated table grants in the live grant inventory, so they remain default-deny for those API roles. Do not add policies merely to silence the advisor.
+- Security advisor findings: 10 authenticated-executable SECURITY DEFINER functions and leaked-password protection disabled. The sampled function definitions use an empty/pinned search path and identity, tenant-membership or worker-ownership checks; nevertheless, each function still needs a signature-by-signature authorization test. Do not blanket-revoke legitimate worker RPCs. Leaked-password protection needs an explicit Auth/security change and is not enabled by this audit.
+- Performance advisor findings: 41 unindexed foreign keys and 332 unused-index notices. Health advisor returned no lints. These are prioritization inputs, not automatic permission to add/drop indexes; measure query plans and workload first.
+- Cron history over the last 24 hours: **3,740 runs; 3,115 succeeded; 625 failed** (16.7% failed). Of the failures, **614 were “job startup timeout”** and 11 were SQL statement timeouts. Startup-timeout failures occurred between 11:31Z and 16:59Z; later runs for many schedules succeeded, with latest observed runs around 23:57Z. Root cause of the startup-timeout cluster is NOT VERIFIED. Statement timeouts also identify queries requiring plan/volume review. A schedule being active is not proof that every invocation succeeds.
+- Inactive schedules include velora-email-auto-sender-5m, velora-application-preparer-5m, and velora-canadabuys-official-reconcile-daily.
+
+### Opportunity, application, source and revenue evidence
+
+- sector_opportunities: **62,137** rows. Current status/source verification groups: 907 source-verified and verified-open; 79 source-verified and verified-not-open; 4,202 source-verified but current status unverified; 56,923 source-unverified and current status unverified; 26 other mismatched/ambiguous combinations. Only the 907 verified-open rows currently meet the basic source/status evidence combination; eligibility and a permitted submission route remain separate checks.
+- sector_source_registry: **91** rows. Health: 38 healthy, 15 degraded, 9 auth-required, 21 disabled, 8 not-tested. Rights: 19 open-data, 2 manual-only, 5 restricted, 65 unreviewed. A healthy endpoint is not proof of permission to ingest every field or submit through that platform.
+- sector_country_coverage: **4,233** rows, all not_assessed. The 249-country reference catalogue and populated coverage rows do not establish verified global coverage.
+- job_applications: **3,272** rows (2,997 queued; 275 ready for review). Only **2** have submission_route_verified=true; **0** have adapter_verified=true. The 14 portal connector records are disabled and marked manual_fallback.
+- application_preparation_jobs: 2,107 queued and 252 ready. All 2,107 queued jobs have available_at in 2099. The preparation setting is disabled and its scheduled preparer is inactive. The deployed scheduled worker clamps each batch to one job. Preparation is not currently operating at a demonstrated throughput; **20 applications/minute is NOT BENCHMARKED and is not a safe-capacity claim**.
+- velora_portal_submission_attempts: one automated-mode row with status unknown. This is not a confirmed submission or receipt. Confirmed application submissions and receipts evidenced in this audit: **0**.
+- Communication policy is disabled for email, auto-send and auto-negotiation; external messages require approval. The auto-sender cron is inactive. The deployed dispatcher is v7 and the deployed auto-sender is v22; neither deployed source contains the new shared suppression-table/RPC integration. The production database does not contain velora_email_suppressions or velora_decide_action_request. Six action requests are marked executed and five send_uncertain; these states are not independently verified delivery receipts and are not counted as confirmed messages.
+- The production velora_action_requests table still grants UPDATE to authenticated and retains the workspace-owner UPDATE policy. The proposed velora_decide_action_request RPC and guard trigger are absent. This is a **critical authorization blocker**: client-side approval is not enough. PR #77 contains the remediation migration but it is not deployed.
+- store_orders: 10 rows, all pending. global_revenue_ledger: 0 rows. Confirmed paid orders and verified revenue evidenced by these tables: **0**. Paystack webhook v18 is deployed and verifies HMAC signatures, but that is not proof of a successful settlement. Shopify OAuth CI is present; no live merchant authorization or paid order was tested.
+
+### Production-vs-staging migration evidence
+
+- Production has applied migrations through 20261225002058; it does not contain the outbound suppression table/RPC or the action-request approval RPC/trigger.
+- PR #77's migration is 20261225160000_enforce_action_request_owner_decisions.sql. Its isolated PostgreSQL harness initially failed because the fixture lacked organization_members SELECT. The grant is now integrated in the current PR #77 head (same commit as the former #80 child), and all five jobs in run **1041** passed, including the owner-approval privilege-boundary test, PostgreSQL migration tests, source validation, Shopify migration and Vault/OAuth E2E.
+- This is isolated PostgreSQL CI evidence, not a production migration or a schema-identical Supabase staging rehearsal. No Supabase branch/staging environment was returned. Production migration, restore and rollback remain blocked pending a realistic staging environment, backup/restore evidence and your explicit migration approval.
+
+### Current open PR inventory (23)
+
+“Checks” below refer to the latest run found for the stated head; historical success on a stale base does not satisfy a new exact-head gate. Review means a current-head independent approval, not merely any historical review.
+
+| PR | Branch → base / dependency | Exact head SHA | Checks / review | Merge state and disposition |
+|---|---|---|---|---|
+| #78 | docs/velora-finalisation-readiness-report → main | 7ab0dfe6087f15d2b8e4e424730e688e50a03eae | Run 1038 success; no review | Mergeable; keep as authoritative report PR. |
+| #82 | fix/site-health-pages-origin → main | de7fbf503e928fcb798e774c2a1bc12af1b3d920 | Run 1036 action_required; no review | Mergeable; wait for exact-head CI and independent review. |
+| #81 | fix/outbound-email-pause-mjs → #71 at old head a421fb394c8996560922bf9ddc81f5f4733f3b5c | 6c8b32c1e1aeef483fe225270926f526ddcb8ebc | No run; no review | Now stale/non-mergeable after the fix was integrated into #71; retain, do not merge separately. |
+| #80 | fix/action-request-owner-approval-test → #77 at old head 33b18679c5fb25d1f734a1872205604f3acd307e | 480034e4e5312f50a5d53a28c9bf31a245b6d520 | No separate run/review | Same fix is now in #77 head; #80 is stale/non-mergeable; do not merge separately. |
+| #79 | fix/canadabuys-deadline-parser → #73 at old head ef5854434370881f8ca19197c0cf808a0eb71502 | 11e8024d62b51edf0c3b588ee60e078af26e796a | No run; no review | Now stale/non-mergeable after parser fix was integrated into #73; do not merge separately. |
+| #77 | security/action-request-owner-approval-rpc → main | 480034e4e5312f50a5d53a28c9bf31a245b6d520 | Run 1041 all five jobs success; historical approval predates this head | Mergeable; still draft. Obtain a fresh exact-head independent approval; do not merge without owner approval. |
+| #71 | reconcile/outbound-safety-from-main → main | c2799988d2f96e7406661d876523c01f42313b21 | Push run 1043 queued; no review | Mergeable; integrated .mjs syntax correction. Wait for CI and security review. |
+| #72 | feat/grantsgov-readonly-status-verifier → main | 42cc812e10c25e9c56ac79a1394565191d1ebe3e | No run; no review | Non-mergeable conflict; stop pending conflict resolution and review. |
+| #76 | feature/grantsgov-readonly-api-adapter → #75 at 5ff1a050d72b1bc8f1a8462f5ad1a509411ecbca | 4c52fc2a9e523d900ef8be24f5b23ae209f43c1a | Run 1020 success; no review | Mergeable child; retain stacked until #75 reviewed and combined diff checked. |
+| #75 | feature/grantsgov-readonly-status-verifier → main | 5ff1a050d72b1bc8f1a8462f5ad1a509411ecbca | Run 1016 success; no review | Mergeable; draft; review read-only identity, request budget and freshness semantics. |
+| #73 | replay/canadabuys-tristate-on-main → main | 3505e6ab9f6c00aa75ec031a619d510c78272eb6 | Push run 1045 queued; no review | Mergeable; date-only parser now validates calendar dates and tests malformed dates. Wait for CI/review. |
+| #59 | audit/outbound-email-safety-implementation → main at old base 07430895c06faffd076fbdf27052d57cd75de446 | dde09f05c8e0d9cfe9dfb87320ea03a26f598e9e | No run on current head; review comments/approval were on older head a8bdcc | Non-mergeable; address evidence-URL validation, ambiguous Gmail thread matching and missing runtime/RLS tests before rebase/review. |
+| #65 | reconcile/canadabuys-on-latest-outbound-safety → #59 at 09bc33a0af7a9f47503d6e89ac97d4711ae8ec8b | 4e364e710e9c67299c18154410c38297b9cf0463 | No run/review | Mergeable child of stale outbound branch; reconcile after #59 disposition. |
+| #66 | integration/milestone5-current-main → main at old base dcaccdb013f43c649c19e00a700106dd510a27ae | f811c69d7300ba9753f8b39d54e7ee3291f77066 | Run 964 success; no review | Non-mergeable; rebase/reconcile and independently review provider fallback and evidence rules. |
+| #67 | fix/worldbank-registry-permission-gate → main at old base dcaccdb013f43c649c19e00a700106dd510a27ae | fffad621afb0168b2aefc5881666ced0b823b1d8 | Run 962 success; no review | Non-mergeable; rebase and verify source-rights enforcement before merge. |
+| #64 | design/evidence-based-current-status-verifier → main at old base dcaccdb013f43c649c19e00a700106dd510a27ae | af92b5c973fec14f5e8dcd6934a6d3d5cd094450 | Run 954 success; no review | Mergeable but stale-base; documentation contract only; reconcile with actual implementation. |
+| #61 | milestone-5/preparation-provider-hardening → main at old base 07430895c06faffd076fbdf27052d57cd75de446 | 0c53f8339e19e37cda711cbd12b464143e86dfbe | Run 863 success; no review | Non-mergeable; reconcile with #66 and current main; preparation remains disabled. |
+| #56 | fix/remote-feed-rights-gates → main at old base 07430895c06faffd076fbdf27052d57cd75de446 | 7e22dc436aaf0f362ee6b3109a971f7c56bb3b69 | Run 718 success; no review | Mergeable but stale-base; review source-rights matrix and re-run on current main. |
+| #58 | feature/outbound-email-enforcement → main at old base 07430895c06faffd076fbdf27052d57cd75de446 | 18bdb94d065d1dd9742e1dd130faa1863b27b55d | Run 717 failed; no review | Non-mergeable duplicate outbound implementation; do not merge. |
+| #57 | audit/outbound-email-safety-controls → main at old base 07430895c06faffd076fbdf27052d57cd75de446 | c999c07c8c55405f5a05139fd79a9dba2aa69d80 | Run 714 success; no review | Non-mergeable duplicate/predecessor; retain history, do not merge separately. |
+| #16 | build/phase-b-c-d-revenue-operations → main at old base b72793414faa946212eff0ef88654f5d61e4e286 | 3cdf7d087b25586b4610e6001d22b28f07460f88 | Run 590 failed; no review | Non-mergeable stale planning PR; reconcile or leave pending owner disposition. |
+| #15 | fix/source-contract-owner-check-regex → main at old base b72793414faa946212eff0ef88654f5d61e4e286 | 4cf845b05b8e39d8896897331954b85b545a5c4d | Run 587 success; no review | Non-mergeable stale test fix; verify whether still needed on current main. |
+| #7 | feat/velora-playwright-desktop-agent → main at old base 2061e335736154ae195f02d2b0de3e5ae5d82fe5 | 1df78b2861c3dbe85fcea07df7dbe343b4daf110 | Source and desktop-agent workflows failed (runs 474 and 20); no review | Non-mergeable stale branch; keep human final-submit controls; re-audit before any use. |
+
+Recent relevant closed PRs: #70 (outbound safety reconciliation) merged into main at 977bf603; #60 (Shopify OAuth/Vault) merged with recorded checks; #62/#63 and #68 were closed unmerged as predecessors/superseded work. No closed PR was reopened or altered by this audit.
+
+### Safe feature-branch repairs completed during this audit
+
+1. PR #71 branch received commit c2799988d2f96e7406661d876523c01f42313b21, removing TypeScript-only type syntax from email-automation-pause.mjs. This addresses the exact TypeScript parser error from failed run 1033. Push run 1043 was queued at the last check; **not yet verified green**.
+2. PR #73 branch received commits d9075c98ae4f6710a7df6c5960c79fa44e6f0d3c and 3505e6ab9f6c00aa75ec031a619d510c78272eb6. The CanadaBuys date-only parser now validates the calendar date and maps valid dates using the documented UTC-0500 assumption; tests cover a valid date-only value and an invalid calendar date. Push run 1045 was queued at the last check; **not yet verified green**.
+3. PR #77 now contains the test-fixture SELECT grant previously isolated in child PR #80. Its current exact-head run 1041 passed all five jobs. No production grant or migration was changed.
+4. No PR was merged, no migration applied, and no deployment performed. PRs #79, #80 and #81 are now stale child branches after their fixes were integrated into parent branches; do not merge them separately.
+
+### Severity-ranked blockers and release gates
+
+| Severity | Blocker / root cause | Required fix and verification | Owner / dependency / approval |
+|---|---|---|---|
+| Critical | Action approval can be bypassed by direct authenticated UPDATE on production velora_action_requests; RPC/trigger migration absent. | Fresh exact-head review of #77; test direct UPDATE denial, owner/member/outsider decisions, insert guard and race behavior on realistic staging; verify backup/restore and rollback. | Database/security lead; staging + reviewer; explicit migration approval required. |
+| Critical | Outbound suppression schema and route-level suppression enforcement absent from production; live policy is disabled. | Reconcile #71/#59; address #59 review feedback; stage suppression migration against actual RLS and concurrency; test both send routes with mocked provider and zero-send cases. | Outbound security lead; #71/#59; keep email disabled; explicit approval required before any enablement. |
+| High | Production Vercel deployment is 133 commits behind main; current main has no preview. | Reconcile code; obtain preview approval; smoke/E2E test exact SHA and access policy; record preview URL/logs. | Release engineer; branch reviews and CI; separate deployment approval. |
+| High | GitHub Pages scheduled health check probes a stale personal URL. | Run and pass PR #82 exact-head workflow; confirm organization Pages host returns expected pages. | CI/release owner; #82; independent review. |
+| High | 625/3,740 cron runs failed in 24h, mainly startup timeouts; 11 statement timeouts. | Inspect scheduler/platform event logs and slow SQL plans; measure job startup, DB load, timeouts, retries and queue growth over a clean 24-hour window. | Operations/database lead; no production tuning until evidence and cost are reviewed. |
+| High | Application preparation disabled; 2,107 jobs deferred to 2099; only 2 route-verified rows and zero verified adapters. | Revalidate linked listings, eligibility and route; run mock/sandbox tests; establish provider-specific legal limits and per-channel benchmarks. | Application integrations lead; no live activation without approval. |
+| High | No verified portal adapters or confirmed submission receipts. | Provider-by-provider official-route capability review; sandbox/mock tests; preserve CAPTCHA/MFA/signature and final-submit human gates. | Integrations lead; no live submissions during testing. |
+| High | No Supabase staging branch, backup/restore evidence or rollback rehearsal. | Create/identify a cost-approved isolated staging environment with realistic schema/RLS/Vault; test restore and migration rollback. | Database/release owner; explicit cost and migration approval. |
+| Medium | 65/91 source records have unreviewed rights; all 4,233 country-sector coverage rows are not_assessed. | Review terms, allowed fields, auth, rate limits and source freshness; only then mark rights and coverage verified. | Source operations lead; source owner review. |
+| Medium | Leaked-password protection disabled; 10 SECURITY DEFINER advisories. | Enable breached-password protection after owner approval; complete function-by-function privilege/tenant tests; do not blanket-revoke. | Security/Auth owner; explicit Auth configuration approval. |
+| Medium | 41 unindexed FKs and 332 unused-index advisories; 11 statement timeouts. | Use EXPLAIN/ANALYZE on real slow queries, then add/drop indexes only with measured benefit and migration review. | Database performance owner; staging validation. |
+| High | No verified paid orders or revenue evidence. | Reconcile provider settlement signatures, orders and ledger idempotently; keep pending distinct from paid. | Commerce/finance owner; isolated provider test and explicit financial approval. |
+
+### Final release recommendation
+
+Keep the production application-preparation and external-email controls disabled. Do not enable auto-submission or claim 20 applications/minute. The current evidence supports a live opportunity/source database and scheduled discovery activity, but not a verified end-to-end application-submission, email-delivery, payment-revenue or globally verified source network.
+
+Next milestone is **security-first staging**, not deployment: obtain a realistic isolated Supabase environment and backup/restore evidence; complete exact-head review/CI for #77, #71, #73 and #82; resolve outbound suppression; then stage the complete migration chain. Only after all gates pass should separate approvals be requested for specific merges, migrations and production deployment.
