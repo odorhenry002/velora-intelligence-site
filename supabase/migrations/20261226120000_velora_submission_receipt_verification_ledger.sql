@@ -39,3 +39,40 @@ comment on table public.velora_submission_receipt_verifications is
   'Server-side receipt verification ledger. Human attestations and worker-reported references remain separate; only a trusted server-side verifier may write independently_verified records.';
 comment on column public.velora_submission_receipt_verifications.verification_result is
   'Structured verifier output; never store credentials, session cookies, or personal secrets here.';
+
+
+-- Replace the legacy metric: a timestamp/reference/URL is only a user attestation or candidate.
+-- Keep confirmed_submissions at zero until a separately reviewed, access-controlled verifier
+-- can safely expose counts from the service-role-only verification ledger.
+create or replace view public.velora_submission_operations_v
+with (security_invoker = true)
+as
+select
+  o.id as organization_id,
+  (select count(*) from public.sector_opportunities so where so.organization_id = o.id) as discovered_opportunities,
+  (select count(*) from public.sector_opportunities so where so.organization_id = o.id and so.source_verified is true) as verified_opportunities,
+  (select count(*) from public.job_applications ja where ja.organization_id = o.id and ja.tailored_cv_draft is not null and ja.application_draft is not null) as applications_prepared,
+  (select count(*) from public.job_applications ja where ja.organization_id = o.id and ja.status in ('Queued','Preparing','Screening')) as applications_queued,
+  (select count(*) from public.job_applications ja where ja.organization_id = o.id and ja.status in ('Ready for review','Approval required')) as applications_awaiting_review,
+  0::bigint as confirmed_submissions,
+  (select count(*) from public.velora_action_requests ar where ar.organization_id = o.id and ar.action_type = 'email' and ar.status = 'executed' and ar.result->>'provider_status' = 'accepted') as provider_accepted_unconfirmed,
+  (select count(*) from public.velora_action_requests ar where ar.organization_id = o.id and ar.status = 'send_uncertain') +
+  (select count(*) from public.velora_portal_submission_attempts pa where pa.organization_id = o.id and pa.status = 'unknown') as uncertain_submissions,
+  (select count(*) from public.velora_action_requests ar where ar.organization_id = o.id and ar.status = 'send_uncertain') + (select count(*) from public.velora_portal_submission_attempts pa where pa.organization_id = o.id and pa.status in ('unknown','awaiting_human')) as pending_reconciliation,
+  (select count(*) from public.velora_action_requests ar where ar.organization_id = o.id and ar.status = 'failed') +
+  (select count(*) from public.velora_portal_submission_attempts pa where pa.organization_id = o.id and pa.status = 'failed') as failed_submissions,
+  (select count(*) from public.velora_portal_connectors pc where pc.organization_id = o.id) as connector_count,
+  (select count(*) from public.velora_portal_connectors pc where pc.organization_id = o.id and pc.integration_enabled is true) as enabled_connectors,
+  (select count(*) from public.automation_jobs aj where aj.organization_id = o.id and aj.status = 'queued') as queue_queued,
+  (select count(*) from public.automation_jobs aj where aj.organization_id = o.id and aj.status = 'running') as queue_running,
+  (select count(*) from public.automation_jobs aj where aj.organization_id = o.id and aj.status = 'waiting_human') as queue_waiting_human,
+  (select count(*) from public.automation_jobs aj where aj.organization_id = o.id and aj.status = 'failed' and aj.attempts >= aj.max_attempts) as queue_dead_letter,
+  (select count(*) from public.automation_jobs aj where aj.organization_id = o.id and aj.status = 'failed' and aj.attempts < aj.max_attempts) as queue_retryable,
+  (select count(*) from public.commercial_applications ca where ca.organization_id = o.id and ca.status not in ('rejected','withdrawn','expired')) as active_commercial_applications,
+  (select count(*) from public.commercial_contracts cc where cc.organization_id = o.id and cc.status in ('signed','mobilised','in_delivery','accepted','invoiced','part_paid','paid','closed') and cc.signed_document_url is not null and cc.owner_approved_by is not null) as signed_contracts,
+  (select coalesce(sum(cc.amount_received),0) from public.commercial_contracts cc where cc.organization_id = o.id and cc.payment_evidence_url is not null and cc.received_at is not null) as reconciled_revenue
+from public.organizations o;
+
+grant select on public.velora_submission_operations_v to authenticated;
+comment on view public.velora_submission_operations_v is
+'Read-only operational metrics. confirmed_submissions remains zero until independently verified receipt evidence is safely exposed; human attestations and provider acceptance are not portal receipts.';
