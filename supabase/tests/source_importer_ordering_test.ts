@@ -70,8 +70,8 @@ Deno.test("TED writes server-created publisher evidence after run persistence an
   const healthWrite = source.indexOf('.update({ health_status: "healthy"');
   const cursorWrite = source.indexOf('.from("ted_iteration_state").update(stateUpdate)');
   assert(runSuccess >= 0 && runSuccess > evidenceWrite, "TED run success follows evidence persistence");
-  assert(cursorWrite > runSuccess, "TED cursor advances after evidence and run finalization");
-  assert(healthWrite > cursorWrite, "TED health finalization follows cursor persistence");
+  assert(healthWrite > runSuccess, "TED health finalization follows evidence and run finalization");
+  assert(cursorWrite > healthWrite, "TED cursor advances only after health finalization");
   assert(source.includes('const ADAPTER_VERSION = "ted-notices-v1"'), "TED adapter version is explicit");
   assert(source.includes("crypto.subtle.digest"), "TED evidence uses SHA-256");
 });
