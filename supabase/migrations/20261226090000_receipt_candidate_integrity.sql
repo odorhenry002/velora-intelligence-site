@@ -10,6 +10,74 @@ alter table public.velora_submission_cases
     'receipt_detected','submitted','withdrawn'
   ));
 
+-- Direct authenticated table writes must not forge worker execution or submission evidence.
+-- SECURITY DEFINER RPCs execute as their owner and remain the controlled write path.
+create or replace function private.guard_job_application_execution_fields()
+returns trigger
+language plpgsql
+set search_path=''
+as $guard$
+begin
+  if current_user in ('anon','authenticated') then
+    if tg_op='INSERT' then
+      if coalesce(new.execution_state,'') in ('receipt_detected','submitted')
+         or new.submitted_at is not null
+         or new.submission_reference is not null
+         or new.submission_evidence_url is not null then
+        raise insufficient_privilege using message='Submission outcome and receipt fields can only be written by trusted execution functions';
+      end if;
+    elsif new.execution_state is distinct from old.execution_state
+       or new.execution_last_report is distinct from old.execution_last_report
+       or new.submission_reference is distinct from old.submission_reference
+       or new.submission_evidence_url is distinct from old.submission_evidence_url
+       or new.submitted_at is distinct from old.submitted_at then
+      raise insufficient_privilege using message='Submission outcome and receipt fields can only be written by trusted execution functions';
+    end if;
+  end if;
+  return new;
+end;
+$guard$;
+
+create or replace function private.guard_submission_case_receipt_fields()
+returns trigger
+language plpgsql
+set search_path=''
+as $guard$
+begin
+  if current_user in ('anon','authenticated') then
+    if tg_op='INSERT' then
+      if new.status in ('receipt_detected','submitted')
+         or new.submitted_at is not null
+         or new.submission_reference is not null
+         or new.submission_evidence_url is not null then
+        raise insufficient_privilege using message='Submission status and receipt fields can only be written by trusted execution functions';
+      end if;
+    elsif old.status in ('receipt_detected','submitted')
+       or new.status in ('receipt_detected','submitted')
+       or new.submitted_at is distinct from old.submitted_at
+       or new.submission_reference is distinct from old.submission_reference
+       or new.submission_evidence_url is distinct from old.submission_evidence_url
+       or new.execution_report is distinct from old.execution_report then
+      raise insufficient_privilege using message='Submission status and receipt fields can only be written by trusted execution functions';
+    end if;
+  end if;
+  return new;
+end;
+$guard$;
+
+drop trigger if exists guard_job_application_execution_fields on public.job_applications;
+create trigger guard_job_application_execution_fields
+before insert or update on public.job_applications
+for each row execute function private.guard_job_application_execution_fields();
+
+drop trigger if exists guard_submission_case_receipt_fields on public.velora_submission_cases;
+create trigger guard_submission_case_receipt_fields
+before insert or update on public.velora_submission_cases
+for each row execute function private.guard_submission_case_receipt_fields();
+
+revoke all on function private.guard_job_application_execution_fields() from public,anon,authenticated;
+revoke all on function private.guard_submission_case_receipt_fields() from public,anon,authenticated;
+
 create or replace function public.velora_report_browser_application_task(
   p_job_id uuid, p_worker_id text, p_report jsonb, p_outcome text
 ) returns jsonb
@@ -25,7 +93,7 @@ begin
   if v_user is null then
     raise insufficient_privilege using message='Sign-in required';
   end if;
-  if p_outcome not in ('filled','blocked','submission_unknown','receipt_candidate') then
+  if p_outcome is null or p_outcome not in ('filled','blocked','submission_unknown','receipt_candidate') then
     raise invalid_parameter_value using message='Unsupported execution outcome; receipt verification is not available through this authenticated RPC';
   end if;
   if p_outcome='receipt_candidate'
@@ -113,7 +181,7 @@ begin
   if v_user is null then
     raise insufficient_privilege using message='Sign-in required';
   end if;
-  if p_outcome not in ('filled','blocked','submission_unknown','receipt_candidate') then
+  if p_outcome is null or p_outcome not in ('filled','blocked','submission_unknown','receipt_candidate') then
     raise invalid_parameter_value using message='Unsupported outcome; receipt verification is not available through this authenticated RPC';
   end if;
   if p_outcome='receipt_candidate'
