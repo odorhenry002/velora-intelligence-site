@@ -215,7 +215,7 @@ begin
         when 'filled' then 'filled_waiting_review'
         when 'blocked' then 'human_checkpoint'
         when 'submission_unknown' then 'submission_unknown'
-        else 'receipt_candidate'
+        when 'receipt_candidate' then 'receipt_candidate'
       end,
       execution_report=coalesce(p_report,'{}'::jsonb),
       execution_error=case when p_outcome='submission_unknown'
