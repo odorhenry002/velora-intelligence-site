@@ -13,8 +13,7 @@ values
 
 do $assert$
 begin
-  if not has_function_privilege('anon','public.record_source_verification_evidence(text,text,text,text)','EXECUTE')
-     = false then
+  if has_function_privilege('anon','public.record_source_verification_evidence(text,text,text,text)','EXECUTE') then
     raise exception 'anon must not execute evidence writer';
   end if;
   if has_function_privilege('authenticated','public.record_source_verification_evidence(text,text,text,text)','EXECUTE') then
