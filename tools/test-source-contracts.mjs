@@ -15,6 +15,7 @@ const oauthStart = read("supabase/functions/velora-google-oauth-start/index.ts")
 const oauthCallback = read("supabase/functions/velora-google-oauth-callback/index.ts");
 const gmailPkceMigration = read("supabase/migrations/20261222130000_gmail_oauth_pkce.sql");
 const emailSender = read("supabase/functions/velora-email-auto-sender/index.ts");
+const outboundEmailSafety = read("supabase/functions/_shared/outbound-email-safety.ts");
 const emailReplyMonitor = read("supabase/functions/velora-email-reply-monitor/index.ts");
 const gmailDisconnect = read("supabase/functions/velora-google-oauth-disconnect/index.ts");
 const paystackHealth = read("supabase/functions/velora-paystack-health-check/index.ts");
@@ -193,6 +194,9 @@ check("action dispatch requires a durable workspace-owner approval record", () =
   assert.match(actionApprovalAuditMigration, /Approved action content and digest are immutable/);
   assert.match(actionApprovalAuditMigration, /approval_digest/);
   assert.match(actionApprovalAuditMigration, /velora_verify_action_approval/);
+  assert.match(actionApprovalAuditMigration, /velora_claim_approved_email_action/);
+  assert.match(actionApprovalAuditMigration, /Trusted workers cannot mutate approved action content/);
+  assert.ok(outboundEmailSafety.includes('db.rpc("velora_claim_approved_email_action"'));
   assert.match(actionApprovalAuditMigration, /velora_finalize_action_email_send/);
   assert.ok(actionApprovalAuditMigration.includes("grant execute on function public.velora_finalize_action_email_send") && actionApprovalAuditMigration.includes("to service_role"));
   assert.ok(actionDispatcher.includes('db.rpc("velora_finalize_action_email_send"'));
