@@ -659,6 +659,12 @@ begin
   if (v_result->>'queued')::integer <> 1 then
     raise exception 'FAIL: batch producer did not enqueue exactly one new prospect: %',v_result;
   end if;
+end
+$trusted_batch_test$;
+reset role;
+
+do $trusted_batch_assert$
+begin
   if not exists (
     select 1 from public.velora_action_requests a
     join public.velora_auto_email_authorizations z on z.action_request_id=a.id
@@ -667,8 +673,7 @@ begin
       and a.status='queued' and z.category='business_outreach'
   ) then raise exception 'FAIL: batch producer did not persist the queue authorization'; end if;
 end
-$trusted_batch_test$;
-reset role;
+$trusted_batch_assert$;
 
 set role service_role;
 do $trusted_enqueue_negative$
