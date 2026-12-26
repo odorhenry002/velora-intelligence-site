@@ -1,3 +1,77 @@
+
+-- Protect the allowlisted publisher identity at the table boundary. The earlier
+-- checks in the RPC are not a substitute for guarding registry INSERT/UPDATE.
+create or replace function public.guard_trusted_publisher_registry_identity()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $guard$
+declare
+  v_role text := pg_catalog.current_setting('request.jwt.claim.role', true);
+  v_is_trusted boolean;
+begin
+  if v_role = 'service_role' then
+    return new;
+  end if;
+
+  if tg_op = 'INSERT' then
+    if new.source_name in (
+      'TED Europe public procurement Search API',
+      'World Bank Group Procurement Notice dataset'
+    ) or new.source_url in (
+      'https://api.ted.europa.eu/v3/notices/search',
+      'https://projects.worldbank.org/en/projects-operations/procurement?srce=both'
+    ) then
+      raise exception 'trusted publisher registry identities are server-managed'
+        using errcode = '42501';
+    end if;
+    return new;
+  end if;
+
+  v_is_trusted :=
+    old.source_name in (
+      'TED Europe public procurement Search API',
+      'World Bank Group Procurement Notice dataset'
+    )
+    or new.source_name in (
+      'TED Europe public procurement Search API',
+      'World Bank Group Procurement Notice dataset'
+    )
+    or old.source_url in (
+      'https://api.ted.europa.eu/v3/notices/search',
+      'https://projects.worldbank.org/en/projects-operations/procurement?srce=both'
+    )
+    or new.source_url in (
+      'https://api.ted.europa.eu/v3/notices/search',
+      'https://projects.worldbank.org/en/projects-operations/procurement?srce=both'
+    );
+
+  if v_is_trusted and (
+    new.organization_id is distinct from old.organization_id
+    or new.source_name is distinct from old.source_name
+    or new.source_url is distinct from old.source_url
+    or new.enabled is distinct from old.enabled
+    or new.rights_status is distinct from old.rights_status
+    or new.adapter_version is distinct from old.adapter_version
+    or new.freshness_sla_hours is distinct from old.freshness_sla_hours
+  ) then
+    raise exception 'trusted publisher identity and rights controls are server-managed'
+      using errcode = '42501';
+  end if;
+
+  return new;
+end;
+$guard$;
+
+revoke all on function public.guard_trusted_publisher_registry_identity() from public, anon, authenticated, service_role;
+
+drop trigger if exists sector_source_registry_trusted_publisher_guard
+  on public.sector_source_registry;
+create trigger sector_source_registry_trusted_publisher_guard
+before insert or update on public.sector_source_registry
+for each row execute function public.guard_trusted_publisher_registry_identity();
+
 -- Narrow, server-only evidence writer for the two approved scheduled publisher importers.
 -- It records an immutable digest of the response captured by the importer. It does not
 -- set source lifecycle state, source health, opportunity provenance or bidder eligibility.
