@@ -10,6 +10,7 @@ on:
       - "supabase/functions/velora-scheduled-ted-discovery/index.ts"
       - "supabase/functions/velora-scheduled-worldbank-discovery/index.ts"
       - "supabase/tests/source_importer_ordering_test.ts"
+      - "supabase/migrations/20261226150000_server_only_source_evidence_writer.sql"
       - ".github/workflows/source-importer-ordering.yml"
   workflow_dispatch:
 

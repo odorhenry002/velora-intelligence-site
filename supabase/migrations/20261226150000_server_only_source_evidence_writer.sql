@@ -1,0 +1,79 @@
+-- Narrow, server-only evidence writer for the two approved scheduled publisher importers.
+-- It records an immutable digest of the response captured by the importer. It does not
+-- set source lifecycle state, source health, opportunity provenance or bidder eligibility.
+
+create or replace function public.record_source_verification_evidence(
+  p_source_name text,
+  p_official_endpoint text,
+  p_adapter_version text,
+  p_evidence_digest text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_role text;
+  v_source_id uuid;
+  v_evidence_id uuid;
+  v_org_id constant uuid := 'fe577b61-ce5a-4a47-9663-32cf9a19b2d7'::uuid;
+begin
+  v_role := pg_catalog.current_setting('request.jwt.claim.role', true);
+  if v_role is distinct from 'service_role' then
+    raise exception 'source evidence writer requires service_role'
+      using errcode = '42501';
+  end if;
+
+  if p_evidence_digest is null or p_evidence_digest !~ '^[0-9a-f]{64}$' then
+    raise exception 'evidence digest must be a lowercase SHA-256 hex string'
+      using errcode = '22023';
+  end if;
+
+  if not (
+    (p_source_name = 'TED Europe public procurement Search API'
+      and p_official_endpoint = 'https://api.ted.europa.eu/v3/notices/search'
+      and p_adapter_version = 'ted-notices-v1')
+    or
+    (p_source_name = 'World Bank Group Procurement Notice dataset'
+      and p_official_endpoint = 'https://projects.worldbank.org/en/projects-operations/procurement?srce=both'
+      and p_adapter_version = 'worldbank-procnotices-v1')
+  ) then
+    raise exception 'source, endpoint and adapter version are not on the approved evidence-writer allowlist'
+      using errcode = '42501';
+  end if;
+
+  select r.id into v_source_id
+  from public.sector_source_registry as r
+  where r.organization_id = v_org_id
+    and r.source_name = p_source_name
+    and r.source_url = p_official_endpoint
+    and r.enabled is true
+    and r.rights_status = 'open_data'
+  for share;
+
+  if v_source_id is null then
+    raise exception 'approved enabled source registry row was not found'
+      using errcode = '42501';
+  end if;
+
+  insert into public.sector_source_verification_evidence (
+    organization_id, source_registry_id, official_endpoint, adapter_version,
+    verification_status, verified_at, evidence_digest
+  ) values (
+    v_org_id, v_source_id, p_official_endpoint, p_adapter_version,
+    'success', pg_catalog.clock_timestamp(), p_evidence_digest
+  )
+  returning id into v_evidence_id;
+
+  return v_evidence_id;
+end;
+$function$;
+
+revoke all on function public.record_source_verification_evidence(text, text, text, text)
+  from public, anon, authenticated, service_role;
+grant execute on function public.record_source_verification_evidence(text, text, text, text)
+  to service_role;
+
+comment on function public.record_source_verification_evidence(text, text, text, text) is
+  'Service-role-only allowlisted writer for successful TED and World Bank scheduled publisher responses. Appends a SHA-256 evidence digest; does not promote source lifecycle state or assert opportunity eligibility.';

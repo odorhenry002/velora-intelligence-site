@@ -59,3 +59,24 @@ Deno.test("World Bank provenance RPC follows persistence and run finalization", 
     "only official World Bank notice URLs are submitted for provenance confirmation",
   );
 });
+
+
+Deno.test("TED writes server-created publisher evidence after run persistence and before health finalization", async () => {
+  const source = await Deno.readTextFile(new URL("../functions/velora-scheduled-ted-discovery/index.ts", import.meta.url));
+  const runSuccess = source.indexOf('status: "succeeded", fetched_count: notices.length');
+  const evidenceWrite = source.indexOf('db.rpc("record_source_verification_evidence"');
+  const healthWrite = source.indexOf('.update({ health_status: "healthy"');
+  assert(runSuccess >= 0 && evidenceWrite > runSuccess, "TED evidence follows successful run persistence");
+  assert(healthWrite > evidenceWrite, "TED evidence precedes health finalization");
+  assert(source.includes('const ADAPTER_VERSION = "ted-notices-v1"'), "TED adapter version is explicit");
+  assert(source.includes("crypto.subtle.digest"), "TED evidence uses SHA-256");
+});
+
+Deno.test("World Bank writes publisher evidence before opportunity provenance", async () => {
+  const source = await Deno.readTextFile(new URL("../functions/velora-scheduled-worldbank-discovery/index.ts", import.meta.url));
+  const evidenceWrite = source.indexOf('db.rpc("record_source_verification_evidence"');
+  const provenanceWrite = source.indexOf('db.rpc("mark_worldbank_source_verified"');
+  assert(evidenceWrite >= 0 && provenanceWrite > evidenceWrite, "publisher evidence precedes opportunity provenance");
+  assert(source.includes('const ADAPTER_VERSION = "worldbank-procnotices-v1"'), "World Bank adapter version is explicit");
+  assert(source.includes("crypto.subtle.digest"), "World Bank evidence uses SHA-256");
+});

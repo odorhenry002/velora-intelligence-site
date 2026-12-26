@@ -4,6 +4,7 @@ const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
 const API = "https://api.ted.europa.eu/v3/notices/search";
 const SOURCE = "TED Europe public procurement Search API";
 const SOURCE_URL = API;
+const ADAPTER_VERSION = "ted-notices-v1";
 const TERMS_URL = "https://docs.ted.europa.eu/api/latest/search.html";
 const FIELDS = [
   "publication-number", "notice-type", "notice-title", "buyer-name",
@@ -43,6 +44,11 @@ function asText(value: unknown): string {
 }
 function asList(value: unknown): string[] {
   return Array.isArray(value) ? value.map(asText).filter(Boolean) : value == null ? [] : [asText(value)].filter(Boolean);
+}
+async function sha256Hex(value: unknown): Promise<string> {
+  const bytes = new TextEncoder().encode(JSON.stringify(value));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 function classify(value: string) {
   const source = value.toLowerCase();
@@ -269,6 +275,17 @@ export default {
         }).eq("id", runId);
         if (ledgerError) throw ledgerError;
       }
+      // Append publisher-response evidence through the service-role-only, source-allowlisted RPC.
+      // This proves a successful TED API response was captured; it does not promote lifecycle state.
+      const evidenceDigest = await sha256Hex({ source: SOURCE, endpoint: SOURCE_URL, notices });
+      const { data: evidenceId, error: evidenceError } = await db.rpc("record_source_verification_evidence", {
+        p_source_name: SOURCE,
+        p_official_endpoint: SOURCE_URL,
+        p_adapter_version: ADAPTER_VERSION,
+        p_evidence_digest: evidenceDigest
+      });
+      if (evidenceError || !evidenceId) throw evidenceError ?? new Error("TED verification evidence writer returned no evidence ID.");
+
       const completedAt = new Date().toISOString();
       const { data: registryHealth, error: registryHealthError } = await db.from("sector_source_registry")
         .update({ health_status: "healthy", last_checked_at: completedAt, last_success_at: completedAt, last_error: null })

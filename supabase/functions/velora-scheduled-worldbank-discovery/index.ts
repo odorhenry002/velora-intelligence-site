@@ -4,6 +4,7 @@ const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
 const API_BASE = "https://search.worldbank.org/api/v2/procnotices";
 const SOURCE = "World Bank Group Procurement Notice dataset";
 const SOURCE_URL = "https://projects.worldbank.org/en/projects-operations/procurement?srce=both";
+const ADAPTER_VERSION = "worldbank-procnotices-v1";
 const TERMS_URL = "https://financesone.worldbank.org/d/DS00979";
 
 const sectors: [string,string[]][] = [
@@ -34,6 +35,11 @@ function str(v: unknown): string {
   return Object.entries(o).map(([language, localized]) => { const text = str(localized); return text ? language + ": " + text : ""; }).filter(Boolean).join("; ");
  }
  return "";
+}
+async function sha256Hex(value: unknown): Promise<string> {
+ const bytes = new TextEncoder().encode(JSON.stringify(value));
+ const digest = await crypto.subtle.digest("SHA-256", bytes);
+ return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 function dateIso(v: unknown): string|null {
  const s=str(v).trim(); if(!s)return null;
@@ -178,6 +184,17 @@ export default {
     }).eq("id",runId);
     if(error)throw error;
    }
+   // Record the publisher response as append-only source evidence before opportunity provenance.
+   // The digest covers the raw notice records returned by the official API; it does not prove eligibility.
+   const evidenceDigest = await sha256Hex({ source: SOURCE, endpoint: API_BASE, records });
+   const { data: evidenceId, error: evidenceError } = await db.rpc("record_source_verification_evidence", {
+    p_source_name: SOURCE,
+    p_official_endpoint: SOURCE_URL,
+    p_adapter_version: ADAPTER_VERSION,
+    p_evidence_digest: evidenceDigest
+   });
+   if(evidenceError || !evidenceId)throw evidenceError ?? new Error("World Bank verification evidence writer returned no evidence ID.");
+
    // Provenance is written only after all opportunity batches and the source-run
    // success record have been persisted. The RPC compares the API title and URL
    // with the stored opportunity before setting source_verified.
