@@ -2,14 +2,14 @@
 begin;
 
 insert into public.sector_source_registry
-  (organization_id,sector,source_name,source_type,source_url,enabled,health_status,rights_status)
+  (organization_id,sector,source_name,source_type,source_url,enabled,health_status,rights_status,adapter_version)
 values
   ('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector',
    'TED Europe public procurement Search API','api',
-   'https://api.ted.europa.eu/v3/notices/search',true,'healthy','open_data'),
+   'https://api.ted.europa.eu/v3/notices/search',true,'healthy','open_data','ted-notices-v1'),
   ('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector',
    'World Bank Group Procurement Notice dataset','api',
-   'https://projects.worldbank.org/en/projects-operations/procurement?srce=both',true,'healthy','open_data');
+   'https://projects.worldbank.org/en/projects-operations/procurement?srce=both',true,'healthy','open_data','worldbank-procnotices-v1');
 
 do $assert$
 begin
@@ -100,6 +100,51 @@ begin
     raise exception 'unlisted publisher unexpectedly accepted';
   exception when insufficient_privilege then null;
   end;
+
+  -- Evidence must match the adapter version recorded on the registry row.
+  update public.sector_source_registry set adapter_version='ted-notices-v0'
+  where source_name='TED Europe public procurement Search API';
+  begin
+    perform public.record_source_verification_evidence(
+      'TED Europe public procurement Search API',
+      'https://api.ted.europa.eu/v3/notices/search',
+      'ted-notices-v1', repeat('a',64)
+    );
+    raise exception 'registry adapter mismatch unexpectedly accepted';
+  exception when insufficient_privilege then null;
+  end;
+  update public.sector_source_registry set adapter_version='ted-notices-v1'
+  where source_name='TED Europe public procurement Search API';
+
+  -- A source disabled by an administrator cannot create verification evidence.
+  update public.sector_source_registry set enabled=false
+  where source_name='TED Europe public procurement Search API';
+  begin
+    perform public.record_source_verification_evidence(
+      'TED Europe public procurement Search API',
+      'https://api.ted.europa.eu/v3/notices/search',
+      'ted-notices-v1', repeat('a',64)
+    );
+    raise exception 'disabled source unexpectedly accepted';
+  exception when insufficient_privilege then null;
+  end;
+  update public.sector_source_registry set enabled=true
+  where source_name='TED Europe public procurement Search API';
+
+  -- A source without explicit open-data rights approval cannot create evidence.
+  update public.sector_source_registry set rights_status='restricted'
+  where source_name='TED Europe public procurement Search API';
+  begin
+    perform public.record_source_verification_evidence(
+      'TED Europe public procurement Search API',
+      'https://api.ted.europa.eu/v3/notices/search',
+      'ted-notices-v1', repeat('a',64)
+    );
+    raise exception 'restricted-rights source unexpectedly accepted';
+  exception when insufficient_privilege then null;
+  end;
+  update public.sector_source_registry set rights_status='open_data'
+  where source_name='TED Europe public procurement Search API';
 
   begin
     perform public.record_source_verification_evidence(
