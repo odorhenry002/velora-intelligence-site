@@ -312,7 +312,8 @@ begin
    and evidence_url='https://example.org/listing') then
    raise exception 'FAIL: owner review audit evidence missing';
  end if;
- if has_table_privilege('service_role','public.sector_opportunity_review_events','UPDATE')
+ if has_table_privilege('service_role','public.sector_opportunity_review_events','INSERT')
+    or has_table_privilege('service_role','public.sector_opportunity_review_events','UPDATE')
     or has_table_privilege('service_role','public.sector_opportunity_review_events','DELETE')
     or has_table_privilege('service_role','public.sector_opportunity_review_events','TRUNCATE') then
    raise exception 'FAIL: service_role retains opportunity review audit mutation privileges';
