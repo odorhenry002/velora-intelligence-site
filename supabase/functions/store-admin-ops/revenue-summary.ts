@@ -25,7 +25,7 @@ function currencyCode(value: unknown): string {
 function currencyFractionDigits(code: string): number {
   if (code === "UNKNOWN") return 2;
   try {
-    return new Intl.NumberFormat("en", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits;
+    return new Intl.NumberFormat("en", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits ?? 2;
   } catch {
     return 2;
   }
