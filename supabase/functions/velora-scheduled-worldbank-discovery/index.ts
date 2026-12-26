@@ -200,13 +200,14 @@ export default {
 
    // Mark the run successful only after evidence and opportunity provenance persist.
    if(runId) {
-    const {error}=await db.from("sector_source_runs").update({
+    const {data:ledgerRun,error}=await db.from("sector_source_runs").update({
      status:"succeeded",fetched_count:records.length,candidate_count:rows.length,
      inserted_count:inserted,duplicate_count:Math.max(0,rows.length-inserted),
      rejected_count:Math.max(0,records.length-rows.length),completed_at:new Date().toISOString(),
      result_summary:{page_size:pageSize,pages_fetched:Math.ceil(records.length/pageSize),window_records:records.length,dataset_count:datasetCount,offset:skip,latest_window:true,contract_awards_excluded:true,non_award_candidates:rows.length}
-    }).eq("id",runId);
+    }).eq("id",runId).select("id").maybeSingle();
     if(error)throw error;
+    if(!ledgerRun)throw new Error("World Bank successful-run ledger update matched no row.");
    }
    return Response.json({
     ok:true,importer:"World Bank",run_id:runId,records_returned:records.length,
@@ -222,7 +223,7 @@ export default {
      status:"failed",error_count:1,error_summary:message.slice(0,1000),
      completed_at:new Date().toISOString(),
      next_retry_at:new Date(Date.now()+15*60*1000).toISOString()
-    }).eq("id",runId)
+    }).eq("id",runId).select("id").maybeSingle()
    );
    // Preserve the source registry state on importer errors; do not auto-disable it here.
    return Response.json({ok:false,importer:"World Bank",run_id:runId,error:message,run_ledger_update_error:runLedgerFailure},{status:502});
