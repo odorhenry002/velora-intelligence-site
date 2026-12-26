@@ -3,8 +3,8 @@
 -- This is an additive snapshot plus fail-closed reset; no opportunity rows are deleted.
 
 create table if not exists public.sector_opportunity_verification_legacy_snapshot (
-  opportunity_id uuid primary key references public.sector_opportunities(id) on delete cascade,
-  organization_id uuid not null references public.organizations(id) on delete cascade,
+  opportunity_id uuid primary key references public.sector_opportunities(id) on delete restrict,
+  organization_id uuid not null references public.organizations(id) on delete restrict,
   source_verified boolean not null,
   current_status_verification text not null,
   current_status_checked_at timestamptz,
