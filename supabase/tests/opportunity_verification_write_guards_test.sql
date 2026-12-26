@@ -66,6 +66,7 @@ create table public.sector_source_registry (
   last_error text,
   notes text,
   created_by uuid,
+  created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   rights_status text not null default 'unreviewed',
   permitted_fields text[] not null default '{}',
