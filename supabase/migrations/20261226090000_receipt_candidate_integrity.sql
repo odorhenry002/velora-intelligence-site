@@ -20,20 +20,13 @@ as $guard$
 begin
   if current_user in ('anon','authenticated') then
     if tg_op='INSERT' then
-      if coalesce(new.execution_state,'') in ('receipt_detected','submitted')
-         or new.submitted_at is not null
-         or new.submission_reference is not null
-         or new.submission_evidence_url is not null
-         or lower(btrim(coalesce(new.status,''))) in ('receipt_detected','submitted') then
-        raise insufficient_privilege using message='Submission outcome and receipt fields can only be written by trusted execution functions';
+      if coalesce(new.execution_state,'') in ('receipt_detected','submitted') then
+        raise insufficient_privilege using message='Worker execution state can only be written by trusted execution functions';
       end if;
-    elsif (coalesce(new.execution_state,'') in ('receipt_detected','submitted') and new.execution_state is distinct from old.execution_state)
-       or new.execution_last_report is distinct from old.execution_last_report
-       or new.submission_reference is distinct from old.submission_reference
-       or new.submission_evidence_url is distinct from old.submission_evidence_url
-       or new.submitted_at is distinct from old.submitted_at
-       or (lower(btrim(coalesce(new.status,''))) in ('receipt_detected','submitted') and new.status is distinct from old.status) then
-      raise insufficient_privilege using message='Submission outcome and receipt fields can only be written by trusted execution functions';
+    elsif (coalesce(new.execution_state,'') in ('receipt_detected','submitted')
+           and new.execution_state is distinct from old.execution_state)
+       or new.execution_last_report is distinct from old.execution_last_report then
+      raise insufficient_privilege using message='Worker execution state and reports can only be written by trusted execution functions';
     end if;
   end if;
   return new;
