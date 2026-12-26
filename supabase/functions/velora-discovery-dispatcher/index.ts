@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { classifyProtectedImporterResult } from "./protected-importer.ts";
+import { classifyProtectedImporterResult, hasDiscoveryPermission } from "./protected-importer.ts";
 
 const PROJECT_URL = "https://gecptrxvdjwdtlktmmry.supabase.co";
 const PUBLIC_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
@@ -145,12 +145,18 @@ Deno.serve(async (req) => {
   const admin = createClient(PROJECT_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
   try {
-    const { data: memberships, error: membershipError } = await userDb.from("organization_members")
-      .select("organization_id, organizations(name)").eq("user_id", userData.user.id).order("created_at", { ascending: true });
+    // Resolve only the configured Velora workspace. Never fall back to the
+    // user's first/oldest membership or accept membership without operator rights.
+    const { data: org, error: orgError } = await admin.from("organizations")
+      .select("id,name,owner_id").eq("id", ORG_ID).maybeSingle();
+    if (orgError) throw orgError;
+    const { data: membership, error: membershipError } = await admin.from("organization_members")
+      .select("role").eq("organization_id", ORG_ID).eq("user_id", userData.user.id).maybeSingle();
     if (membershipError) throw membershipError;
-    if (!memberships?.length) return json({ error: "No organisation membership found." }, 403);
-    const membership = memberships.find((m: any) => String(m.organizations?.name ?? "").trim() === "VELORA INTELLIGENCE") ?? memberships[0];
-    const organizationId = membership.organization_id;
+    if (!hasDiscoveryPermission(org, membership, userData.user.id, ORG_ID)) {
+      return json({ error: "Velora workspace owner or administrator permission required for manual discovery." }, 403);
+    }
+    const organizationId = ORG_ID;
     const requestBody = await req.json().catch(() => ({}));
     const mode = requestBody?.mode === "retry_due" ? "retry_due" : "all";
     let selected = [...IMPORTERS].map(item => ({ item, attempt: 1 }));
