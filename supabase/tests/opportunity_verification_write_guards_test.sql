@@ -202,12 +202,13 @@ insert into public.sector_source_registry(
  '11111111-1111-4111-8111-111111111111','technology','Member proposed source',
  'public_feed','https://example.org/feed','public_no_key',
  'https://example.org/terms',true,'healthy',now(),now(),
- 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','open_data',array['title','deadline'],
+ 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','open_data',array['title','deadline'],
  'global',array['NG'],array['en'],5,'unlimited'
 );
 do $$
 begin
  if not exists(select 1 from public.sector_source_registry where source_name='Member proposed source'
+   and created_by='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
    and rights_status='unreviewed' and cardinality(permitted_fields)=0
    and access_mode='manual' and enabled is false and health_status='not_tested' and last_checked_at is null and last_success_at is null
    and coverage_scope='unspecified' and cardinality(country_codes)=0 and cardinality(language_codes)=0
