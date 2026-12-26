@@ -407,6 +407,8 @@ check("only live server-to-server Paystack evidence can verify receipts or unloc
   assert.match(revenueEngine, /verified=e\.filter\(providerVerifiedReceipt\)/);
   assert.match(revenueEngine, /Receipt verification is server-side only/);
   assert.doesNotMatch(revenueEngine, /Admin-verified receipts/);
+  assert.match(revenueEngine, /reported \/ excluded/);
+  assert.match(commercialSalesPipeline, /provider confirmed/);
   assert.match(storeRevenueControl, /function isProviderPaidOrder\(order\)/);
   assert.match(storeRevenueControl, /verifiedReceipts/);
   assert.match(storeRevenueControl, /Only provider-confirmed live Paystack receipts count as revenue or unlock delivery/);
