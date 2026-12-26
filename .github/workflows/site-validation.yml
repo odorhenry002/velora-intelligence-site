@@ -49,6 +49,40 @@ jobs:
           PGDATABASE: velora_test
         run: psql -v ON_ERROR_STOP=1 -f tools/test-outbound-email-claim-concurrency.sql
 
+
+  receipt-integrity-migration-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_DB: velora_receipt_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d velora_receipt_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply receipt candidate migration and test authenticated writes and RPC outcomes
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: velora_receipt_test
+        run: psql -v ON_ERROR_STOP=1 -f tools/test-receipt-integrity-migration.sql
+
   validate-source:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -93,6 +127,8 @@ jobs:
         run: node --test tools/test-outbound-email-safety.mjs
       - name: Test browser assistant permissions and submission safety
         run: node --test tools/test-browser-extension.mjs
+      - name: Test receipt candidate integrity and authenticated RPC safeguards
+        run: node --test tools/test-receipt-integrity.mjs
       - name: Test safe application message extraction
         run: node --test tools/test-application-package.mjs
       - name: Test global country-sector coverage seed

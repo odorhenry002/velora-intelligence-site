@@ -101,17 +101,17 @@ Deno.serve(async(req:Request)=>{
     return json({ok:true,data},200,origin);
   }
   if(action==="report"){
-    const allowed=["filled","blocked","submission_unknown","receipt_detected"];
+    const allowed=["filled","blocked","submission_unknown","receipt_candidate"];
     const outcome=String(body.outcome||"");
     if(!allowed.includes(outcome)) return json({error:"Unsupported report outcome."},400,origin);
     const report=body.report&&typeof body.report==="object"?body.report:{};
-    if(outcome==="receipt_detected"){
+    if(outcome==="receipt_candidate"){
       const phrase=String(report.confirmation_phrase||"");
       const confirmed=/application (?:was )?submitted successfully|thank you for applying|your application has been received|submission (?:was )?received|successfully submitted|we have received your application/i.test(phrase);
       let receiptUrl;
       try{receiptUrl=new URL(String(report.confirmation_url||""));}catch{}
       if(!confirmed||!receiptUrl||receiptUrl.protocol!=="https:"){
-        return json({error:"Receipt evidence must include an HTTPS confirmation page and a recognized portal success message."},400,origin);
+        return json({error:"Receipt candidate evidence must include an HTTPS confirmation page and a recognized portal success message; it is not independently verified."},400,origin);
       }
       const {data:job}=await db.from("automation_jobs").select("input_refs,organization_id,locked_by,status,task_family")
         .eq("id",body.job_id).eq("locked_by",workerId).eq("status","running").eq("task_family","application_submission").maybeSingle();
