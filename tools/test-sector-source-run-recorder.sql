@@ -93,6 +93,7 @@ SELECT public.record_sector_source_run(
  'idempotency-1',70,70,11,59,0,0,NULL,'{"feeds":["Jobicy","Himalayas"]}'::jsonb,
  '2026-12-26T01:00:00Z','2026-12-26T01:00:04Z'
 );
+RESET ROLE;
 DO $assert$
 DECLARE n integer; a uuid; b uuid;
 BEGIN
@@ -105,6 +106,8 @@ BEGIN
 END;
 $assert$;
 
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
 DO $invalid$
 BEGIN
   BEGIN
