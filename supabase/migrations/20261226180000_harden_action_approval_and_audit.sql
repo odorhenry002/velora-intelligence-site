@@ -220,6 +220,79 @@ comment on function public.velora_record_action_request_audit() is
 comment on function public.velora_record_policy_audit(uuid,jsonb) is
   'Records the fixed communication_policy_updated event for the authenticated workspace owner only.';
 
+
+-- Finalize a provider-accepted email and its audit event in one transaction.
+-- Only the trusted service role may call this after receiving Gmail's message ID.
+create or replace function public.velora_finalize_action_email_send(
+  p_action_id uuid,
+  p_provider_message_id text,
+  p_thread_id text,
+  p_actor_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_action public.velora_action_requests%rowtype;
+  v_owner_id uuid;
+  v_result jsonb;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise insufficient_privilege using message = 'Trusted email dispatcher required';
+  end if;
+  if p_provider_message_id is null or length(trim(p_provider_message_id)) = 0 then
+    raise check_violation using message = 'Provider message ID is required';
+  end if;
+
+  select o.owner_id into v_owner_id
+  from public.organizations o
+  join public.velora_action_requests a on a.organization_id = o.id
+  where a.id = p_action_id;
+
+  if v_owner_id is null or p_actor_id is distinct from v_owner_id then
+    raise insufficient_privilege using message = 'Email action actor must be the workspace owner';
+  end if;
+
+  v_result := jsonb_build_object(
+    'provider', 'gmail',
+    'provider_message_id', p_provider_message_id,
+    'thread_id', p_thread_id,
+    'note', 'Gmail confirmed message acceptance.'
+  );
+
+  update public.velora_action_requests
+  set status = 'executed',
+      executed_at = now(),
+      result = v_result,
+      updated_at = now()
+  where id = p_action_id
+    and status = 'sending'
+    and executed_at is null
+  returning * into v_action;
+
+  if not found then
+    raise serialization_failure using message = 'Email action is not in the expected sending state';
+  end if;
+
+  insert into public.velora_action_audit
+    (organization_id, action_request_id, actor_id, event_type, details)
+  values
+    (v_action.organization_id, v_action.id, p_actor_id, 'email_sent', v_result);
+
+  return v_result;
+end;
+$;
+
+revoke all on function public.velora_finalize_action_email_send(uuid,text,text,uuid)
+  from public, anon, authenticated;
+grant execute on function public.velora_finalize_action_email_send(uuid,text,text,uuid)
+  to service_role;
+
+comment on function public.velora_finalize_action_email_send(uuid,text,text,uuid) is
+  'Atomically records Gmail acceptance and the matching email_sent audit event; service-role dispatcher only.';
+
 -- Rollback (only after restoring the prior UI and accepting the prior risk):
 -- drop trigger if exists trg_velora_guard_action_request_integrity on public.velora_action_requests;
 -- drop trigger if exists trg_velora_record_action_request_audit on public.velora_action_requests;
