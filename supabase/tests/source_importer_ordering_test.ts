@@ -101,11 +101,11 @@ Deno.test("manual protected importers cannot report success without finalized le
   const dispatcher = await Deno.readTextFile(new URL("../functions/velora-discovery-dispatcher/index.ts", import.meta.url));
   const ted = await Deno.readTextFile(new URL("../functions/velora-scheduled-ted-discovery/index.ts", import.meta.url));
   const wb = await Deno.readTextFile(new URL("../functions/velora-scheduled-worldbank-discovery/index.ts", import.meta.url));
-  assert(dispatcher.includes('run.status !== "succeeded" || run.result_summary?.finalization_confirmed !== true'), "dispatcher requires a successful finalized run record");
+  assert(dispatcher.includes("classifyProtectedImporterResult(response.ok, payload, run)"), "dispatcher requires protected result classification against the finalized ledger");
   assert(ted.includes("finalization_confirmed: true"), "TED finalizer writes an explicit confirmation marker");
   assert(wb.includes("finalization_confirmed:true"), "World Bank finalizer writes an explicit confirmation marker");
-  assert(dispatcher.includes('payload?.skipped === true'), "a skipped protected run is not represented as a successful import");
-  assert(dispatcher.includes('typeof payload?.run_id !== "string"'), "missing protected run IDs fail closed");
+  assert(dispatcher.includes("preliminary.status === \"skipped\""), "a skipped protected run is not represented as a successful import");
+  assert((await Deno.readTextFile(new URL("../functions/velora-discovery-dispatcher/protected-importer.ts", import.meta.url))).includes('typeof payload?.run_id !== "string"'), "missing protected run IDs fail closed");
 });
 
 Deno.test("manual dispatcher does not create an independent success ledger for protected imports", async () => {
@@ -114,5 +114,5 @@ Deno.test("manual dispatcher does not create an independent success ledger for p
   const end = dispatcher.indexOf("async function runImporter", start);
   const protectedPath = dispatcher.slice(start, end);
   assert(!protectedPath.includes('.from("sector_source_runs").insert'), "protected route relies on the scheduled importer's own run ledger");
-  assert(protectedPath.includes('run.status !== "succeeded"'), "protected route rejects failed or incomplete ledger state");
+  assert(protectedPath.includes("classifyProtectedImporterResult(response.ok, payload, run)"), "protected route rejects failed or incomplete ledger state");
 });
