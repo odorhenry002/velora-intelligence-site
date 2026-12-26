@@ -108,6 +108,7 @@ grant usage on schema auth to authenticated;
 grant execute on function auth.uid(), auth.role() to authenticated;
 grant select on public.organizations, public.organization_members to authenticated;
 grant select,insert,update on public.velora_action_requests to authenticated;
+grant select,insert,update on public.global_sales_prospects to authenticated;
 grant select,insert,update,delete,truncate,references,trigger on public.velora_action_audit to authenticated;
 grant select,insert,update,delete,truncate,references,trigger on public.velora_action_requests to anon;
 grant select,insert,update,delete,truncate,references,trigger on public.velora_action_audit to anon;
