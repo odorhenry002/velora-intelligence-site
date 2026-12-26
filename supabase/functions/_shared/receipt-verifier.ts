@@ -90,6 +90,9 @@ export async function verifyProviderReceipt(
 
   if (!receipt || !NONEMPTY(receipt.providerReceiptId) || !NONEMPTY(receipt.providerObservedAt))
     return { status: "candidate_pending_review", reason: "ambiguous_evidence" };
+  const providerObserved = Date.parse(receipt.providerObservedAt);
+  if (!Number.isFinite(providerObserved) || providerObserved > now.getTime() || now.getTime() - providerObserved > maxAge)
+    return { status: "candidate_pending_review", reason: "stale_evidence" };
   if (receipt.applicantBindingSha256 !== input.applicantBindingSha256)
     return { status: "rejected", reason: "applicant_mismatch" };
   if (receipt.noticeOrJobId !== input.expectedNoticeOrJobId)
