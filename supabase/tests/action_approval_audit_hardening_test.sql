@@ -428,9 +428,12 @@ insert into public.velora_action_requests(
   'normal',false
 );
 select public.velora_authorize_auto_email_action('55555555-5555-4555-8555-555555555555');
+reset role;
 create trigger test_reject_auto_email_sent_audit
 before insert on public.velora_action_audit
 for each row execute function public.test_reject_email_sent_audit();
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
 do $regression_block_12$
 begin
   if public.velora_claim_auto_email_action('55555555-5555-4555-8555-555555555555') is not false then
