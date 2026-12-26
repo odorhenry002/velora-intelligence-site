@@ -613,6 +613,7 @@ begin
     'test-enqueue-key-0001'
   );
   v_action := (v_result->>'action_id')::uuid;
+  perform set_config('test.trusted_enqueue_action_id', coalesce(v_action::text,''), false);
   if v_result->>'queued' <> 'true' or v_result->>'already_exists' <> 'false'
      or v_action is null then
     raise exception 'FAIL: trusted business outreach was not safely queued';
@@ -633,16 +634,26 @@ reset role;
 
 -- Inspect authorization rows as the test owner, not as the service-role caller.
 do $trusted_enqueue_assert$
+declare v_action_id uuid := nullif(current_setting('test.trusted_enqueue_action_id',true),'')::uuid;
 begin
-  if not exists(select 1 from public.velora_action_requests a
+  if v_action_id is null then
+    raise exception 'FAIL: trusted enqueue action id was not captured';
+  end if;
+  if not exists (
+    select 1 from public.velora_action_requests a
     join public.velora_auto_email_authorizations z on z.action_request_id=a.id
-    where a.organization_id='11111111-1111-4111-8111-111111111111'
+    where a.id=v_action_id
+      and a.organization_id='11111111-1111-4111-8111-111111111111'
       and a.action_type='email' and a.subject='Partnership introduction'
       and a.application_id is null and a.requires_human_approval=false
       and a.status='queued' and z.category='business_outreach'
       and a.payload->>'prospect_verified'='true'
-      and a.payload->>'prospect_email'='public-contact@example.org') then
-    raise exception 'FAIL: trusted business outreach authorization or sender payload was not persisted';
+      and a.payload->>'prospect_email'='public-contact@example.org'
+  ) then
+    raise exception 'FAIL: trusted authorization/payload missing for action %, action row %, authorization row %',
+      v_action_id,
+      (select to_jsonb(a) from public.velora_action_requests a where a.id=v_action_id),
+      (select to_jsonb(z) from public.velora_auto_email_authorizations z where z.action_request_id=v_action_id);
   end if;
 end
 $trusted_enqueue_assert$;
