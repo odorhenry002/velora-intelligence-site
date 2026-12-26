@@ -10,9 +10,10 @@ test("approval endpoint delegates the decision and audit write to one atomic RPC
   assert.doesNotMatch(source, /from\(["']automation_jobs["']\)\.update/);
 });
 
-test("approval endpoint allows only the three explicit production origins", () => {
+test("approval endpoint allows only the explicit production origins", () => {
   for (const origin of [
     "https://odorhenry002.github.io",
+    "https://velora-intelligence-org.github.io",
     "https://velora-intelligence-site.vercel.app",
     "https://velora-intelligence-site.netlify.app"
   ]) assert.ok(source.includes(origin), "missing allowed origin: " + origin);
