@@ -24,6 +24,8 @@ const providerAccessMigration = read("supabase/migrations/20261222120000_velora_
 const supabaseConfig = read("supabase/config.toml");
 const paystackInit = read("supabase/functions/paystack-initialize/index.ts");
 const paystackVerify = read("supabase/functions/paystack-verify/index.ts");
+const paystackWebhook = read("supabase/functions/paystack-webhook/index.ts");
+const storeAdminOps = read("supabase/functions/store-admin-ops/index.ts");
 const rlsMigration = read("supabase/migrations/20261218180000_restrict_workspace_rpc_and_split_owner_policies.sql");
 const metadataMigration = read("backend/supabase/global-opportunity-metadata.sql");
 const collectionPolicy = read("docs/GLOBAL_OPPORTUNITY_COLLECTION_POLICY.md");
@@ -39,6 +41,9 @@ const globalSweep = read("global-opportunity-sweep.html");
 const proposalStudio = read("proposal-quotation-studio.html");
 const globalSalesProspecting = read("global-sales-prospecting.html");
 const commercialSalesPipeline = read("commercial-sales-pipeline.html");
+const revenueEngine = read("global-revenue-intelligence-commission-reconciliation-engine.html");
+const storeRevenueControl = read("store-revenue-delivery-control.html");
+const providerRevenueGuardMigration = read("supabase/migrations/20261226170000_require_provider_confirmed_revenue_receipts.sql");
 const commercialProposalsMigration = read("supabase/migrations/20261223143500_create_commercial_proposals.sql");
 const securityCleanupMigration = read("supabase/migrations/20261223150000_security_policy_index_cleanup.sql");
 const proposalRlsOptimizationMigration = read("supabase/migrations/20261223152000_optimize_commercial_proposals_rls.sql");
@@ -387,6 +392,45 @@ check("scheduled application preparation checks a service-role-only profile gate
   assert.match(preparationGateMigration, /set search_path to ''/i);
   assert.match(preparationGateMigration, /revoke all on function public\.velora_application_preparation_is_enabled\(\) from public, anon, authenticated/i);
   assert.match(preparationGateMigration, /grant execute on function public\.velora_application_preparation_is_enabled\(\) to service_role/i);
+});
+
+check("only live server-to-server Paystack evidence can verify receipts or unlock revenue and delivery", () => {
+  assert.match(providerRevenueGuardMigration, /actor_role\s*<>\s*'service_role'/i);
+  assert.match(providerRevenueGuardMigration, /paystack_domain' is distinct from 'live'/i);
+  assert.match(providerRevenueGuardMigration, /transaction_id/i);
+  assert.match(providerRevenueGuardMigration, /server_to_server_success/i);
+  assert.match(providerRevenueGuardMigration, /owner_reconciliation_server_to_server_success/i);
+  assert.match(providerRevenueGuardMigration, /global_revenue_ledger_select_member/i);
+  assert.match(commercialSalesPipeline, /provider-confirmed-revenue\.mjs/);
+  assert.match(commercialSalesPipeline, /isProviderConfirmedReceipt\(r\)\?'received'/);
+  assert.doesNotMatch(commercialSalesPipeline, /data-verify-receipt/);
+  assert.doesNotMatch(commercialSalesPipeline, /async function verifyReceipt\(/);
+  assert.match(revenueEngine, /provider-confirmed-revenue\.mjs/);
+  assert.match(revenueEngine, /verified=e\.filter\(isProviderConfirmedReceipt\)/);
+  assert.match(revenueEngine, /Receipt verification is server-side only/);
+  assert.doesNotMatch(revenueEngine, /Admin-verified receipts/);
+  assert.match(revenueEngine, /reported \/ excluded/);
+  assert.match(commercialSalesPipeline, /provider confirmed/);
+  assert.match(storeRevenueControl, /function isProviderPaidOrder\(order\)/);
+  assert.match(storeRevenueControl, /verifiedReceipts/);
+  assert.match(storeRevenueControl, /Only provider-confirmed live Paystack receipts count as revenue or unlock delivery/);
+});
+
+
+check("Paystack owner reconciliation remains live-only and writes verified revenue", () => {
+  assert.match(storeAdminOps, /tx\.domain!==\"live\"/);
+  assert.match(storeAdminOps, /status:"verified"/);
+  assert.match(storeAdminOps, /verified_by:user\.id/);
+  assert.match(storeAdminOps, /global_revenue_ledger/);
+  assert.match(storeAdminOps, /onConflict:"organization_id,store_order_id"/);
+  assert.match(storeAdminOps, /isLivePaystackReceiptEvidence/);
+  assert.match(storeAdminOps, /Delivery requires a matching provider-confirmed live Paystack receipt/);
+  assert.ok(storeAdminOps.includes("receipt.payment_reference!==order.paystack_reference"));
+  assert.ok(storeAdminOps.includes("expectedMinorAmount!==Number(order.amount_kobo)"));
+  assert.ok(storeAdminOps.includes(".eq(\"organization_id\",orgs[0].id)"));
+  assert.match(storeAdminOps, /\.eq\("entry_type","receipt"\)[\s\S]*?\.eq\("status","verified"\)/);
+  assert.match(paystackWebhook, /validPaystackSignature/);
+  assert.match(paystackWebhook, /tx\?\.domain !== "live"|tx\.domain !== "live"/);
 });
 
 console.log("Velora source contract checks passed: " + checks.length);

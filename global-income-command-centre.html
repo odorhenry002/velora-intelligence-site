@@ -7,6 +7,18 @@
 <h1>Global Income Command Centre</h1>
 <p class="muted">One place to pursue legitimate income across freelance services, websites, software, remote employment, digital products, consulting, sales, brokerage, partnerships and commercial contracts. Start with the shortest path to a paying customer; expand globally as delivery capacity grows.</p>
 <div class="warning small"><strong>Operating truth:</strong> this hub connects to existing Velora workspaces and official marketplace entry points. It does not create marketplace accounts, submit bids, publish products, contact buyers or guarantee sales automatically. Each marketplace has its own country, identity, payout, fee and eligibility rules. Check those before investing time.</div>
+<section class="panel" id="revenue-operations-control-centre">
+  <div class="top"><div><span class="label">READ-ONLY · OWNER WORKSPACE</span><h2>Revenue Operations Control Centre</h2><p class="small muted">A live snapshot of opportunity pipeline, sales prospects, proposals, orders and provider-confirmed cash. This panel does not send messages, submit applications, change orders or move money.</p></div><button class="btn primary" id="refreshRevenueOps" type="button">Refresh snapshot</button></div>
+  <p class="small muted" id="revenueOpsStatus">Sign in through the existing Velora dashboard to load workspace metrics.</p>
+  <div class="grid" id="revenueOpsMetrics"><article class="card"><span class="label">PAYMENT STATUS</span><h3>Not loaded</h3><p class="small muted">No revenue figures are assumed.</p></article></div>
+  <div class="grid">
+    <article class="card"><h3>Opportunity pipeline</h3><div id="revOpsPipeline" class="small muted">Awaiting owner session.</div><a class="btn" href="./opportunity-desk.html">Open opportunity desk</a><a class="btn" href="./global-revenue-intelligence-commission-reconciliation-engine.html">Revenue intelligence</a></article>
+    <article class="card"><h3>Sales prospects & proposals</h3><div id="revOpsSales" class="small muted">Awaiting owner session.</div><a class="btn" href="./commercial-sales-pipeline.html">Commercial sales pipeline</a><a class="btn" href="./proposal-quotation-studio.html">Proposal studio</a></article>
+    <article class="card"><h3>Orders & provider-confirmed cash</h3><div id="revOpsCash" class="small muted">Awaiting owner session.</div><a class="btn" href="./store-revenue-delivery-control.html">Revenue & delivery control</a><a class="btn" href="./customer-billing-invoice-builder.html">Customer billing</a></article>
+    <article class="card"><h3>Clients, contracts & channels</h3><div id="revOpsCommerce" class="small muted">Awaiting owner session.</div><a class="btn" href="./global-business-development-network.html">Business development</a><a class="btn" href="./global-operations-health.html">System health</a></article>
+  </div>
+  <div class="warning small" id="revOpsCaveat">Pending checkout value, unverified opportunities, draft proposals and owner-attested treasury records are not revenue. Only live provider-confirmed receipts count as collected cash.</div>
+</section>
 <section class="panel"><h2>Start with work we can sell now</h2><div class="grid">
 <article class="card"><span class="tag">SERVICE · QUICKER SALES CYCLE</span><h3>Website design & business launch</h3><p class="small muted">Business websites, landing pages, redesigns, mobile fixes, forms, booking pages, catalogues, analytics and deployment.</p><p class="small"><strong>Deliverable:</strong> agreed scope, live site, handover and support window.</p><a class="btn primary" href="./global-sales-prospecting.html">Find & manage clients</a><a class="btn" href="./global-business-development-network.html">Track deal pipeline</a></article>
 <article class="card"><span class="tag">SERVICE</span><h3>Software, AI & automation</h3><p class="small muted">Internal dashboards, workflow automation, data processing, API integrations, AI assistants, reporting and cloud deployment.</p><p class="small"><strong>Deliverable:</strong> working software, documentation, tests and handover.</p><a class="btn primary" href="./global-sales-prospecting.html">Find clients</a><a class="btn" href="./agent.html">Open AI workbench</a></article>
@@ -56,6 +68,90 @@
 <li><strong>Deliver:</strong> test work, provide handover and obtain acceptance evidence.</li>
 <li><strong>Collect:</strong> invoice, reconcile payment and record actual cleared funds—not expected income.</li>
 </ol><p><a class="btn primary" href="./opportunity-desk.html">Open Opportunity Desk</a><a class="btn" href="./global-sales-prospecting.html">Open Prospect CRM</a><a class="btn" href="./global-business-development-network.html">Open Deal Network</a><a class="btn" href="./global-revenue-intelligence-commission-reconciliation-engine.html">Track revenue</a></p></section>
-<section class="panel"><h2>Important commercial safeguards</h2><p class="small muted">Never pay an alleged recruiter to secure a job. Never fake portfolio work, reviews, credentials or client mandates. Do not bypass marketplace rules or move protected transactions off-platform. Do not sell copyrighted, stolen or unlicensed material. Confirm how a platform pays users in Nigeria before spending time on it. Use milestone payments or protected escrow where available. Velora's Paystack checkout remains in test mode until the end-to-end payment flow is verified and approved.</p></section>
+<section class="panel"><h2>Important commercial safeguards</h2><p class="small muted">Never pay an alleged recruiter to secure a job. Never fake portfolio work, reviews, credentials or client mandates. Do not bypass marketplace rules or move protected transactions off-platform. Do not sell copyrighted, stolen or unlicensed material. Confirm how a platform pays users in Nigeria before spending time on it. Use milestone payments or protected escrow where available. Velora's Paystack merchant approval has been reported and webhook/verification functions are deployed, but production has no paid orders or provider-confirmed receipts. The integration is not live-verified; pending checkout value is not revenue. Never represent test-mode transactions as sales.</p></section>
 <footer class="muted small">Velora tracks opportunities and delivery evidence. Platform listings, account approval, client responses, completed work and payments must be independently confirmed.</footer>
-</main></body></html>
+</main>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const SUPABASE_URL='https://gecptrxvdjwdtlktmmry.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM';
+const db=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);
+const countText=v=>v===null?'BLOCKED':Number(v||0).toLocaleString();
+const moneyText=values=>{const entries=Object.entries(values||{});return entries.length?entries.map(([c,v])=>c+' '+Number(v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})).join(' · '):'0.00'};
+const line=(label,result)=>label+': '+countText(result.value);
+async function safeCount(table,filters={}){
+  let q=db.from(table).select('id',{count:'exact',head:true}).eq('organization_id',orgId);
+  for(const [key,value] of Object.entries(filters)) q=q.eq(key,value);
+  const {count,error}=await q;
+  return {value:error?null:(count??0),error:error?.message||null};
+}
+let orgId=null;
+async function refreshRevenueOps(){
+  const button=$('refreshRevenueOps');button.disabled=true;
+  $('revenueOpsStatus').textContent='Checking owner session and refreshing read-only metrics…';
+  try{
+    const {data:{session},error:sessionError}=await db.auth.getSession();
+    if(sessionError)throw sessionError;
+    if(!session){$('revenueOpsStatus').innerHTML='No active session. <a href="./dashboard.html">Open the existing Velora dashboard and sign in</a>.';return;}
+    const {data:members,error:memberError}=await db.from('organization_members').select('organization_id,role,organizations(name)').eq('user_id',session.user.id);
+    if(memberError)throw memberError;
+    const owner=(members||[]).find(m=>{const o=Array.isArray(m.organizations)?m.organizations[0]:m.organizations;return m.role==='owner'&&o?.name==='VELORA INTELLIGENCE';});
+    if(!owner){$('revenueOpsStatus').textContent='BLOCKED: owner membership for VELORA INTELLIGENCE was not found.';return;}
+    orgId=owner.organization_id;
+    const requests=[
+      safeCount('global_revenue_pipeline'),
+      safeCount('global_revenue_pipeline',{verification_status:'unverified'}),
+      safeCount('global_revenue_pipeline',{verification_status:'in_review'}),
+      safeCount('global_revenue_pipeline',{verification_status:'verified'}),
+      safeCount('global_sales_prospects'),
+      safeCount('global_sales_prospects',{verification_status:'verified'}),
+      safeCount('global_sales_prospects',{verification_status:'in_review'}),
+      safeCount('velora_service_proposals'),
+      safeCount('velora_service_proposals',{status:'draft'}),
+      safeCount('velora_service_proposals',{status:'generating'}),
+      safeCount('global_revenue_channels'),
+      safeCount('global_revenue_channels',{permission_status:'approved'}),
+      safeCount('global_revenue_channels',{permission_status:'review_required'}),
+      safeCount('global_revenue_channels',{permission_status:'unverified'}),
+      safeCount('clients'),
+      safeCount('commercial_deals'),
+      safeCount('commercial_contracts'),
+      safeCount('commercial_proposals')
+    ];
+    const results=await Promise.all(requests);
+    const [pipeline,unverified,inReview,verified,prospects,prospectsVerified,prospectsReview,proposals,draft,building,channels,approved,reviewChannels,unverifiedChannels,clients,deals,contracts,commercialProposals]=results;
+    const response=await fetch(SUPABASE_URL+'/functions/v1/store-admin-ops?summary=1',{headers:{Authorization:'Bearer '+session.access_token,apikey:SUPABASE_ANON_KEY}});
+    if(!response.ok)throw new Error('Store payment summary unavailable (HTTP '+response.status+').');
+    const store=await response.json();
+    const summary=store.summary||{};
+    const orders=summary.orders||{},revenue=summary.revenue||{};
+    $('revenueOpsMetrics').innerHTML=[
+      ['Provider-confirmed cash',moneyText(revenue.provider_confirmed_amount_by_currency),'Only live Paystack evidence'],
+      ['Paid store orders',countText(orders.paid_count),'Provider status checked server-side'],
+      ['Pending checkout value',moneyText(orders.pending_amount_by_currency),'Not revenue'],
+      ['Verified sales prospects',countText(prospectsVerified.value)+' / '+countText(prospects.value),'Contact approval is separate'],
+      ['Opportunity records',countText(pipeline.value),'Not submissions or revenue'],
+      ['Clients / contracts',countText(clients.value)+' / '+countText(contracts.value),'Signed work only when evidenced']
+    ].map(([title,value,note])=>'<article class="card"><span class="label">'+title+'</span><h3>'+value+'</h3><p class="small muted">'+note+'</p></article>').join('');
+    $('revOpsPipeline').innerHTML=[line('Opportunity records',pipeline),line('Unverified',unverified),line('In review',inReview),line('Verified',verified)].join('<br>')+'<p class="small muted">These are opportunity records, not applications or cash.</p>';
+    $('revOpsSales').innerHTML=[line('Sales prospects',prospects),line('Verified prospects',prospectsVerified),line('In review',prospectsReview),line('Service proposals',proposals),line('Draft proposals',draft),line('Generating proposals',building)].join('<br>')+'<p class="small muted">No outreach is sent by this dashboard.</p>';
+    $('revOpsCash').innerHTML=[line('Store orders', {value:orders.total}),line('Paid orders',{value:orders.paid_count}),line('Pending orders',{value:orders.pending_count}), 'Pending checkout value: '+moneyText(orders.pending_amount_by_currency), 'Provider-confirmed receipts: '+countText(revenue.provider_confirmed_receipt_count), 'Confirmed cash: '+moneyText(revenue.provider_confirmed_amount_by_currency), 'Paid orders missing receipt: '+countText(orders.paid_orders_missing_receipt)].join('<br>');
+    $('revOpsCommerce').innerHTML=[line('CRM clients',clients),line('Commercial deals',deals),line('Contracts',contracts),line('Commercial proposals',commercialProposals),line('Revenue channels',channels),line('Permission approved',approved),line('Review required',reviewChannels),line('Unverified channels',unverifiedChannels)].join('<br>');
+    const blocked=results.filter(x=>x.value===null).length;
+    const caveats=[];
+    if(blocked)caveats.push(blocked+' workspace count query/queries are BLOCKED; they are not treated as zero.');
+    if(store.truncated||summary.truncated)caveats.push('Store summary is truncated at the safety limit; totals may be incomplete.');
+    if((orders.paid_orders_missing_receipt||0)>0)caveats.push(orders.paid_orders_missing_receipt+' paid order(s) have no matching provider-confirmed ledger receipt.');
+    if((revenue.legacy_verified_receipts_excluded||0)>0)caveats.push(revenue.legacy_verified_receipts_excluded+' legacy manually verified receipt(s) are excluded from cash totals.');
+    $('revOpsCaveat').textContent='Read-only snapshot. '+(caveats.length?caveats.join(' '):'No query errors or receipt mismatches were reported by this snapshot.')+' Pending checkout value, unverified opportunities and draft proposals are not revenue.';
+    $('revenueOpsStatus').textContent='Workspace owner verified · Refreshed '+new Date().toLocaleString()+' · Read-only; no external actions performed.';
+  }catch(error){
+    $('revenueOpsStatus').textContent='BLOCKED: '+(error?.message||String(error));
+    $('revOpsCaveat').textContent='Some metrics could not be verified. No missing value is represented as zero.';
+  }finally{button.disabled=false;}
+}
+$('refreshRevenueOps').addEventListener('click',refreshRevenueOps);
+refreshRevenueOps();
+</script>
+</body></html>

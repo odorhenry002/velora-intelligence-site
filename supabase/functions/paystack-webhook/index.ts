@@ -29,7 +29,9 @@ async function hmacSha512Hex(secret: string, message: Uint8Array): Promise<strin
   const key = await crypto.subtle.importKey(
     "raw", enc.encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"],
   );
-  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, message));
+  const messageBuffer = new ArrayBuffer(message.byteLength);
+  new Uint8Array(messageBuffer).set(message);
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, messageBuffer));
   return Array.from(signature, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -109,6 +111,16 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false },
     });
+    const { data: organization, error: organizationError } = await admin
+      .from("organizations")
+      .select("id")
+      .eq("name", "VELORA INTELLIGENCE")
+      .maybeSingle();
+    if (organizationError) {
+      console.error("Webhook workspace lookup failed:", organizationError.message);
+      return json({ error: "Workspace lookup failed." }, 500);
+    }
+    if (!organization?.id) return json({ error: "Velora workspace is not configured." }, 503);
 
     const { data: order, error: orderError } = await admin
       .from("store_orders")
@@ -136,7 +148,7 @@ Deno.serve(async (req: Request) => {
       tx?.domain !== "live" ||
       tx?.reference !== order.paystack_reference ||
       Number(tx?.amount) !== Number(order.amount_kobo) ||
-      tx?.currency !== order.currency_code
+      String(tx?.currency || '').toUpperCase() !== String(order.currency_code || '').toUpperCase()
     ) {
       console.error("Paystack webhook did not match a successful verified order:", reference);
       return json({ error: "Payment could not be verified." }, 409);
@@ -169,7 +181,7 @@ Deno.serve(async (req: Request) => {
     const { error: fulfilmentError } = await admin.from("store_order_fulfilments").upsert({
       order_id: order.id,
       user_id: order.user_id,
-      fulfilment_type: order.store_products?.product_type === "digital" ? "digital" : "service",
+      fulfilment_type: order.store_products?.[0]?.product_type === "digital" ? "digital" : "service",
       delivery_status: "not_started",
       delivery_summary: "Payment verified by Paystack. Awaiting manual fulfilment.",
       updated_at: new Date().toISOString(),
@@ -182,8 +194,8 @@ Deno.serve(async (req: Request) => {
     const paidAt = tx.paid_at || new Date().toISOString();
     const fractionDigits = new Intl.NumberFormat("en", {
       style: "currency",
-      currency: order.currency_code,
-    }).resolvedOptions().maximumFractionDigits;
+      currency: String(order.currency_code || '').toUpperCase(),
+    }).resolvedOptions().maximumFractionDigits ?? 2;
     const majorAmount = Number(tx.amount) / (10 ** fractionDigits);
     if (!Number.isFinite(majorAmount) || majorAmount <= 0) {
       console.error("Verified payment has an unsupported amount representation:", reference);
@@ -193,14 +205,14 @@ Deno.serve(async (req: Request) => {
     // Idempotent: one revenue receipt per paid store order. Paystack's verified
     // transaction is the evidence; browser redirects never create this record.
     const { error: ledgerError } = await admin.from("global_revenue_ledger").upsert({
-      organization_id: "fe577b61-ce5a-4a47-9663-32cf9a19b2d7",
+      organization_id: organization.id,
       created_by: order.user_id,
       store_order_id: order.id,
       entry_type: "receipt",
       title: "Velora Store order payment",
       amount: majorAmount,
-      currency_code: order.currency_code,
-      status: tx.domain === "live" ? "verified" : "reported",
+      currency_code: String(order.currency_code || '').toUpperCase(),
+      status: "verified",
       event_date: paidAt.slice(0, 10),
       payment_reference: reference,
       evidence_notes: JSON.stringify({
@@ -211,7 +223,7 @@ Deno.serve(async (req: Request) => {
         channel: tx.channel ?? null,
         paid_at: paidAt,
       }),
-      verified_at: tx.domain === "live" ? paidAt : null,
+      verified_at: paidAt,
       verified_by: null,
       updated_at: new Date().toISOString(),
     }, {
