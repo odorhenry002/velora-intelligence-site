@@ -5,6 +5,14 @@ import { readFile } from "node:fs/promises";
 const migration = await readFile("supabase/migrations/20261226200000_protect_opportunity_verification_and_source_rights.sql", "utf8");
 const page = await readFile("discovery-quality-centre.html", "utf8");
 const sqlTest = await readFile("supabase/tests/opportunity_verification_write_guards_test.sql", "utf8");
+const registryWriterPaths = [
+  "supabase/functions/velora-ted-procurement-import/index.ts",
+  "supabase/functions/velora-worldbank-procurement-import/index.ts",
+  "supabase/functions/velora-public-feed-import/index.ts",
+  "supabase/functions/velora-kadppa-open-data-import/index.ts",
+  "supabase/functions/velora-freelance-opportunity-import/index.ts",
+];
+const registryWriters = await Promise.all(registryWriterPaths.map((path) => readFile(path, "utf8")));
 
 test("authenticated opportunity inserts cannot self-attest verification", () => {
   assert.match(migration, /new\.source_verified := false/);
@@ -59,4 +67,12 @@ test("PostgreSQL regression fixture covers forged insert, member denial, trusted
   assert.match(sqlTest, /non-owner invoked eligibility review RPC/);
   assert.match(sqlTest, /service_role/);
   assert.match(sqlTest, /owner review audit evidence missing/);
+});
+
+test("interactive importers use a service-role writer for trusted source-registry metadata", () => {
+  for (const source of registryWriters) {
+    assert.match(source, /SUPABASE_SERVICE_ROLE_KEY/);
+    assert.match(source, /registryDb\.from\(["']sector_source_registry["']\)/);
+    assert.doesNotMatch(source, /\bdb\.from\(["']sector_source_registry["']\)/);
+  }
 });
