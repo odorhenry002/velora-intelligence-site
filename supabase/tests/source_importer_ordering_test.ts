@@ -143,3 +143,10 @@ Deno.test("manual discovery dispatcher permits the current production Vercel ori
   assert(source.includes('const ORIGIN = "https://velora-intelligence-site.vercel.app"'), "dispatcher CORS and origin checks target the current production site");
   assert(!source.includes("https://odorhenry002.github.io"), "retired GitHub Pages origin is not the active dispatcher origin");
 });
+
+Deno.test("source evidence migration adds its documentation column before registry normalization", async () => {
+  const migration = await Deno.readTextFile(new URL("../migrations/20261226150000_server_only_source_evidence_writer.sql", import.meta.url));
+  const addColumn = migration.indexOf("add column if not exists official_documentation_url text");
+  const registryUpdate = migration.indexOf("update public.sector_source_registry");
+  assert(addColumn >= 0 && registryUpdate > addColumn, "migration creates the documentation column before using it");
+});

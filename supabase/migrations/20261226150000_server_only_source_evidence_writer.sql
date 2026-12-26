@@ -1,4 +1,10 @@
 
+-- Preserve the publisher's human-facing documentation URL separately from the API endpoint.
+-- This column is absent in the observed production schema, so create it before the
+-- registry normalization below. IF NOT EXISTS keeps this safe on newer installations.
+alter table public.sector_source_registry
+  add column if not exists official_documentation_url text;
+
 -- Protect the allowlisted publisher identity at the table boundary. The earlier
 -- checks in the RPC are not a substitute for guarding registry INSERT/UPDATE.
 create or replace function public.guard_trusted_publisher_registry_identity()
