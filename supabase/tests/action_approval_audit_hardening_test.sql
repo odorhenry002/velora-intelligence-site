@@ -115,7 +115,7 @@ insert into public.velora_action_requests(
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',now(),now(),'{"sent":true}'::jsonb
 );
 
-do $$
+do $regression_block_1$
 begin
   if not exists (
     select 1 from public.velora_action_requests
@@ -141,11 +141,11 @@ begin
     raise exception 'FAIL: member inserted protected audit event';
   exception when insufficient_privilege then null;
   end;
-end $$;
+end $regression_block_1$;
 reset role;
 
 -- The trigger records request creation even though the client cannot write audit rows.
-do $$
+do $regression_block_2$
 begin
   if not exists (
     select 1 from public.velora_action_audit
@@ -153,7 +153,7 @@ begin
       and event_type='action_requested'
       and actor_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
   ) then raise exception 'FAIL: request creation audit event missing'; end if;
-end $$;
+end $regression_block_2$;
 
 -- Pending-action edits are audited by field name without copying private content.
 set role authenticated;
@@ -163,7 +163,7 @@ update public.velora_action_requests
 set title='Reviewed request title', message_body='private message body must not enter audit'
 where id='22222222-2222-4222-8222-222222222222';
 
-do $
+do $regression_block_3$
 declare
   v_details jsonb;
 begin
@@ -185,13 +185,13 @@ begin
     raise exception 'FAIL: authenticated owner changed trusted action result';
   exception when insufficient_privilege then null;
   end;
-end $;
+end $regression_block_3$;
 
 -- Only the owner can approve; the transition automatically creates the audit event.
 update public.velora_action_requests
 set status='approved', approved_by=auth.uid(), approved_at=now()
 where id='22222222-2222-4222-8222-222222222222';
-do $$
+do $regression_block_4$
 begin
   if not exists (
     select 1 from public.velora_action_audit
@@ -214,7 +214,7 @@ begin
     raise exception 'FAIL: approved action content was mutable';
   exception when insufficient_privilege then null;
   end;
-end $$;
+end $regression_block_4$;
 
 select public.velora_record_policy_audit(
   '11111111-1111-4111-8111-111111111111',
@@ -222,7 +222,7 @@ select public.velora_record_policy_audit(
 );
 reset role;
 
-do $$
+do $regression_block_5$
 begin
   if not exists (
     select 1 from public.velora_action_audit
@@ -230,11 +230,11 @@ begin
       and organization_id='11111111-1111-4111-8111-111111111111'
       and actor_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
   ) then raise exception 'FAIL: owner policy audit RPC did not record event'; end if;
-end $$;
+end $regression_block_5$;
 
 
 -- Client roles cannot invoke digest verification or provider-finalization RPCs.
-do $
+do $regression_block_6$
 begin
   if has_function_privilege('authenticated',
     'public.velora_verify_action_approval(uuid)','EXECUTE')
@@ -248,20 +248,20 @@ begin
     'public.velora_finalize_action_email_send(uuid,text,text,uuid)','EXECUTE') then
     raise exception 'FAIL: client role can execute trusted email finalizer';
   end if;
-end $;
+end $regression_block_6$;
 
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
-do $
+do $regression_block_7$
 begin
   if public.velora_verify_action_approval('22222222-2222-4222-8222-222222222222') is not true then
     raise exception 'FAIL: valid owner approval digest did not verify';
   end if;
-end $;
+end $regression_block_7$;
 reset role;
 
 -- Client roles cannot invoke the provider-finalization RPC.
-do $
+do $regression_block_8$
 begin
   if has_function_privilege('authenticated',
     'public.velora_finalize_action_email_send(uuid,text,text,uuid)','EXECUTE')
@@ -269,7 +269,7 @@ begin
     'public.velora_finalize_action_email_send(uuid,text,text,uuid)','EXECUTE') then
     raise exception 'FAIL: client role can execute trusted email finalizer';
   end if;
-end $$;
+end $regression_block_8$;
 
 -- Force audit insertion to fail and prove the action status update rolls back atomically.
 create function public.test_reject_email_sent_audit()
@@ -291,7 +291,7 @@ update public.velora_action_requests
 set status='sending', updated_at=now()
 where id='22222222-2222-4222-8222-222222222222';
 
-do $$
+do $regression_block_9$
 begin
   begin
     perform public.velora_finalize_action_email_send(
@@ -310,7 +310,7 @@ begin
   ) then
     raise exception 'FAIL: action update was not rolled back with audit failure';
   end if;
-end $$;
+end $regression_block_9$;
 
 -- Trigger DDL requires the database owner, not service_role.
 reset role;
@@ -328,7 +328,7 @@ select public.velora_finalize_action_email_send(
 );
 reset role;
 
-do $$
+do $regression_block_10$
 begin
   if not exists (
     select 1 from public.velora_action_requests
@@ -342,10 +342,11 @@ begin
       and event_type='email_sent'
       and details->>'provider_message_id'='gmail-message-confirmed'
   ) then raise exception 'FAIL: trusted email finalizer did not write matching audit event'; end if;
-end $$;
+end $regression_block_10$;
 
 -- Privileged application workers can append/read audit events, but cannot mutate history.
-do $audit_priv_check$
+do $regression_block_11$
+audit_priv_check$
 begin
   if has_table_privilege('service_role','public.velora_action_audit','UPDATE')
      or has_table_privilege('service_role','public.velora_action_audit','DELETE')
@@ -411,7 +412,7 @@ begin
   if public.velora_claim_auto_email_action('33333333-3333-4333-8333-333333333333') is not true then
     raise exception 'FAIL: valid server-authorized automatic action was not claimed';
   end if;
-end $$;
+end $regression_block_11$;
 
 -- A second authorization can be created, but the atomic daily-cap claim must
 -- refuse it after the first accepted provider message consumes the sole slot.
@@ -431,15 +432,15 @@ select public.velora_authorize_auto_email_action('55555555-5555-4555-8555-555555
 create trigger test_reject_auto_email_sent_audit
 before insert on public.velora_action_audit
 for each row execute function public.test_reject_email_sent_audit();
-do $
+do $regression_block_12$
 begin
   if public.velora_claim_auto_email_action('55555555-5555-4555-8555-555555555555') is not false then
     raise exception 'FAIL: daily cap allowed a second concurrent/extra send';
   end if;
-end $$;
+end $regression_block_12$;
 
 -- Injected audit failure must roll back the automatic sender's action update.
-do $$
+do $regression_block_13$
 begin
   begin
     perform public.velora_finalize_auto_email_send(
@@ -456,7 +457,7 @@ begin
     where id='33333333-3333-4333-8333-333333333333'
       and status='sending' and executed_at is null
   ) then raise exception 'FAIL: automatic finalizer did not roll back action update'; end if;
-end $;
+end $regression_block_13$;
 reset role;
 drop trigger test_reject_auto_email_sent_audit on public.velora_action_audit;
 
@@ -469,7 +470,7 @@ select public.velora_finalize_auto_email_send(
 );
 reset role;
 
-do $$
+do $regression_block_14$
 begin
   if not exists (
     select 1 from public.velora_action_requests
@@ -487,4 +488,4 @@ begin
      or has_table_privilege('authenticated','public.velora_auto_email_authorizations','INSERT') then
     raise exception 'FAIL: automatic authorization table is directly mutable by application roles';
   end if;
-end $$;
+end $regression_block_14$;
