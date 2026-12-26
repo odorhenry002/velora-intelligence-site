@@ -394,7 +394,7 @@ check("scheduled application preparation checks a service-role-only profile gate
 check("receipt metrics distinguish human attestations from independently verified receipts", () => {
   assert.match(applicationCommand, /User-attested submissions/);
   assert.match(applicationCommand, /const independentlyVerified=0/);
-  assert.match(applicationCommand, /No independently verified receipts are available/);
+  assert.match(applicationCommand, /No user-attested submissions are recorded/);
   assert.match(globalOperations, /const verifiedRecent=\[\]/);
   assert.match(globalOperations, /Independently verified receipts/);
   assert.match(receiptVerificationLedger, /enable row level security/i);
@@ -404,7 +404,7 @@ check("receipt metrics distinguish human attestations from independently verifie
   assert.match(receiptVerificationLedger, /evidence_sha256 is not null and verification_method is not null/);
   assert.match(receiptVerificationLedger, /0::bigint as confirmed_submissions/);
   assert.match(receiptVerificationLedger, /confirmed_submissions remains zero until independently verified receipt evidence/);
-  assert.match(applicationEngine, /Submitted \\(self-attested; not independently verified\\)/);
+  assert.match(applicationEngine, /Submitted \(self-attested; not independently verified\)/);
 });
 
 console.log("Velora source contract checks passed: " + checks.length);
