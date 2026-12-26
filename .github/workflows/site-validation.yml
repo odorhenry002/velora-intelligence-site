@@ -1,7 +1,7 @@
 name: Velora source validation
 on:
   push:
-    branches: [main, reconcile/outbound-safety-from-main]
+    branches: [main, reconcile/outbound-safety-from-main, 'fix/**', 'feat/**', 'security/**', 'replay/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -114,6 +114,8 @@ jobs:
         run: node tools/validate-site.mjs
       - name: Check critical integration contracts
         run: node tools/test-source-contracts.mjs
+      - name: Test provider-confirmed payment evidence and revenue UI safeguards
+        run: node --test tools/test-provider-confirmed-revenue.mjs tools/test-revenue-ui-receipt-integrity.mjs
       - name: Test submission reconciliation matching and duplicate safety
         run: node --test tools/test-submission-reconciler.mjs
       - name: Test uncertain email reconciliation remains review-only
