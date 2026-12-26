@@ -23,7 +23,7 @@ begin
       'World Bank Group Procurement Notice dataset'
     ) or new.source_url in (
       'https://api.ted.europa.eu/v3/notices/search',
-      'https://projects.worldbank.org/en/projects-operations/procurement?srce=both'
+      'https://search.worldbank.org/api/v2/procnotices'
     ) then
       raise exception 'trusted publisher registry identities are server-managed'
         using errcode = '42501';
@@ -42,11 +42,11 @@ begin
     )
     or old.source_url in (
       'https://api.ted.europa.eu/v3/notices/search',
-      'https://projects.worldbank.org/en/projects-operations/procurement?srce=both'
+      'https://search.worldbank.org/api/v2/procnotices'
     )
     or new.source_url in (
       'https://api.ted.europa.eu/v3/notices/search',
-      'https://projects.worldbank.org/en/projects-operations/procurement?srce=both'
+      'https://search.worldbank.org/api/v2/procnotices'
     );
 
   if v_is_trusted and (
@@ -73,6 +73,15 @@ drop trigger if exists sector_source_registry_trusted_publisher_guard
 create trigger sector_source_registry_trusted_publisher_guard
 before insert or update on public.sector_source_registry
 for each row execute function public.guard_trusted_publisher_registry_identity();
+
+-- The registry URL for this importer must identify the actual API request endpoint,
+-- not the human-facing procurement landing page. Preserve the latter as documentation.
+update public.sector_source_registry
+set source_url = 'https://search.worldbank.org/api/v2/procnotices',
+    official_documentation_url = 'https://projects.worldbank.org/en/projects-operations/procurement?srce=both'
+where organization_id = 'fe577b61-ce5a-4a47-9663-32cf9a19b2d7'::uuid
+  and source_name = 'World Bank Group Procurement Notice dataset'
+  and source_url = 'https://search.worldbank.org/api/v2/procnotices';
 
 -- Narrow, server-only evidence writer for the two approved scheduled publisher importers.
 -- It records an immutable digest of the response captured by the importer. It does not
@@ -113,7 +122,7 @@ begin
       and p_adapter_version = 'ted-notices-v1')
     or
     (p_source_name = 'World Bank Group Procurement Notice dataset'
-      and p_official_endpoint = 'https://projects.worldbank.org/en/projects-operations/procurement?srce=both'
+      and p_official_endpoint = 'https://search.worldbank.org/api/v2/procnotices'
       and p_adapter_version = 'worldbank-procnotices-v1')
   ) then
     raise exception 'source, endpoint and adapter version are not on the approved evidence-writer allowlist'
