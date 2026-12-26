@@ -102,7 +102,39 @@ grant select,insert,update,delete on public.sector_source_registry to authentica
 grant select on public.organizations to authenticated;
 grant all on public.sector_opportunities,public.sector_source_registry to service_role;
 
+-- Existing production-like rows have no trustworthy per-record verification writer history.
+insert into public.sector_opportunities(
+ id,organization_id,sector,opportunity_type,title,source_name,source_url,evidence_excerpt,
+ created_by,source_verified,current_status_verification,current_status_checked_at,
+ eligibility_status,eligible_countries,status
+) values (
+ '33333333-3333-4333-8333-333333333333',
+ '11111111-1111-4111-8111-111111111111',
+ 'technology','job','Legacy verified listing','Legacy source',
+ 'https://example.org/legacy','Legacy verification values',
+ 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true,'verified_open',now(),
+ 'eligible_verified',array['NG'],'qualified'
+);
+
 \ir ../migrations/20261226200000_protect_opportunity_verification_and_source_rights.sql
+\ir ../migrations/20261226210000_snapshot_and_reset_unproven_opportunity_verification.sql
+
+do $
+begin
+ if not exists(select 1 from public.sector_opportunity_verification_legacy_snapshot
+   where opportunity_id='33333333-3333-4333-8333-333333333333'
+   and source_verified is true and current_status_verification='verified_open'
+   and eligibility_status='eligible_verified' and eligible_countries=array['NG']) then
+   raise exception 'FAIL: legacy verification values were not preserved in the snapshot';
+ end if;
+ if not exists(select 1 from public.sector_opportunities
+   where id='33333333-3333-4333-8333-333333333333'
+   and source_verified is false and current_status_verification='unverified'
+   and current_status_checked_at is null and eligibility_status='unassessed'
+   and cardinality(eligible_countries)=0 and status='qualified') then
+   raise exception 'FAIL: legacy unproven verification flags were not reset while preserving workflow status';
+ end if;
+end $;
 
 -- A member cannot self-attest verification flags during INSERT.
 set role authenticated;
@@ -121,8 +153,12 @@ insert into public.sector_opportunities(
  'eligible_verified',array['NG'],'qualified'
 );
 
-do $$
+do $
 begin
+ if exists(select 1 from public.sector_opportunity_verification_legacy_snapshot
+   where opportunity_id='33333333-3333-4333-8333-333333333333') then
+   raise exception 'FAIL: non-owner member can read legacy verification snapshot';
+ end if;
  if not exists(select 1 from public.sector_opportunities where id='22222222-2222-4222-8222-222222222222'
    and source_verified is false and current_status_verification='unverified'
    and current_status_checked_at is null and eligibility_status='unassessed'
