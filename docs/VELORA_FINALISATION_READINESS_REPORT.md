@@ -55,10 +55,11 @@ Opportunity status totals: 61,283 unverified, 932 verified-open, 79 verified-not
 
 ### Application execution and receipt integrity
 
-- Production `velora_claim_browser_application_tasks` is a SECURITY DEFINER RPC executable by authenticated users. Its current production definition creates queued application tasks with `requires_human_approval=false` and does not require `approved_by`/`approved_at` stamps before claiming. The current user profile has auto-submit disabled and portal approval required, and no application-submission automation jobs currently exist; nevertheless, the database claim path is not release-safe.
+- Production `velora_claim_browser_application_tasks` is a SECURITY DEFINER RPC executable by authenticated users. Its current production definition creates queued application tasks with `requires_human_approval=false` and does not require `approved_by`/`approved_at` stamps before claiming. The current user profile has auto-submit disabled and portal approval required; there are no application-submission automation jobs and zero currently claimable application rows. One submission case is at a human checkpoint. Nevertheless, the database claim path is not release-safe if eligible rows appear.
 - Production `velora_report_browser_application_task` and `velora_report_submission_task` both accept the `receipt_detected` outcome without independent provider evidence. This is a receipt-integrity defect: caller-reported URLs/references must not become independently verified submission receipts.
 - PR #91 adds owner/admin approval, atomic approval-plus-audit RPC handling and approval-stamp claim requirements. PR #98 adds server-side provider-evidence requirements and blocks caller-attested receipt promotion. Both are draft and unapplied to production.
 - No adapter is verified, and the browser extension tests explicitly prevent clicking submit buttons or accepting legal declarations. Preparation, filling and handoff must never be counted as a submitted application.
+- Production `automation_jobs` currently contains source-opportunity-triage tasks only; no `application_submission` task family rows were returned. The active global-work queue cron does not establish that any application was submitted.
 
 ### Outbound email
 
@@ -69,6 +70,12 @@ Opportunity status totals: 61,283 unverified, 932 verified-open, 79 verified-not
 - PR #85 passes shared-helper tests, not the required actual HTTP-handler route tests for both `velora-email-auto-sender` and `velora-action-dispatcher`. Route-level proof remains blocked.
 - PR #97 adds a fail-closed server pause: only the exact explicit release value allows the sender to proceed. Its CI passes; it is not deployed.
 - No live email was sent during this audit.
+
+### Production Edge Function inventory
+
+The following relevant production Edge Functions are ACTIVE at the listed deployed versions: `paystack-webhook` v18, `store-admin-ops` v12, `velora-email-auto-sender` v22, `velora-action-dispatcher` v7, `velora-email-reply-monitor` v6, `velora-scheduled-application-preparer` v16, `velora-browser-agent-queue` v10, `velora-scheduled-worldbank-discovery` v17, `commerce-connection-start` v7 and `velora-shopify-sync` v3. `commerce-connection-callback` is absent from the deployed function inventory. ACTIVE means deployed status only; it is not proof of a healthy end-to-end route.
+
+Cron inventory: 24 active, 3 inactive (27 total). The global-work application queue and preparation requeue schedules are active; the email auto-sender and application preparer schedules are inactive; the email reply monitor is active; the CanadaBuys official reconciler is inactive. Recent pg_cron run status alone is not sufficient to prove successful downstream function execution.
 
 ### Shopify and commerce
 
