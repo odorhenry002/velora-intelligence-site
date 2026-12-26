@@ -83,6 +83,8 @@ for each row execute function public.velora_guard_sector_opportunity_verificatio
 
 -- Remove broad member UPDATE access. Importers and trusted verifiers use service_role.
 revoke update on public.sector_opportunities from public, anon, authenticated;
+revoke update (source_verified, current_status_verification, current_status_checked_at, eligibility_status, eligible_countries)
+  on public.sector_opportunities from public, anon, authenticated;
 drop policy if exists sector_opportunities_update_member on public.sector_opportunities;
 
 create or replace function public.velora_guard_sector_source_registry_rights()
@@ -104,6 +106,10 @@ begin
     -- A member may suggest a source, but cannot grant it reuse rights.
     new.rights_status := 'unreviewed';
     new.permitted_fields := array[]::text[];
+    new.health_status := 'not_tested';
+    new.last_checked_at := null;
+    new.last_success_at := null;
+    new.last_error := null;
     return new;
   end if;
 
