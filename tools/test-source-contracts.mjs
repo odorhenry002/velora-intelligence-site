@@ -197,7 +197,7 @@ check("action dispatch requires a durable workspace-owner approval record", () =
   const decisionEnd = actionCentre.indexOf("$('save-policy')", decisionStart);
   const decisionHandler = actionCentre.slice(decisionStart, decisionEnd);
   assert.ok(decisionStart >= 0 && decisionEnd > decisionStart);
-  assert.doesNotMatch(decisionHandler, /result\\s*:/);
+  assert.doesNotMatch(decisionHandler, /result\s*:/);
   assert.match(actionApprovalAuditMigration, /revoke all on table public\.velora_action_audit from public, anon, authenticated/i);
   assert.match(actionApprovalAuditMigration, /Approved action content and digest are immutable/);
   assert.match(actionApprovalAuditMigration, /approval_digest/);
