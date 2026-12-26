@@ -42,6 +42,7 @@ alter table public.global_funding_submission_authorizations enable row level sec
 grant select, references, trigger, truncate, maintain on all tables in schema public to anon;
 grant select, insert, update, delete, references, trigger, truncate, maintain
   on all tables in schema public to authenticated, service_role;
+grant references (id) on table public.global_funding_applications to authenticated;
 grant usage on schema public to anon, authenticated, service_role;
 
 -- Reproduce unsafe default ACLs for both production object-creation roles.
