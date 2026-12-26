@@ -34,5 +34,6 @@ create table public.sector_source_registry (
   refresh_interval_minutes integer,
   rate_limit_policy text
 );
-grant select, insert, update, delete on public.sector_source_registry to authenticated, service_role;
-grant select on public.sector_source_registry to anon;
+grant select, insert, update, delete, references, trigger, truncate on public.sector_source_registry to authenticated;
+grant select, references, trigger, truncate on public.sector_source_registry to anon;
+grant select, insert, update, delete, references, trigger, truncate on public.sector_source_registry to service_role;
