@@ -119,7 +119,7 @@ insert into public.sector_opportunities(
 \ir ../migrations/20261226200000_protect_opportunity_verification_and_source_rights.sql
 \ir ../migrations/20261226210000_snapshot_and_reset_unproven_opportunity_verification.sql
 
-do $
+do $legacy_snapshot$
 begin
  if not exists(select 1 from public.sector_opportunity_verification_legacy_snapshot
    where opportunity_id='33333333-3333-4333-8333-333333333333'
@@ -134,7 +134,7 @@ begin
    and cardinality(eligible_countries)=0 and status='qualified') then
    raise exception 'FAIL: legacy unproven verification flags were not reset while preserving workflow status';
  end if;
-end $;
+end $legacy_snapshot$;
 
 -- A member cannot self-attest verification flags during INSERT.
 set role authenticated;
@@ -153,7 +153,7 @@ insert into public.sector_opportunities(
  'eligible_verified',array['NG'],'qualified'
 );
 
-do $
+do $member_snapshot$
 begin
  if exists(select 1 from public.sector_opportunity_verification_legacy_snapshot
    where opportunity_id='33333333-3333-4333-8333-333333333333') then
@@ -191,7 +191,7 @@ begin
    raise exception 'FAIL: non-owner invoked eligibility review RPC';
  exception when insufficient_privilege then null;
  end;
-end $$;
+end $member_snapshot$;
 
 -- A member may propose a source, but cannot grant reuse rights on INSERT.
 insert into public.sector_source_registry(
@@ -316,12 +316,12 @@ begin
     or has_table_privilege('service_role','public.sector_opportunity_review_events','TRUNCATE') then
    raise exception 'FAIL: service_role retains opportunity review audit mutation privileges';
  end if;
-end $;
+end $$;
 
 -- Even an accidental future grant must not permit privileged workers to rewrite review history.
 grant update, delete, truncate on public.sector_opportunity_review_events to service_role;
 set role service_role;
-do $
+do $source_registry_member$
 begin
   begin
     update public.sector_opportunity_review_events set new_state='{"tampered":true}'::jsonb
@@ -340,7 +340,7 @@ begin
     raise exception 'FAIL: service_role truncated opportunity review audit';
   exception when insufficient_privilege then null;
   end;
-end $;
+end $source_registry_member$;
 reset role;
 revoke update, delete, truncate on public.sector_opportunity_review_events from service_role;
 
