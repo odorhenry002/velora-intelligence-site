@@ -10,7 +10,7 @@ const cases = [
 for (const [name, path] of cases) {
   test(name + " checks suppression/live prospect safety before Gmail send", async () => {
     const source = await readFile(path, "utf8");
-    assert.match(source, /import\s*\{[^}]*\b(?:checkAndClaimEmailAction|claimAndSendEmailAction|sendWithOutboundSafety)\b/s);
+    assert.match(source, /import\s*\{[^}]*\b(?:checkAndClaimEmailAction|claimAndSendEmailAction|checkOutboundRecipientSafety|sendWithOutboundSafety)\b/s);
     const guardCandidates = ["await claimAndSendEmailAction(", "await checkAndClaimEmailAction(", "await checkOutboundRecipientSafety(", "await sendWithOutboundSafety("].map(value => source.indexOf(value)).filter(value => value >= 0);
     const guard = guardCandidates.length ? Math.min(...guardCandidates) : -1;
     if (name === "automatic sender") {
