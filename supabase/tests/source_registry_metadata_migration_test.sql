@@ -4,6 +4,8 @@ begin;
 -- Least-privilege migration must remove dangerous grants while retaining
 -- authenticated workspace CRUD for existing RLS policies.
 do $assert$
+declare
+  v_column record;
 begin
   if has_table_privilege('anon','public.sector_source_registry','SELECT')
      or has_table_privilege('anon','public.sector_source_registry','INSERT')
@@ -19,6 +21,15 @@ begin
      or has_table_privilege('authenticated','public.sector_source_registry','TRIGGER') then
     raise exception 'authenticated must not have truncate, references or trigger privileges';
   end if;
+  for v_column in
+    select column_name from information_schema.columns
+    where table_schema='public' and table_name='sector_source_registry'
+  loop
+    if has_column_privilege('anon','public.sector_source_registry',v_column.column_name,'REFERENCES')
+       or has_column_privilege('authenticated','public.sector_source_registry',v_column.column_name,'REFERENCES') then
+      raise exception 'column-level REFERENCES remains for column %', v_column.column_name;
+    end if;
+  end loop;
   if not has_table_privilege('authenticated','public.sector_source_registry','SELECT')
      or not has_table_privilege('authenticated','public.sector_source_registry','INSERT')
      or not has_table_privilege('authenticated','public.sector_source_registry','UPDATE')
