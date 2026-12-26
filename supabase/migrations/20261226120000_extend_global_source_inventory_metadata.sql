@@ -114,6 +114,7 @@ begin
     or new.organization_id is distinct from old.organization_id
     or new.source_url is distinct from old.source_url
     or new.adapter_version is distinct from old.adapter_version
+    or new.freshness_sla_hours is distinct from old.freshness_sla_hours
   ) then
     if v_role is distinct from 'service_role' or new.live_verification_evidence_id is null then
       raise exception 'live_verified requires trusted server-side verification evidence'
