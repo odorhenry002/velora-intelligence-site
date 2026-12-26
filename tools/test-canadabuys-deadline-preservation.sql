@@ -33,7 +33,8 @@ VALUES
   ('00000000-0000-4000-8000-000000000003','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-EXP','Expired date',NULL,NULL,'2027-02-03T18:00:00Z'),
   ('00000000-0000-4000-8000-000000000004','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-OPEN','Explicit open',NULL,NULL,'2027-02-04T18:00:00Z'),
   ('00000000-0000-4000-8000-000000000005','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-CLOSED','Explicit closed',NULL,NULL,'2027-02-05T18:00:00Z'),
-  ('00000000-0000-4000-8000-000000000006','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF   SPACE','Spacing   test',NULL,NULL,NULL);
+  ('00000000-0000-4000-8000-000000000006','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF   SPACE','Spacing   test',NULL,NULL,NULL),
+  ('00000000-0000-4000-8000-000000000007','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','CanadaBuys — Open Tender Notices CSV','REF-UNKNOWN','Unknown status','verified_open','2026-12-20T12:00:00Z','2027-02-06T18:00:00Z');
 
 SELECT public.velora_reconcile_canadabuys_records(
   '[
@@ -42,7 +43,8 @@ SELECT public.velora_reconcile_canadabuys_records(
     {"opportunity_id":"00000000-0000-4000-8000-000000000003","matched_reference":"REF-EXP","title":"Expired date","deadline_at":"2026-12-01T18:00:00Z","is_open":false},
     {"opportunity_id":"00000000-0000-4000-8000-000000000004","matched_reference":"REF-OPEN","title":"Explicit open","deadline_at":"2027-01-04T18:00:00Z","is_open":true},
     {"opportunity_id":"00000000-0000-4000-8000-000000000005","matched_reference":"REF-CLOSED","title":"Explicit closed","deadline_at":null,"is_open":false},
-    {"opportunity_id":"00000000-0000-4000-8000-000000000006","matched_reference":"REF SPACE","title":"Spacing test","deadline_at":"2027-03-01T18:00:00Z","is_open":true}
+    {"opportunity_id":"00000000-0000-4000-8000-000000000006","matched_reference":"REF SPACE","title":"Spacing test","deadline_at":"2027-03-01T18:00:00Z","is_open":true},
+    {"opportunity_id":"00000000-0000-4000-8000-000000000007","matched_reference":"REF-UNKNOWN","title":"Unknown status","deadline_at":null,"is_open":null}
   ]'::jsonb,
   200,
   'text/csv'
@@ -55,10 +57,10 @@ BEGIN
          match_explanation->'source_verification'->>'outcome' AS attempt_outcome
   INTO r FROM public.sector_opportunities WHERE source_record_id = 'REF-NULL';
   IF r.deadline_at IS DISTINCT FROM '2027-02-01T18:00:00Z'::timestamptz
-     OR r.current_status_verification <> 'verified_open'
+     OR r.current_status_verification <> 'unverified'
      OR r.current_status_checked_at IS DISTINCT FROM '2026-12-20T12:00:00Z'::timestamptz
      OR r.attempt_outcome <> 'unverified' THEN
-    RAISE EXCEPTION 'FAIL: null-date inconclusive attempt changed prior status/freshness or failed to record attempt';
+    RAISE EXCEPTION 'FAIL: null-date inconclusive attempt did not mark status unverified, preserve freshness/deadline, or record attempt';
   END IF;
 
   SELECT deadline_at, current_status_verification, current_status_checked_at
@@ -66,7 +68,7 @@ BEGIN
   IF r.deadline_at IS DISTINCT FROM '2027-02-02T18:00:00Z'::timestamptz
      OR r.current_status_verification <> 'verified_open'
      OR r.current_status_checked_at IS DISTINCT FROM '2026-12-20T12:00:00Z'::timestamptz THEN
-    RAISE EXCEPTION 'FAIL: malformed-date inconclusive attempt erased deadline or refreshed/downgraded prior status';
+    RAISE EXCEPTION 'FAIL: malformed-date inconclusive attempt did not mark status unverified or preserve deadline/freshness';
   END IF;
 
   SELECT deadline_at, current_status_verification INTO r
@@ -102,3 +104,17 @@ END;
 $cb$;
 
 SELECT 'PASS: CanadaBuys deadline preservation, tri-state status, and inconclusive freshness regression' AS result;
+
+
+DO $cb$
+DECLARE r record;
+BEGIN
+  SELECT deadline_at, current_status_verification, current_status_checked_at
+  INTO r FROM public.sector_opportunities WHERE source_record_id = 'REF-UNKNOWN';
+  IF r.deadline_at IS DISTINCT FROM '2027-02-06T18:00:00Z'::timestamptz
+     OR r.current_status_verification <> 'unverified'
+     OR r.current_status_checked_at IS DISTINCT FROM '2026-12-20T12:00:00Z'::timestamptz THEN
+    RAISE EXCEPTION 'FAIL: ambiguous status retained a stale open classification or erased its prior deadline';
+  END IF;
+END;
+$cb$;
