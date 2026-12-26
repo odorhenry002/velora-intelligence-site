@@ -971,3 +971,10 @@ This section supersedes earlier PR #83/#93 status and the prior report-head CI s
 - Opened draft PR #100: https://github.com/velora-intelligence-org/velora-intelligence-site/pull/100. Head commit `054b9b74070ae123b1df7016e2e44b0a2f1dcb2a`; base main was `c283aa669dc6b04ab4d01eca79ad24eb251e9927`. At initial exact-head workflow lookup, no workflow run had yet been returned; exact-head CI is therefore **PENDING / NOT YET OBSERVED**, not passed.
 - PR #100 is source restoration and a candidate CORS correction only. No Supabase Edge Function deployment, configuration/secret change, production data mutation, OAuth authorization, merge or external action occurred. Require independent review, exact-head CI, preview/browser verification and explicit deployment approval before release.
 - The readiness report's own exact-head workflow `51912228903` completed all five jobs successfully on report commit `1f5adb6119aa42c1d2deb845503e1baa19868af5`.
+
+
+### PR #100 validation follow-up
+
+- PR #100 current head is `9b1ca4554d860a9baa9dc772897b6284299aa464` (three commits, two files). The first workflow on the initial head `054b9b74070ae123b1df7016e2e44b0a2f1dcb2a`, run `51913144190`, failed in the new source-contract test because the added regular-expression literal was incorrectly escaped. The production Edge Function type-check and earlier security helper tests in that run passed; the failure was isolated to the newly added test source.
+- Corrected the test regexes in the latest commit. Exact-head rerun `51913185968` is in progress; the validator syntax step has passed and production Edge Function type-check is running. Do not describe PR #100 CI as green until all jobs complete successfully on this exact head.
+- The original deployed Edge Function source is now tracked in the feature branch; the canonical organisation Vercel CORS origin is added. This is not deployed.
