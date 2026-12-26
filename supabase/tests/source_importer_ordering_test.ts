@@ -150,11 +150,14 @@ Deno.test("TED reports failed run-ledger compensation without masking the import
 
 
 Deno.test("TED ledger compensation helper handles successful and returned database errors", async () => {
-  const success = await captureRunLedgerFailure(() => Promise.resolve({ error: null }));
+  const success = await captureRunLedgerFailure(() => Promise.resolve({ error: null, data: { id: "run-1" } }));
   assert(success === null, "successful compensation returns no secondary error");
 
+  const missingRow = await captureRunLedgerFailure(() => Promise.resolve({ error: null, data: null }));
+  assert(missingRow === "Run-ledger update matched no row.", "zero-row compensation is reported");
+
   const returnedError = await captureRunLedgerFailure(() =>
-    Promise.resolve({ error: { message: "permission denied" } })
+    Promise.resolve({ error: { message: "permission denied" }, data: null })
   );
   assert(returnedError === "permission denied", "PostgREST error message is preserved");
 });
@@ -174,7 +177,7 @@ Deno.test("TED ledger compensation helper captures rejected writes without maski
 Deno.test("TED ledger compensation helper bounds secondary error details", async () => {
   const longMessage = "x".repeat(800);
   const result = await captureRunLedgerFailure(() =>
-    Promise.resolve({ error: { message: longMessage } })
+    Promise.resolve({ error: { message: longMessage }, data: null })
   );
   assert(result?.length === 500, "secondary error text is capped at 500 characters");
 });
