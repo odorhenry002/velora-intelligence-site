@@ -108,14 +108,14 @@ select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 insert into public.sector_opportunities(
  id,organization_id,sector,opportunity_type,title,source_name,source_url,evidence_excerpt,
  created_by,source_verified,current_status_verification,current_status_checked_at,
- eligibility_status,eligible_countries
+ eligibility_status,eligible_countries,status
 ) values (
  '22222222-2222-4222-8222-222222222222',
  '11111111-1111-4111-8111-111111111111',
  'technology','job','Forged opportunity','Member supplied source',
  'https://example.org/listing','Member supplied content',
  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true,'verified_open',now(),
- 'eligible_verified',array['NG']
+ 'eligible_verified',array['NG'],'qualified'
 );
 
 do $$
@@ -123,7 +123,7 @@ begin
  if not exists(select 1 from public.sector_opportunities where id='22222222-2222-4222-8222-222222222222'
    and source_verified is false and current_status_verification='unverified'
    and current_status_checked_at is null and eligibility_status='unassessed'
-   and cardinality(eligible_countries)=0) then
+   and cardinality(eligible_countries)=0 and status='new') then
    raise exception 'FAIL: forged INSERT verification fields were not reset';
  end if;
  if has_table_privilege('authenticated','public.sector_opportunities','UPDATE')
