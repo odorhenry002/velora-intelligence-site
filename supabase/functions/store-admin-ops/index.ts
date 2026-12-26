@@ -39,7 +39,7 @@ const isLivePaystackReceiptEvidence = (notes: unknown): boolean => {
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") || "";
-  if (origin && !ALLOWED_ORIGINS.has(origin)) return jsonForOrigin({error:"Origin not allowed"},403);
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return json({error:"Origin not allowed"},403);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeadersFor(origin) });
   const jsonForOrigin = (body: unknown, status = 200) => json(body, status, origin);
   if (!["GET","POST"].includes(req.method)) return jsonForOrigin({error:"Method not allowed"},405);
