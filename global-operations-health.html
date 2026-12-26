@@ -51,6 +51,7 @@
 </div><p class="small muted" id="throughputWindow">Rates are calculated from persisted completion timestamps over the last 60 minutes. Zero means no qualifying events were recorded in that interval; search-request telemetry is not yet persisted. These are observed rolling averages, not load-test capacity.</p></section>
 </main>
 <script type="module">
+import{isProviderConfirmedReceipt}from"./assets/js/provider-confirmed-revenue.mjs";
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 const db=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
 const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString();
@@ -80,7 +81,7 @@ async function refresh(){
    db.from('sector_source_registry').select('enabled,health_status').eq('organization_id',orgId).limit(1000),
    db.from('job_applications').select('submitted_at,submission_reference,submission_evidence_url,verified_submission_url').eq('organization_id',orgId).limit(5000),
    db.from('velora_desktop_agent_status').select('state,agent_version,last_seen_at,last_error,updated_at').eq('user_id',session.user.id).order('last_seen_at',{ascending:false}).limit(1),
-   db.from('global_revenue_ledger').select('amount,currency_code,status,verified_at,evidence_url').eq('organization_id',orgId).limit(5000),
+   db.from('global_revenue_ledger').select('amount,currency_code,status,verified_at,evidence_url,entry_type,evidence_notes').eq('organization_id',orgId).limit(5000),
    db.from('sector_source_runs').select('status,fetched_count,inserted_count,completed_at').eq('organization_id',orgId).gte('completed_at',windowStart).not('completed_at','is',null).limit(5000),
 
    db.from('job_applications').select('submitted_at,submission_reference,submission_evidence_url,verified_submission_url').eq('organization_id',orgId).gte('submitted_at',windowStart).not('submitted_at','is',null).limit(5000)
@@ -102,8 +103,8 @@ async function refresh(){
    $('sourceBreakdown').textContent='Enabled '+enabledSources.length+' ('+healthyEnabled+' healthy, '+degradedEnabled+' degraded) · Disabled '+disabledSources+' · Auth required '+authRequired+' · Not tested '+notTested;
   const receiptRows=(appRows.data||[]).filter(x=>x.submitted_at&&x.submission_reference&&(x.submission_evidence_url||x.verified_submission_url));$('receipts').textContent=fmt(receiptRows.length);
   const worker=workerRows.data?.[0];$('workerState').textContent=worker?.state||'Not registered';$('workerVersion').textContent=worker?.agent_version||'—';$('heartbeat').textContent=worker?.last_seen_at?new Date(worker.last_seen_at).toLocaleString():'—';$('workerError').textContent=worker?.last_error||'None reported';$('workerNote').textContent=worker?'Worker ID is not displayed. Reported state: '+worker.state+'. Check heartbeat age and task result before treating the worker as operational.':'No worker registration is visible for this signed-in user.';
-  const money={};let verifiedCount=0;for(const row of revenueRows.data||[]){if(['received','collected','paid'].includes(String(row.status||'').toLowerCase())&&row.verified_at&&row.evidence_url){verifiedCount++;const cur=String(row.currency_code||'UNKNOWN').toUpperCase();money[cur]=(money[cur]||0)+Number(row.amount||0);}}
-  $('verifiedPayments').textContent=fmt(verifiedCount);$('collected').textContent=Object.entries(money).length?Object.entries(money).map(([c,n])=>c+' '+n.toLocaleString(undefined,{maximumFractionDigits:2})).join(' · '):'0 verified';
+  const money={};const confirmedReceipts=(revenueRows.data||[]).filter(isProviderConfirmedReceipt);const verifiedCount=confirmedReceipts.length;for(const row of confirmedReceipts){const cur=String(row.currency_code||'UNKNOWN').toUpperCase();money[cur]=(money[cur]||0)+Number(row.amount||0);}
+  $('verifiedPayments').textContent=fmt(verifiedCount);$('collected').textContent=Object.entries(money).length?Object.entries(money).map(([c,n])=>c+' '+n.toLocaleString(undefined,{maximumFractionDigits:2})).join(' · '):'0 provider-confirmed';
   say('Connected to '+(selected.organizations?.name||'your workspace')+'. All counts refreshed from live workspace records.','ok');$('updated').textContent='Last refreshed: '+new Date().toLocaleString();
  }catch(e){say(e.message||String(e),'bad');}finally{busy=false;$('refresh').disabled=false;}
 }
