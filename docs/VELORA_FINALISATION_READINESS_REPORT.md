@@ -472,7 +472,7 @@ This section supersedes earlier operational snapshots in this document. Older PR
 - Three narrow follow-up PRs were created from the exact failing heads:
   - **#93** `fix/paystack-reconciliation-types`, head `ad5ec58e23100ffa32a9eb74beb60fb83cb508f6`, base `fix/paystack-reconciliation-hardening` (PR #83). It copies HMAC bytes into an ArrayBuffer, indexes the selected product relation as an array, and defaults optional currency fraction digits to 2. No exact-head CI run was returned because the PR targets a feature-branch base.
   - **#94** `fix/application-approval-fixture-delimiter`, head `28a89a91d17805a71161507efb4a8a95bd164b83`, base `security/action-request-owner-approval-rpc` (PR #91). It corrects the SQL fixture delimiter. No exact-head CI run was returned because the PR targets a feature-branch base.
-  - **#95** `fix/source-rights-contract-alias`, initially head `cf7cc257d783941024583a8064c6af7b59515810`, base `fix/remote-feed-rights-gates-current` (PR #90). Its first push run failed because the test regex was over-escaped; a second commit `d6aae757a6a8496444cdc49e639fb496dacb7519` corrected the regex. The corrected head's CI result was not available at report cut-off. Do not treat either run as a pass.
+  - **#95** `fix/source-rights-contract-alias`, initially head `cf7cc257d783941024583a8064c6af7b59515810`, base `fix/remote-feed-rights-gates-current` (PR #90). Its first push run failed because the test regex was over-escaped; a second commit `d6aae757a6a8496444cdc49e639fb496dacb7519` corrected the regex. After the report commit, corrected head `d6aae757a6a8496444cdc49e639fb496dacb7519` passed all five jobs in push run `51909007751` (source validation, PostgreSQL migration, Shopify OAuth E2E, Shopify migration and Vault runtime). No independent review is recorded.
 - These child PRs remain open and unmerged. Their feature-branch base relationships are explicit dependencies; they are not production approvals. Do not merge a child independently of its parent.
 
 ### Production Supabase and migration evidence
@@ -586,3 +586,10 @@ This section supersedes earlier operational snapshots in this document. Older PR
 - Any live email, application, customer contact, purchase, payment, subscription or legal/financial action.
 
 **Final disposition:** Keep Velora in controlled development/operations mode. Do not declare it production ready, do not activate automatic email or application submission, and do not claim 20 applications/minute or global coverage until the above acceptance evidence exists.
+
+
+### Post-refresh CI update — 2026-12-26
+
+- PR #95 corrected head `d6aae757a6a8496444cdc49e639fb496dacb7519` passed all five jobs in exact-head push run `51909007751`. This verifies the source-contract alias assertion and the workflow's PostgreSQL/Shopify fixture jobs; it does not constitute an independent security review or production deployment.
+- The refreshed report in PR #78 is now at head `21eb4152092e8dc0c59f1b47e585a21435f7dfd0`. Its exact-head source-validation run `51909129719` was queued at the last check; treat report CI as **PENDING** until completion.
+- PRs #93 and #94 still have no exact-head workflow run because their base branches are feature branches and the relevant pull-request workflow is scoped to `main`. Their code changes remain **NOT VERIFIED** by CI.
