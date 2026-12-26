@@ -57,6 +57,12 @@ export default {
   if(req.method!=="POST")return Response.json({error:"POST required."},{status:405});
   const db=ctx.supabaseAdmin;
   const body=await req.json().catch(()=>({}));
+  const {data:permission,error:permissionError}=await db.from("sector_source_registry")
+   .select("enabled,rights_status,health_status")
+   .eq("organization_id",ORG_ID).eq("source_name",SOURCE).eq("source_url",SOURCE_URL).maybeSingle();
+  if(permissionError)return Response.json({ok:false,error:"Source permission preflight failed; no publisher request made."},{status:503});
+  if(permission?.enabled!==true||permission?.rights_status!=="open_data"||permission?.health_status!=="healthy")
+   return Response.json({ok:true,skipped:true,reason:"World Bank source is not enabled, rights-approved and healthy; no publisher request made."},{status:409});
   const runKey=crypto.randomUUID();
   const started=new Date().toISOString();
   let runId:string|null=null;
@@ -70,15 +76,9 @@ export default {
    runId=run.id;
 
    const headers={"Accept":"application/json","User-Agent":"VeloraScheduledDiscovery/1.0"};
-   const probeResponse=await fetch(API_BASE+"?format=json&rows=1&os=0&srt=noticedate&order=desc",{
-    headers,signal:AbortSignal.timeout(30000)
-   });
-   const probeRaw=await probeResponse.text();
-   if(!probeResponse.ok)throw new Error("World Bank API count request HTTP "+probeResponse.status+": "+probeRaw.slice(0,500));
-   const probe=JSON.parse(probeRaw);
-   const datasetCount=Number(probe.total);
-   if(!Number.isFinite(datasetCount)||datasetCount<1)throw new Error("World Bank API returned an invalid dataset count.");
+   // Avoid a separate count probe: the publisher API's paginated response is the authoritative data request.
    const pageSize=200;
+   let datasetCount: number | null = null;
    const pagesToFetch=1;
    const skip=0;
    const records:Record<string,unknown>[]=[];
@@ -90,6 +90,8 @@ export default {
     const raw=await response.text();
     if(!response.ok)throw new Error("World Bank API page "+(page+1)+" HTTP "+response.status+": "+raw.slice(0,500));
     const payload=JSON.parse(raw);
+    const totalValue=Number(payload.total);
+    datasetCount=Number.isFinite(totalValue)&&totalValue>=0?totalValue:null;
     const noticeRows=payload.procnotices;
     const pageRows:Record<string,unknown>[]=Array.isArray(noticeRows)?noticeRows:noticeRows&&typeof noticeRows==="object"?Object.values(noticeRows) as Record<string,unknown>[]:Array.isArray(payload.data)?payload.data:Array.isArray(payload)?payload:[];
     if(!pageRows.length)break;
@@ -145,14 +147,7 @@ export default {
      next_action:"Open the original notice and verify it is still open, deadline, place of performance, eligibility for the bidder's country of registration, local registration, capacity and consortium requirements."
     });
    }
-   const {error:sourceError}=await db.from("sector_source_registry").upsert({
-    organization_id:ORG_ID,created_by:null,sector:"public_sector",
-    source_name:SOURCE,source_type:"official_api",source_url:SOURCE_URL,
-    access_mode:"public_no_key",terms_url:TERMS_URL,enabled:true,
-    health_status:"healthy",last_checked_at:now,last_success_at:now,last_error:null,
-    notes:"System-initiated hourly import queries the newest 200 records from the public World Bank Procurement Notices API using rows/os pagination. Contract awards are excluded from bid-opportunity records; expired notices are retained as expired. Original notice status, deadline and bidder eligibility still require verification. Source dataset is public and attributed to the World Bank; hourly refresh uses a small page."
-   },{onConflict:"organization_id,source_name,source_url"});
-   if(sourceError)throw sourceError;
+   // Registry permission is administrator-controlled; successful imports do not re-enable or rewrite it.
    let inserted=0;
    for(let i=0;i<rows.length;i+=50) {
     const {data,error}=await db.from("sector_opportunities")
@@ -190,12 +185,7 @@ export default {
     completed_at:new Date().toISOString(),
     next_retry_at:new Date(Date.now()+15*60*1000).toISOString()
    }).eq("id",runId);
-   await db.from("sector_source_registry").upsert({
-    organization_id:ORG_ID,created_by:null,sector:"public_sector",
-    source_name:SOURCE,source_type:"official_api",source_url:SOURCE_URL,
-    access_mode:"public_no_key",terms_url:TERMS_URL,enabled:false,
-    health_status:"degraded",last_checked_at:new Date().toISOString(),last_error:message.slice(0,1000)
-   },{onConflict:"organization_id,source_name,source_url"});
+   // Preserve the source registry state on importer errors; do not auto-disable it here.
    return Response.json({ok:false,importer:"World Bank",run_id:runId,error:message},{status:502});
   }
  })
