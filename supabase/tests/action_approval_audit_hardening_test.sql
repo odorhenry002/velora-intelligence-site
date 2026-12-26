@@ -189,7 +189,7 @@ end $$;
 
 
 -- Client roles cannot invoke the provider-finalization RPC.
-do $
+do $$
 begin
   if has_function_privilege('authenticated',
     'public.velora_finalize_action_email_send(uuid,text,text,uuid)','EXECUTE')
@@ -197,18 +197,18 @@ begin
     'public.velora_finalize_action_email_send(uuid,text,text,uuid)','EXECUTE') then
     raise exception 'FAIL: client role can execute trusted email finalizer';
   end if;
-end $;
+end $$;
 
 -- Force audit insertion to fail and prove the action status update rolls back atomically.
 create function public.test_reject_email_sent_audit()
-returns trigger language plpgsql as $
+returns trigger language plpgsql as $$
 begin
   if new.event_type = 'email_sent' then
     raise exception 'injected audit failure';
   end if;
   return new;
 end;
-$;
+$$;
 create trigger test_reject_email_sent_audit
 before insert on public.velora_action_audit
 for each row execute function public.test_reject_email_sent_audit();
@@ -219,7 +219,7 @@ update public.velora_action_requests
 set status='sending', updated_at=now()
 where id='22222222-2222-4222-8222-222222222222';
 
-do $
+do $$
 begin
   begin
     perform public.velora_finalize_action_email_send(
@@ -238,7 +238,7 @@ begin
   ) then
     raise exception 'FAIL: action update was not rolled back with audit failure';
   end if;
-end $;
+end $$;
 
 drop trigger test_reject_email_sent_audit on public.velora_action_audit;
 select public.velora_finalize_action_email_send(
@@ -249,7 +249,7 @@ select public.velora_finalize_action_email_send(
 );
 reset role;
 
-do $
+do $$
 begin
   if not exists (
     select 1 from public.velora_action_requests
@@ -263,6 +263,6 @@ begin
       and event_type='email_sent'
       and details->>'provider_message_id'='gmail-message-confirmed'
   ) then raise exception 'FAIL: trusted email finalizer did not write matching audit event'; end if;
-end $;
+end $$;
 
 select 'PASS: action approval and audit integrity regression tests' as result;
