@@ -287,8 +287,6 @@ export default {
 
 
 
-      const { error: stateUpdateError } = await db.from("ted_iteration_state").update(stateUpdate).eq("id", state.id);
-      if (stateUpdateError) throw stateUpdateError;
       const completedAt = new Date().toISOString();
       const { data: registryHealth, error: registryHealthError } = await db.from("sector_source_registry")
         .update({ health_status: "healthy", last_checked_at: completedAt, last_success_at: completedAt, last_error: null })
@@ -297,6 +295,8 @@ export default {
         .select("id").maybeSingle();
       if (registryHealthError) throw registryHealthError;
       if (!registryHealth) throw new Error("TED registry permission gate changed before health finalization.");
+      const { error: stateUpdateError } = await db.from("ted_iteration_state").update(stateUpdate).eq("id", state.id);
+      if (stateUpdateError) throw stateUpdateError;
       return Response.json({
         ok: true, importer: "TED", organization_id: ORG_ID, run_id: runId, state_id: state.id,
         notices_returned: notices.length, valid_records: rows.length,
