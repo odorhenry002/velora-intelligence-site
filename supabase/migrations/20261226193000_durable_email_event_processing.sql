@@ -98,3 +98,16 @@ revoke all on function public.velora_claim_email_events(uuid,integer) from publi
 revoke all on function public.velora_finish_email_event(uuid,text,text) from public,anon,authenticated;
 grant execute on function public.velora_claim_email_events(uuid,integer) to service_role;
 grant execute on function public.velora_finish_email_event(uuid,text,text) to service_role;
+
+-- Persist Gmail's continuation token so bounded scans resume instead of starving
+-- older delivery notices behind the first page.
+create table if not exists public.velora_email_delivery_scan_state (
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  mailbox_email text not null,
+  next_page_token text,
+  updated_at timestamptz not null default now(),
+  primary key (organization_id,mailbox_email)
+);
+alter table public.velora_email_delivery_scan_state enable row level security;
+revoke all on table public.velora_email_delivery_scan_state from public,anon,authenticated;
+grant select,insert,update,delete on table public.velora_email_delivery_scan_state to service_role;
