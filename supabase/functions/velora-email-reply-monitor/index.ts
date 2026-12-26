@@ -224,63 +224,78 @@ export default {
         summary.checked++;
         const inbound = (thread.messages || []).filter((m: any) => m.id !== ourId && !header(m, "From").toLowerCase().includes(SENDER));
         if (inbound.length) {
-          const { data: known, error: knownError } = await db.from("velora_email_events").select("gmail_message_id").in("gmail_message_id", inbound.map((m: any) => m.id));
-          if (knownError) throw new Error("Could not check previously recorded inbound email events.");
-          const knownIds = new Set((known || []).map((k: any) => k.gmail_message_id));
-          for (const m of inbound.filter((m: any) => !knownIds.has(m.id))) {
+          const rows = inbound.map((m: any) => {
             const from = header(m, "From"), subject = header(m, "Subject"), snippet = String(m.snippet || "").slice(0, 240);
             const kind = kindOf(from, subject, header(m, "Auto-Submitted"));
             const classification = kind === "reply" ? classify(subject + " " + snippet) : kind;
-            const { error: insErr } = await db.from("velora_email_events").insert({
-              organization_id: ORG_ID, action_request_id: a.id, thread_id: threadId, gmail_message_id: m.id, kind, classification,
-              from_address: from.slice(0, 200), subject: subject.slice(0, 300), snippet, received_at: new Date(Number(m.internalDate)).toISOString()
-            });
-            if (insErr) { summary.errors++; actionHadErrors = true; continue; }
+            const internalDate = Number(m.internalDate);
+            return {
+              organization_id: ORG_ID, action_request_id: a.id, thread_id: threadId,
+              gmail_message_id: String(m.id), kind, classification,
+              from_address: from.slice(0, 200), subject: subject.slice(0, 300), snippet,
+              received_at: Number.isFinite(internalDate) ? new Date(internalDate).toISOString() : null,
+              processing_status: "pending"
+            };
+          });
+          // The database unique index on gmail_message_id is the concurrency
+          // boundary. Repeated Gmail scans become harmless no-op upserts.
+          const { error: intakeError } = await db.from("velora_email_events").upsert(rows, {
+            onConflict: "gmail_message_id", ignoreDuplicates: true
+          });
+          if (intakeError) throw new Error("Could not durably enqueue inbound email events.");
+
+          // SKIP LOCKED claim is atomic across overlapping cron invocations.
+          const { data: claimed, error: claimError } = await db.rpc("velora_claim_email_events", {
+            p_action_request_id: a.id, p_limit: 50
+          });
+          if (claimError) throw new Error("Could not claim pending inbound email events.");
+          for (const event of claimed || []) {
+            let eventError: string | null = null;
             const prospectId = a.payload?.prospect_id;
-            if (kind === "bounce") {
+            if (event.kind === "bounce") {
               summary.new_bounces++;
-              const { error: bounceUpdateError } = await db.from("velora_action_requests").update({ result: { ...(a.result || {}), delivery_status: "bounced", bounce_detected_at: new Date().toISOString() }, updated_at: new Date().toISOString() }).eq("id", a.id);
-              if (bounceUpdateError) {
-                summary.errors++; actionHadErrors = true;
-                const { error: eventUpdateError } = await db.from("velora_email_events").update({ classification: "bounce_action_update_failed_review_required" }).eq("gmail_message_id", m.id);
-                if (eventUpdateError) summary.errors++;
-              }
-            } else if (kind === "acknowledgement") summary.new_acknowledgements++;
-            else {
+              const { error } = await db.from("velora_action_requests").update({
+                result: { ...(a.result || {}), delivery_status: "bounced", bounce_detected_at: new Date().toISOString() },
+                updated_at: new Date().toISOString()
+              }).eq("id", a.id);
+              if (error) eventError = "bounce_action_update_failed";
+            } else if (event.kind === "acknowledgement") {
+              summary.new_acknowledgements++;
+            } else {
               summary.new_replies++;
               if (prospectId) {
-                const optOut = /(unsubscribe|remove me|stop (emailing|contacting)|do not contact|don'?t contact)/i.test(subject + " " + snippet);
-                if (optOut) {
-                  summary.opt_outs++;
-                  const { error: prospectUpdateError } = await db.rpc("velora_mark_prospect_from_reply", { p_prospect: prospectId, p_status: "do_not_contact", p_note: "Explicit opt-out received. Do not email again." });
-                  if (prospectUpdateError) {
-                    summary.errors++; actionHadErrors = true;
-                    const { error: eventUpdateError } = await db.from("velora_email_events").update({ classification: "prospect_opt_out_update_failed_review_required" }).eq("gmail_message_id", m.id);
-                    if (eventUpdateError) summary.errors++;
-                  }
-                } else {
-                  const { error: prospectUpdateError } = await db.rpc("velora_mark_prospect_from_reply", { p_prospect: prospectId, p_status: "replied", p_note: "Reply received (" + classification + "). Owner to review." });
-                  if (prospectUpdateError) {
-                    summary.errors++; actionHadErrors = true;
-                    const { error: eventUpdateError } = await db.from("velora_email_events").update({ classification: "prospect_reply_update_failed_review_required" }).eq("gmail_message_id", m.id);
-                    if (eventUpdateError) summary.errors++;
-                  }
-                }
+                const optOut = /(unsubscribe|remove me|stop (emailing|contacting)|do not contact|don'?t contact)/i.test(String(event.subject || "") + " " + String(event.snippet || ""));
+                const { error } = await db.rpc("velora_mark_prospect_from_reply", {
+                  p_prospect: prospectId,
+                  p_status: optOut ? "do_not_contact" : "replied",
+                  p_note: optOut ? "Explicit opt-out received. Do not email again." : "Reply received (" + event.classification + "). Owner to review."
+                });
+                if (error) eventError = optOut ? "prospect_opt_out_update_failed" : "prospect_reply_update_failed";
+                if (optOut) summary.opt_outs++;
               }
             }
-            const reason = classifySuppression(kind, subject, snippet);
+
+            const reason = classifySuppression(event.kind, event.subject || "", event.snippet || "");
             const suppressionEmail = String(a.recipient || "").trim().toLowerCase();
-            if (reason && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(suppressionEmail)) {
-              const { error: suppressionError } = await db.rpc("velora_record_email_suppression", {
+            if (!eventError && reason && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(suppressionEmail)) {
+              const { error } = await db.rpc("velora_record_email_suppression", {
                 p_organization_id: ORG_ID, p_email: suppressionEmail, p_reason: reason,
-                p_source: "gmail_reply_monitor", p_source_message_id: m.id, p_source_thread_id: threadId,
-                p_evidence: { subject: subject.slice(0,300), snippet: snippet.slice(0,240), action_request_id: a.id, classification }
+                p_source: "gmail_reply_monitor", p_source_message_id: event.gmail_message_id,
+                p_source_thread_id: threadId,
+                p_evidence: { subject: String(event.subject || "").slice(0,300), snippet: String(event.snippet || "").slice(0,240), action_request_id: a.id, classification: event.classification }
               });
-              if (suppressionError) {
-                summary.errors++; actionHadErrors = true;
-                const { error: eventUpdateError } = await db.from("velora_email_events").update({ classification: "suppression_record_failed_review_required" }).eq("gmail_message_id",m.id);
-                if (eventUpdateError) { summary.errors++; actionHadErrors = true; }
-              }
+              if (error) eventError = "suppression_record_failed";
+            }
+
+            const terminalStatus = eventError ? "review_required" : "completed";
+            const { data: finished, error: finishError } = await db.rpc("velora_finish_email_event", {
+              p_event_id: event.id, p_status: terminalStatus, p_error: eventError
+            });
+            if (finishError || finished !== true) {
+              summary.errors++; actionHadErrors = true;
+            }
+            if (eventError) {
+              summary.errors++; actionHadErrors = true;
             }
           }
         }
