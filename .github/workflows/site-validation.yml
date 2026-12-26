@@ -99,7 +99,7 @@ jobs:
       - name: Check validator syntax
         run: node --check tools/validate-site.mjs
       - name: Type-check production Edge Function sources
-        run: deno check --no-lock supabase/functions/velora-scheduled-application-preparer/index.ts supabase/functions/velora-email-auto-sender/index.ts supabase/functions/velora-email-reply-monitor/index.ts supabase/functions/velora-email-reconciliation-review/index.ts supabase/functions/velora-action-dispatcher/index.ts supabase/functions/velora-canadabuys-official-reconcile/index.ts
+        run: deno check --no-lock supabase/functions/velora-scheduled-application-preparer/index.ts supabase/functions/velora-email-auto-sender/index.ts supabase/functions/velora-email-reply-monitor/index.ts supabase/functions/velora-email-reconciliation-review/index.ts supabase/functions/velora-action-dispatcher/index.ts supabase/functions/velora-canadabuys-official-reconcile/index.ts supabase/functions/store-admin-ops/index.ts supabase/functions/paystack-webhook/index.ts
       - name: Type-check Shopify OAuth callback
         run: deno check --no-lock supabase/functions/commerce-connection-callback/index.ts
       - name: Type-check Shopify connection-start authorization
@@ -116,6 +116,14 @@ jobs:
         run: node tools/test-source-contracts.mjs
       - name: Test provider-confirmed payment evidence and revenue UI safeguards
         run: node --test tools/test-provider-confirmed-revenue.mjs tools/test-revenue-ui-receipt-integrity.mjs
+      - name: Test store-admin-ops CORS allowlist
+        run: node --test tools/test-store-admin-ops-cors.mjs
+      - name: Test aggregate-only store revenue endpoint contracts
+        run: node --test tools/test-store-revenue-summary-contracts.mjs
+      - name: Test read-only revenue operations dashboard
+        run: node --test tools/test-revenue-ops-dashboard-contracts.mjs
+      - name: Test PII-free store revenue summary
+        run: deno test supabase/functions/store-admin-ops/revenue-summary.test.ts
       - name: Test submission reconciliation matching and duplicate safety
         run: node --test tools/test-submission-reconciler.mjs
       - name: Test uncertain email reconciliation remains review-only
