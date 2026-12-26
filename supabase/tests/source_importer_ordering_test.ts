@@ -205,3 +205,16 @@ Deno.test("World Bank reports failed run-ledger compensation without masking imp
   assert(catchBlock.includes("run_ledger_update_error:runLedgerFailure"), "World Bank error response exposes failed compensation");
   assert(catchBlock.includes('const message=e instanceof Error?e.message:"World Bank scheduled import failed."'), "original importer failure remains primary");
 });
+
+Deno.test("TED reports registry-health compensation failures without masking the publisher error", async () => {
+  const source = await Deno.readTextFile(
+    new URL("../functions/velora-scheduled-ted-discovery/index.ts", import.meta.url),
+  );
+  const catchStart = source.indexOf("} catch (error) {", source.indexOf("const committedState"));
+  const catchEnd = source.indexOf("return Response.json({", catchStart);
+  const catchBlock = source.slice(catchStart, catchEnd);
+  assert(catchStart >= 0 && catchEnd > catchStart, "TED finalization catch path exists");
+  assert(catchBlock.includes("registryHealthFailure = await captureRunLedgerFailure"), "publisher-failure health update captures returned and rejected database errors");
+  assert(source.includes("registry_health_update_error: registryHealthFailure"), "TED failure response exposes health-update compensation errors");
+  assert(catchBlock.includes("const message = error instanceof Error ? error.message : \"Scheduled TED import failed.\""), "original publisher/importer failure remains primary");
+});
