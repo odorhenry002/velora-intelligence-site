@@ -81,6 +81,8 @@ jobs:
         run: node tools/validate-site.mjs
       - name: Check critical integration contracts
         run: node tools/test-source-contracts.mjs
+      - name: Test store operations CORS origin allowlist
+        run: node --test tools/test-store-admin-ops-cors.mjs
       - name: Test submission reconciliation matching and duplicate safety
         run: node --test tools/test-submission-reconciler.mjs
       - name: Test uncertain email reconciliation remains review-only
