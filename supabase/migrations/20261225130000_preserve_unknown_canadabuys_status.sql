@@ -41,7 +41,7 @@ BEGIN
       current_status_verification = CASE
         WHEN incoming.is_open IS TRUE THEN 'verified_open'
         WHEN incoming.is_open IS FALSE THEN 'verified_not_open'
-        ELSE so.current_status_verification
+        ELSE 'unverified'
       END,
       current_status_checked_at = CASE
         WHEN incoming.is_open IS NULL THEN so.current_status_checked_at
@@ -67,7 +67,7 @@ BEGIN
             'detail', CASE
               WHEN incoming.is_open IS TRUE THEN 'Official CanadaBuys reference/title matched; tender status is Open and a valid future closing date exists. Bidder eligibility remains unverified.'
               WHEN incoming.is_open IS FALSE THEN 'Official CanadaBuys reference/title matched; source explicitly indicates a non-open or expired tender. Bidder eligibility remains unverified.'
-              ELSE 'Official CanadaBuys reference/title matched, but status or closing-date evidence is insufficient to classify the notice as open or closed. The inconclusive attempt is recorded without changing the last status decision or refreshing its freshness timestamp.'
+              ELSE 'Official CanadaBuys reference/title matched, but status or closing-date evidence is insufficient to classify the notice as open or closed. The current status remains unverified, any prior valid deadline is preserved, and the last successful status-check timestamp is not refreshed.'
             END
           )
         ),
