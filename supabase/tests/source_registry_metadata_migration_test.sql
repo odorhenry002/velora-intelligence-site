@@ -1,6 +1,33 @@
 \set ON_ERROR_STOP on
 begin;
 
+-- Least-privilege migration must remove dangerous grants while retaining
+-- authenticated workspace CRUD for existing RLS policies.
+do $assert$
+begin
+  if has_table_privilege('anon','public.sector_source_registry','SELECT')
+     or has_table_privilege('anon','public.sector_source_registry','INSERT')
+     or has_table_privilege('anon','public.sector_source_registry','UPDATE')
+     or has_table_privilege('anon','public.sector_source_registry','DELETE')
+     or has_table_privilege('anon','public.sector_source_registry','TRUNCATE')
+     or has_table_privilege('anon','public.sector_source_registry','REFERENCES')
+     or has_table_privilege('anon','public.sector_source_registry','TRIGGER') then
+    raise exception 'anon must have no direct table privileges';
+  end if;
+  if has_table_privilege('authenticated','public.sector_source_registry','TRUNCATE')
+     or has_table_privilege('authenticated','public.sector_source_registry','REFERENCES')
+     or has_table_privilege('authenticated','public.sector_source_registry','TRIGGER') then
+    raise exception 'authenticated must not have truncate, references or trigger privileges';
+  end if;
+  if not has_table_privilege('authenticated','public.sector_source_registry','SELECT')
+     or not has_table_privilege('authenticated','public.sector_source_registry','INSERT')
+     or not has_table_privilege('authenticated','public.sector_source_registry','UPDATE')
+     or not has_table_privilege('authenticated','public.sector_source_registry','DELETE') then
+    raise exception 'authenticated workspace CRUD privileges must remain available to RLS';
+  end if;
+end
+$assert$;
+
 insert into public.sector_source_registry (id, organization_id, sector, source_name, source_type, source_url)
 values
 ('00000000-0000-0000-0000-000000000001','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector','Test Registry Source','api','https://api.example.gov/notices'),
