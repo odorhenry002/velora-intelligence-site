@@ -28,6 +28,8 @@ const rlsMigration = read("supabase/migrations/20261218180000_restrict_workspace
 const metadataMigration = read("backend/supabase/global-opportunity-metadata.sql");
 const collectionPolicy = read("docs/GLOBAL_OPPORTUNITY_COLLECTION_POLICY.md");
 const actionCentre = read("action-control-centre.html");
+const actionDispatcher = read("supabase/functions/velora-action-dispatcher/index.ts");
+const actionApprovalAuditMigration = read("supabase/migrations/20261226180000_harden_action_approval_and_audit.sql");
 const commercialLifecycle = read("supabase/migrations/20261218210000_commercial_application_contract_lifecycle.sql");
 const submissionEvidence = read("supabase/migrations/20261220160000_evidence_backed_portal_submission_confirmation.sql");
 const submissionHandoffGuard = read("supabase/migrations/20261220170000_require_completed_handoff_for_submitted.sql");
@@ -176,6 +178,14 @@ check("opportunity metadata and evidence policy stay complete", () => {
   assert.match(collectionPolicy, /eligibility/i);
   assert.match(collectionPolicy, /original source/i);
   assert.match(collectionPolicy, /freelance/i);
+});
+
+check("action dispatch requires a durable workspace-owner approval record", () => {
+  assert.match(actionDispatcher, /action\\.approved_by!==org\\.owner_id\\|\\|!action\\.approved_at/);
+  assert.match(actionDispatcher, /event_type","human_approved"/);
+  assert.match(actionApprovalAuditMigration, /new\\.status := 'pending_approval'/);
+  assert.match(actionApprovalAuditMigration, /revoke all on table public\\.velora_action_audit from public, anon, authenticated/i);
+  assert.match(actionApprovalAuditMigration, /Approved action content is immutable/);
 });
 
 check("Action Centre starts the deployed Gmail OAuth function", () => {
