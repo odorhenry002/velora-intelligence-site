@@ -8,6 +8,7 @@ const browserQueue = read("supabase/functions/velora-browser-agent-queue/index.t
 const browserConsole = read("browser-agent-console.html");
 const submissionHub = read("submission-hub.html");
 const humanSubmissionGuard = read("supabase/migrations/20261220170000_require_completed_handoff_for_submitted.sql");
+const sqlIntegration = read("tools/test-receipt-integrity-migration.sql");
 
 test("authenticated receipt RPCs accept candidate reports but not verified receipt outcomes", () => {
   for (const name of ["velora_report_browser_application_task", "velora_report_submission_task"]) {
@@ -38,9 +39,15 @@ test("direct authenticated table writes cannot forge execution or receipt fields
   assert.match(migration, /before insert or update on public\.velora_submission_cases/i);
   assert.match(migration, /current_user in \('anon','authenticated'\)/);
   assert.match(migration, /new\.execution_state is distinct from old\.execution_state/);
+  assert.match(migration, /new\.submission_reference is distinct from old\.submission_reference/);
+  assert.match(migration, /new\.submission_evidence_url is distinct from old\.submission_evidence_url/);
+  assert.match(migration, /new\.submitted_at is distinct from old\.submitted_at/);
   assert.match(humanSubmissionGuard, /velora_confirm_portal_submission/);
   assert.match(humanSubmissionGuard, /human_confirmed_submission/);
   assert.match(migration, /coalesce\(new\.execution_state,\x27\x27\) in \(\x27receipt_detected\x27,\x27submitted\x27\)/);
+  assert.match(sqlIntegration, /authenticated browser RPC unexpectedly accepted receipt_detected/);
+  assert.match(sqlIntegration, /direct application receipt update unexpectedly succeeded/);
+  assert.match(sqlIntegration, /receipt candidate migration integration tests passed/);
   assert.match(browserConsole, /execution_state:"ready"/);
 });
 
