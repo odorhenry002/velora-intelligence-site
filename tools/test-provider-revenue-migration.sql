@@ -278,6 +278,14 @@ end $verified_by$;
 do $service_role_checks$
 begin
   begin
+    update public.global_revenue_ledger set title='service role attempted edit'
+    where id='33333333-3333-4333-8333-333333333332';
+    raise exception 'FAIL: service role edited a provider-confirmed receipt';
+  exception when others then
+    if sqlerrm like 'FAIL:%' then raise; end if;
+    if sqlerrm not like 'Provider-confirmed receipts are immutable%' then raise; end if;
+  end;
+  begin
     insert into public.global_revenue_ledger(id,organization_id,created_by,entry_type,status,evidence_notes)
     values ('33333333-3333-4333-8333-333333333333','11111111-1111-4111-8111-111111111111',
       'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','receipt','verified',
