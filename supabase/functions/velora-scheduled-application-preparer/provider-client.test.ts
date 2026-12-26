@@ -2,9 +2,9 @@ import { assertEquals, assertRejects, assertStringIncludes } from "jsr:@std/asse
 import { generateDraft } from "./provider-client.ts";
 const okGroq = () => new Response(JSON.stringify({ choices: [{ message: { content: "## Tailored CV\nEvidence only" } }], usage: { total_tokens: 42 } }), { status: 200 });
 Deno.test("Groq success returns provider/model/usage and bounded output tokens", async () => {
-  let sent: any;
-  const result = await generateDraft("prompt", "system", { groqKey:"test", groqModel:"test-model", geminiModel:"gemini-test", allowGeminiFallback:false, maxOutputTokens:99999, fetchImpl: async (_u,i) => { sent=JSON.parse(String(i?.body)); return okGroq(); } });
-  assertEquals(result.provider, "groq"); assertEquals(result.usage.total_tokens, 42); assertEquals(sent.max_completion_tokens, 4200);
+  let sent: any; let redirectMode = "";
+  const result = await generateDraft("prompt", "system", { groqKey:"test", groqModel:"test-model", geminiModel:"gemini-test", allowGeminiFallback:false, maxOutputTokens:99999, fetchImpl: async (_u,i) => { sent=JSON.parse(String(i?.body)); redirectMode=String(i?.redirect); return okGroq(); } });
+  assertEquals(result.provider, "groq"); assertEquals(result.usage.total_tokens, 42); assertEquals(sent.max_completion_tokens, 4200); assertEquals(redirectMode, "error");
 });
 Deno.test("transient Groq 429 retries once then succeeds", async () => {
   let calls=0; let delays:number[]=[];
