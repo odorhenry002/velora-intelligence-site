@@ -49,6 +49,17 @@ jobs:
           PGDATABASE: velora_test
         run: psql -v ON_ERROR_STOP=1 -f tools/test-outbound-email-claim-concurrency.sql
 
+      - name: Restore the already-applied source-run migration and test its security contract in a separate database
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: velora_test
+        run: |
+          createdb velora_source_run_test
+          PGDATABASE=velora_source_run_test psql -v ON_ERROR_STOP=1 -f tools/test-sector-source-run-recorder.sql
+
   validate-source:
     runs-on: ubuntu-latest
     timeout-minutes: 10
