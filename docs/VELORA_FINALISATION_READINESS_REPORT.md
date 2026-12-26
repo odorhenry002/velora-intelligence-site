@@ -2,12 +2,195 @@
 
 ## Executive summary
 
-- **Overall completion:** 56% by the 18 acceptance criteria (10 evidenced, 8 blocked/not verified).
-- **Current operational status:** Main source validation passes at 977bf603ca23a3db6f5da5ac448f79ef05c1596d. Supabase is ACTIVE_HEALTHY and Vercel has a READY production deployment, but that deployment is 133 commits behind main; the scheduled Pages health check uses a stale personal-account hostname. Production readiness remains blocked.
+- **Overall completion:** 11% of the 18 release acceptance criteria are fully evidenced (2 passed, 7 partially evidenced, 9 blocked/not met). This is a strict release-readiness measure, not a measure of how much code exists.
+- **Current operational status:** Main remains `977bf603ca23a3db6f5da5ac448f79ef05c1596d`. Supabase is ACTIVE_HEALTHY, but production RPCs still lack approval-stamp and independent-receipt guards. The public Vercel URL is attached to a project linked to the personal repository, not this organisation repository. Production readiness remains blocked.
 - **Production readiness decision:** **NOT PRODUCTION READY**.
-- **Critical remaining risks:** production Vercel is behind main and current-main preview is unverified; Pages scheduled health target is stale; action-request approval and outbound suppression migrations are absent from production; no realistic staging/restore evidence; branch-protection and exact-head review gates remain unverified.
+- **Critical remaining risks:** production application claims do not require owner approval stamps; submission-report RPCs accept caller-reported receipts without provider evidence; email suppression/review tables and Shopify OAuth callback/finalisation are absent from production; no realistic staging clone or restore evidence; Vercel domain/repository mismatch and build-rate limit; no independent security review; branch protection remains unverified.
 
-## Baseline
+
+## Current audit refresh — 26 December 2026, 07:23 WAT
+
+This section supersedes the older baseline and PR snapshots later in this document. Historical notes are retained for traceability; use this refresh as the authoritative current state.
+
+### Current decision
+
+- **Production readiness: NOT READY.**
+- **Acceptance criteria: 2 passed, 7 partially evidenced, 9 blocked/not met (11% fully evidenced).**
+- **No merge, production migration, production deployment, real email, application submission, merchant authorisation, purchase, payment or legal/financial action was performed during this audit.**
+- Main exact SHA remains `977bf603ca23a3db6f5da5ac448f79ef05c1596d`.
+- GitHub branch-protection settings and required-reviewer rules are **NOT VERIFIED**; available GitHub access did not provide evidence for those settings.
+- No production backup/restore rehearsal or production-equivalent Supabase staging clone is evidenced. A Supabase development branch was not created because branch compute may incur cost and no paid staging cost was approved.
+
+### Current production data
+
+| Area | Live result | Interpretation |
+|---|---:|---|
+| Source registry | 91 records | Registry size is not active coverage |
+| Enabled sources | 12 | Only a subset is enabled |
+| Healthy sources | 38 | Health alone does not imply permission |
+| Open-data approved sources | 19 | Rights status alone does not imply ingestion |
+| Enabled + healthy + open-data | 11 | Only these satisfy all three current gates |
+| Sources with success in last 7 days | 19 | Includes sources not necessarily enabled now |
+| Sector opportunities | 62,295 | Most remain unverified |
+| Verified-open opportunities | 932 | Includes all records whose current-status verification is verified_open |
+| Verified-not-open opportunities | 79 | Not active opportunities |
+| Generic verified status | 1 | Not equivalent to verified-open |
+| Unverified opportunities | 61,283 | Must not be advertised as verified |
+| Country-sector coverage | 4,233 rows across 249 countries | Every row is `not_assessed`; global coverage is not verified |
+| Job applications | 3,272 | 2,997 queued; 275 ready for review |
+| Applications with verified route | 2 | Only two route flags are true |
+| Applications with verified adapter | 0 | No adapter is production-verified |
+| Preparation jobs | 2,359 | 2,107 queued jobs are deferred more than one year; 252 are ready |
+| Application profiles | 1 | Automation and run-when-online are true; auto-submit is false; portal approval is required |
+| Browser workers | 1 online | Worker is not paused, but there are no application-submission automation jobs at present |
+| Store orders | 10 | All 10 are pending; 0 paid |
+| Revenue ledger | 0 rows | No provider-confirmed revenue is recorded |
+| Revenue pipeline | 25,629 rows | Pipeline entries are not sales or collected cash |
+| Sales prospects | 17 | Verification/contact approval remains separate |
+| Service proposals | 21 | Proposals are not signed contracts |
+| Revenue channels | 12 | Permission/connection status must be checked per channel |
+| Clients / deals / contracts / commercial proposals | 0 each | No verified customer contract base is recorded |
+
+Opportunity status totals: 61,283 unverified, 932 verified-open, 79 verified-not-open and 1 generic verified. The 249-country catalog and 4,233 country-sector rows are catalog/coverage records only; all coverage assessments remain not_assessed.
+
+### Application execution and receipt integrity
+
+- Production `velora_claim_browser_application_tasks` is a SECURITY DEFINER RPC executable by authenticated users. Its current production definition creates queued application tasks with `requires_human_approval=false` and does not require `approved_by`/`approved_at` stamps before claiming. The current user profile has auto-submit disabled and portal approval required, and no application-submission automation jobs currently exist; nevertheless, the database claim path is not release-safe.
+- Production `velora_report_browser_application_task` and `velora_report_submission_task` both accept the `receipt_detected` outcome without independent provider evidence. This is a receipt-integrity defect: caller-reported URLs/references must not become independently verified submission receipts.
+- PR #91 adds owner/admin approval, atomic approval-plus-audit RPC handling and approval-stamp claim requirements. PR #98 adds server-side provider-evidence requirements and blocks caller-attested receipt promotion. Both are draft and unapplied to production.
+- No adapter is verified, and the browser extension tests explicitly prevent clicking submit buttons or accepting legal declarations. Preparation, filling and handoff must never be counted as a submitted application.
+
+### Outbound email
+
+- All three live communication-policy rows remain disabled for email, auto-send and auto-negotiation; approval is required and the daily auto-send cap is zero.
+- The email auto-sender cron is inactive. The reply-monitor cron is active.
+- Production tables `velora_email_suppressions` and `velora_email_delivery_review` are absent from the queried public schema, and the associated suppression RPC is not present in the production routine inventory.
+- Main contains suppression/reconciliation helper code and pending-notification lifecycle tests, but production schema support is missing.
+- PR #85 passes shared-helper tests, not the required actual HTTP-handler route tests for both `velora-email-auto-sender` and `velora-action-dispatcher`. Route-level proof remains blocked.
+- PR #97 adds a fail-closed server pause: only the exact explicit release value allows the sender to proceed. Its CI passes; it is not deployed.
+- No live email was sent during this audit.
+
+### Shopify and commerce
+
+- The private commerce foundation tables exist, but production has 0 Shopify provider connections and 0 Shopify OAuth state rows.
+- The Shopify finalisation migration `20261224180000` is absent from production migration history; `commerce-connection-callback` is not deployed. `commerce-connection-start` is active, but a start function alone is not a complete OAuth lifecycle.
+- The existing `velora-shopify-sync` function is active at version 3; no connected merchant or sync was verified.
+- PR #60 is merged into GitHub main, but its approvals came from a user-associated alternate account rather than an independent security reviewer. Its OAuth migration/callback is not production-deployed; refresh, uninstall/revocation and merchant-isolation behavior are not live-verified.
+- Paystack production currently has 10 pending orders, 0 paid orders and 0 ledger receipts. Merchant approval reported by the user is not proof of end-to-end payment verification.
+- PR #98 combines live-only Paystack webhook/owner reconciliation, provider-confirmed receipt enforcement and the read-only Revenue Operations snapshot. Its exact-head GitHub CI passed, but no Vercel preview was created because the Vercel Hobby build-rate limit was reached.
+
+### Source rights and CanadaBuys
+
+- The exact World Bank Procurement Notice source row is `enabled=false`, `rights_status=open_data`, `health_status=degraded`. The scheduled importer must therefore make no publisher request. Production Edge Function `velora-scheduled-worldbank-discovery` is active at version 17; main-branch source alignment is being restored in PR #99.
+- PR #90 adds registry-rights preflight for scheduled source ingestion and passes exact-head CI.
+- PR #87 adds bounded read-only Grants.gov status verification and passes CI; it is not a production deployment or proof of all Grants.gov opportunities being accessible.
+- PR #96 preserves existing CanadaBuys deadlines when incoming dates/status are missing or malformed and keeps ambiguous records unverified. Its PostgreSQL 17 disposable migration test and full source CI passed. The test is not a production clone or production migration.
+- Source registration, successful API access, active ingestion and verified opportunities are distinct states. Do not claim country coverage from catalog presence.
+
+### Security findings
+
+- Supabase security advisors report 10 SECURITY DEFINER functions executable by authenticated. Read-only inspection found that most of the reviewed functions do check `auth.uid()` and membership or constrain updates to the caller's own rows; do not blanket-revoke them without mapping callers.
+- The production application claim RPCs do not require owner approval stamps; the submission report RPCs accept `receipt_detected` without provider evidence. These are the concrete release-critical database defects addressed by PRs #91 and #98.
+- Leaked-password protection is reported disabled by the Supabase security advisor. This must be reviewed and enabled through an approved security change.
+- Fifteen RLS-enabled tables have no policies in the advisor output. Several are private/service-only; review exposure and intended access table-by-table rather than adding broad policies.
+- The reviewed `SECURITY DEFINER` functions use pinned empty search paths. `record_sector_source_run` checks workspace membership; submission-case sync RPCs filter by the authenticated user's own records.
+- No credential values were read or exposed. No secret values were printed or committed.
+- Dependency advisory coverage, full XSS/CSRF/SSRF testing, production tenant-isolation tests and branch-protection rules are not fully verified.
+
+### Vercel and hosting
+
+- Two Vercel projects exist. The legacy project `velora-intelligence-site` is linked to `odorhenry002/velora-intelligence-site`; the user-facing domain `velora-intelligence-site.vercel.app` is attached to that project and therefore does not establish deployment of the organisation repository.
+- The organisation project `velora-intelligence-site-org` is linked to `velora-intelligence-org/velora-intelligence-site`. Its production-labelled deployment is from branch `security/provider-confirmed-revenue-only` at an older feature-branch SHA, with the project alias `velora-intelligence-site-org.vercel.app`.
+- The organisation project's current-main preview build at SHA `977bf603ca23a3db6f5da5ac448f79ef05c1596d` completed. PR #96 preview build also completed, but SSO protection prevents anonymous functional testing of non-custom domains.
+- PR #98's exact-head Vercel build was blocked by the Hobby build-rate limit; no paid upgrade was requested or purchased.
+- The requested production domain has not been moved between projects. Reassigning it would affect live routing and requires explicit owner approval after release gates pass.
+- No production promotion or deployment was performed.
+
+### Exact-head pull request inventory
+
+| PR | Head SHA | Purpose / current result | CI / review | Disposition |
+|---|---|---|---|---|
+| #99 | `36ef9d6129d0e48a08643aa809bafc10447c9374` | World Bank source-rights gate | Exact-head CI passed; no independent review | Draft; keep |
+| #98 | `9a6a7055de660e19a8f962702b41e2d7316246f2` | Paystack receipt integrity + revenue operations integration | Exact-head CI passed; Vercel preview blocked by build-rate limit; no independent review | Draft; keep |
+| #97 | `6f5ca7655232c4a3bd375f65c32396ee3acb56df` | Fail-closed email pause default | Exact-head CI passed; no independent review | Draft; keep |
+| #96 | `43471b8ce5a80095fba16934b48746d100bf9969` | CanadaBuys deadline/status preservation | Exact-head CI passed; preview build ready but SSO blocks functional test; no independent review | Draft; keep |
+| #91 | `d961ef4d083f91ee240cb9304df4090202220d42` | Owner approval + atomic audit + task claim gates | Exact-head CI and migration tests passed; no independent review | Draft; keep |
+| #90 | `a1f3831137c5cf47c46ca92632aba3ecb65d1c95` | Source rights before scheduled ingestion | Exact-head CI passed; no independent review | Draft; keep |
+| #88 | `4214a8d0cffbdf0ea4f56c17e88d1dea8399297e` | Truthful preparation/provider hardening | Exact-head CI passed; no independent review | Draft; keep |
+| #87 | `ffa83cac70d562357600a8200ba3a3957e0afbd2` | Bounded read-only Grants.gov verification | Exact-head CI passed; no independent review | Draft; keep |
+| #85 | `2f61d5427a10f89ec2a0b03455323407ed0537ee` | Outbound email no-send regression helpers | CI passed; actual route-level HTTP tests still missing; no independent review | Draft; keep as incomplete |
+| #82 | `de7fbf503e928fcb798e774c2a1bc12af1b3d920` | Organisation GitHub Pages health-check hostname | GitHub Actions `action_required`; no jobs ran | Open; owner must approve workflow run |
+| #78 | `038e086de3825289b076164d854bb38415fa584e` | Readiness report | Exact-head CI passed | Open; update with this refresh |
+| #64 | `af92b5c973fec14f5e8dcd6934a6d3d5cd094450` | Evidence-based current-status verifier design | Documentation draft; not an implementation | Keep as design reference |
+| #16 | `3cdf7d087b25586b4610e6001d22b28f07460f88` | Revenue operations build-plan documentation | Non-mergeable; no current implementation evidence | Historical/design reference |
+| #7 | `1df78b2861c3dbe85fcea07df7dbe343b4daf110` | Windows Playwright desktop agent | Non-mergeable; not deployed or operationally verified | Hold; assess against existing browser extension |
+
+Closed as superseded to reduce duplicate branches: #15, #56, #61, #65, #66, #67, #71, #72, #73, #75, #76, #81, #83, #93, #94 and #95. PR #92 was consolidated into #98. PR #57/#58/#59/#62/#63 remain historical closed work; PR #60 is merged but not production-deployed. No pull request was merged by this audit.
+
+### CI evidence and limitations
+
+- #98 exact-head run `51910774688`: provider-revenue migration, general PostgreSQL migration, source validation and Shopify migration/Vault/OAuth checks all passed.
+- #96 exact-head run `51909174293`: CanadaBuys PostgreSQL 17 migration test, source validation, general migration and Shopify jobs passed.
+- #91 exact-head runs `51910361946` and `51910361941`: extension/queue, source, PostgreSQL migration and Shopify jobs passed.
+- #90 run `51910183518`, #97 run `51909804240`, and #99 run `51910564048`: exact-head CI passed.
+- #87 and #88 CI passed; #85 shared-helper tests passed but do not constitute actual HTTP-route proof.
+- #82 run `51867125678` returned `action_required`; no jobs ran.
+- Disposable PostgreSQL tests are useful regression evidence but are not a production-equivalent Supabase clone with real RLS, Vault, grants, extensions, policies and data shape. No production migration has been applied.
+
+### Acceptance criteria status
+
+| # | Criterion | Status |
+|---:|---|---|
+| 1 | Existing app builds successfully | PASS — main and PR #96 static preview builds completed |
+| 2 | Required CI passes on exact release commit | BLOCKED — no approved release commit exists |
+| 3 | Critical/high security issues resolved | BLOCKED — approval and receipt RPC defects remain in production |
+| 4 | Migrations tested against realistic isolated production clone | BLOCKED — only disposable PostgreSQL fixtures; no Supabase staging clone |
+| 5 | Authentication, authorisation and tenant isolation | PARTIAL — multiple owner/member tests pass; production RPC gaps remain |
+| 6 | Suppression enforced at every actual email route | BLOCKED — production suppression/review tables absent; route tests incomplete |
+| 7 | Actual route-level no-send regression tests | BLOCKED — current tests exercise shared helpers, not both HTTP handlers |
+| 8 | Duplicate/concurrent sending prevented | PARTIAL — shared helper tests cover atomic claims/concurrency; route-level proof missing |
+| 9 | Email reconciliation preserves human review/dismissal | PARTIAL — main code and unit tests cover it; production review schema absent |
+| 10 | Shopify OAuth isolated security/integration | PARTIAL — isolated CI passes; production callback/migration and full refresh/uninstall lifecycle absent |
+| 11 | CanadaBuys ambiguous status/deadline preservation | PARTIAL — PostgreSQL 17 regression tests pass; no staging or production application |
+| 12 | Opportunity records have traceable evidence | PARTIAL — evidence fields exist, but 61,283 records are unverified and source coverage remains unassessed |
+| 13 | Application states distinguish prepared/submitted/verified receipt | BLOCKED — production report RPCs accept caller-attested `receipt_detected` |
+| 14 | Payment reporting counts only provider-confirmed payments | BLOCKED — no live receipts; PR #98 not deployed |
+| 15 | Vercel preview passes functional tests | BLOCKED — SSO prevents functional test; PR #98 build-rate limited |
+| 16 | Production deployment has tested rollback | BLOCKED — no rollback rehearsal |
+| 17 | Monitoring, logging and recovery operational | PARTIAL — cron and HTTP response history exists; backup/restore and alerting are unverified |
+| 18 | No unauthorised live actions during testing | PASS — no external email, application, merchant authorisation, purchase or payment initiated |
+
+### Prioritised blockers
+
+**Critical**
+1. Apply neither approval nor receipt migrations to production until realistic staging, rollback and independent review are available; meanwhile keep application execution gated.
+2. Replace production claim/report RPC behavior with approval-stamped claims and independently verified receipt promotion. Current production definitions do not enforce those controls.
+3. Do not enable email automation: production suppression/review schema is absent and actual route-level no-send tests remain incomplete.
+4. Keep automatic application submission disabled; there are zero verified adapters and only two verified routes.
+
+**High**
+1. Resolve Vercel project/domain mismatch. Obtain explicit owner approval before moving `velora-intelligence-site.vercel.app` to the organisation-linked project.
+2. Obtain an accessible preview path or resolve the Vercel build-rate limit without paid upgrades; functional testing remains mandatory.
+3. Complete independent security review and verify GitHub branch protection/required checks.
+4. Complete Shopify callback/finalisation deployment and lifecycle verification only in isolated staging; no real merchant authorisation.
+5. Reconcile the 2,107 deferred preparation jobs and restore the intended worker schedule only after safe claim/approval logic is deployed.
+
+**Medium**
+1. Complete the source registry and country-sector assessment, and only enable sources with explicit rights and health evidence.
+2. Review SECURITY DEFINER grants and RLS findings function-by-function; do not blanket-revoke or broadly open policies.
+3. Establish backup/restore and migration rollback evidence using an approved staging environment.
+4. Measure throughput, latency and resource limits before setting daily search or application targets.
+
+### Required approvals before release
+
+- Independent security/code review for each release PR.
+- Owner approval to move the production Vercel domain from the legacy personal-repository project to the organisation-linked project.
+- Approval for any staging resource that may incur cost.
+- Explicit approval for production migrations and deployment after staging/rollback gates pass.
+- Separate approval for live merchant authorisation, real email sending, application submission and any legal/financial commitment.
+
+
+## Historical baseline (superseded by current audit refresh)
 
 - Repository: `velora-intelligence-org/velora-intelligence-site`
 - Default branch: `main`
@@ -21,7 +204,7 @@
 - Branch protection: **NOT VERIFIED**; GitHub API returned 403 to the current token.
 - No live email, application, merchant authorisation, purchase, payment, or legal action was initiated.
 
-## Repository and pull request report
+## Historical PR snapshot (superseded by current PR inventory above)
 
 | PR | Current state | Exact head SHA | Base/head | CI | Security/merge assessment | Disposition |
 |---|---|---|---|---|---|---|
