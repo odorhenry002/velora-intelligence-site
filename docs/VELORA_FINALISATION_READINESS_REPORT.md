@@ -92,7 +92,7 @@ Registry health, enabled state, rights status, recent source runs and verified o
 
 - Supabase security advisor reports 10 SECURITY DEFINER functions executable by authenticated users and 15 RLS-enabled tables without policies. Catalog ACL checks on the inspected no-policy tables show no anon/authenticated grants, consistent with service-role-only use; this is not a blanket finding of exploitable exposure. Review each function/caller individually.
 - Leaked-password protection is disabled and remains a security configuration item.
-- No production-equivalent staging database, production backup/restore rehearsal, rollback rehearsal or end-to-end Vercel preview is evidenced.
+- No production-equivalent staging database is available. The only second Supabase project (`rygyzynieemdsuwfaaim`) is ACTIVE_HEALTHY but its public schema has zero tables; it is not a production clone. No production backup/restore rehearsal, rollback rehearsal or end-to-end Vercel preview accessible outside SSO is evidenced.
 - No branch-protection/ruleset verification or independent security review of the current release PRs is evidenced.
 
 ### Current PR disposition
