@@ -131,20 +131,6 @@ insert into public.sector_source_registry(
  'global',array['NG'],array['en'],60,'one-request-per-minute'
 );
 
-insert into public.sector_source_registry(
- id,organization_id,sector,source_name,source_type,source_url,access_mode,terms_url,
- enabled,health_status,last_checked_at,last_success_at,last_error,created_by,
- rights_status,permitted_fields,coverage_scope,country_codes,language_codes,
- refresh_interval_minutes,rate_limit_policy
-) values (
- '44444444-4444-4444-8444-444444444444',
- '11111111-1111-4111-8111-111111111111',
- 'technology','Legacy trusted source','public_feed','https://example.org/legacy-feed',
- 'public_no_key','https://example.org/terms',true,'healthy',now(),now(),null,
- 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','open_data',array['title','deadline'],
- 'global',array['NG'],array['en'],60,'one-request-per-minute'
-);
-
 \ir ../migrations/20261226200000_protect_opportunity_verification_and_source_rights.sql
 \ir ../migrations/20261226210000_snapshot_and_reset_unproven_opportunity_verification.sql
 
