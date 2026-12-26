@@ -563,6 +563,8 @@ insert into public.global_sales_prospects(
   'Verified Example Ltd','public-contact@example.org','public_business_contact',
   'verified','approved_to_contact','https://example.org/contact'
 );
+grant all on public.global_sales_prospects, public.velora_email_suppressions,
+  public.velora_communication_policies to service_role;
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
 do $trusted_enqueue_positive$
