@@ -407,6 +407,10 @@ check("receipt metrics distinguish human attestations from independently verifie
   assert.match(receiptVerificationLedger, /0::bigint as confirmed_submissions/);
   assert.match(receiptVerificationLedger, /confirmed_submissions remains zero until independently verified receipt evidence/);
   assert.match(applicationEngine, /Submitted \(self-attested; not independently verified\)/);
+  assert.match(applicationEngine, /SUBMITTED \/ INTERVIEW \/ WON \(STATUS ONLY\)/);
+  assert.match(globalOperations, /id="independentlyVerifiedReceiptsPerMin"/);
+  assert.match(globalOperations, /\$\('independentlyVerifiedReceiptsPerMin'\)/);
+  assert.doesNotMatch(globalOperations, /\$\('verifiedSubmissionsPerMin'\)/);
 });
 
 
