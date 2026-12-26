@@ -9,8 +9,8 @@ select is((select prosecdef from pg_proc where proname='finalize_ted_import_run'
 select is((select prosecdef from pg_proc where proname='finalize_worldbank_import_run'),true,'World Bank finalizer is SECURITY DEFINER');
 select ok((select proconfig @> array['search_path=""'] from pg_proc where proname='finalize_ted_import_run'),'TED finalizer pins empty search_path');
 select ok((select proconfig @> array['search_path=""'] from pg_proc where proname='finalize_worldbank_import_run'),'World Bank finalizer pins empty search_path');
-select throws_ok($$select public.finalize_ted_import_run(null,null,null,null,0,0,0,'running',null,0,0,0,0,0,'{}'::jsonb)$$,'42501','service_role is required','TED finalizer rejects non-service invocation');
-select throws_ok($$select public.finalize_worldbank_import_run(null,'[]'::jsonb,0,0,0,0,0,'{}'::jsonb)$$,'42501','service_role is required','World Bank finalizer rejects non-service invocation');
+select throws_ok($query$select public.finalize_ted_import_run(null,null,null,null,0,0,0,'running',null,0,0,0,0,0,'{}'::jsonb)$query$,'42501','service_role is required','TED finalizer rejects non-service invocation');
+select throws_ok($query$select public.finalize_worldbank_import_run(null,'[]'::jsonb,0,0,0,0,0,'{}'::jsonb)$query$,'42501','service_role is required','World Bank finalizer rejects non-service invocation');
 select pg_catalog.set_config('request.jwt.claim.role','service_role',true);
 insert into public.sector_source_registry(organization_id,source_name,source_url,enabled,rights_status,health_status)
 values('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','TED Europe public procurement Search API','https://api.ted.europa.eu/v3/notices/search',true,'open_data','degraded');
@@ -43,23 +43,23 @@ select is((public.finalize_worldbank_import_run(
  '[{"id":"WB-ATOMIC-1","title":"Atomic Procurement Test","source_url":"https://projects.worldbank.org/en/projects-operations/procurement-detail/WB-ATOMIC-1"}]'::jsonb,
  1,1,1,0,0,'{"window_records":1}'::jsonb)->>'idempotent')::boolean,true,'World Bank finalizer retry is idempotent');
 
-create function public.fail_worldbank_success_update() returns trigger language plpgsql as $
+create function public.fail_worldbank_success_update() returns trigger language plpgsql as $trigger$
 begin
  if new.id='30000000-0000-0000-0000-000000000002'::uuid and new.status='succeeded' then
   raise exception 'fixture run ledger failure';
  end if;
  return new;
-end $;
+end $trigger$;
 create trigger fail_worldbank_success_update before update on public.sector_source_runs
 for each row execute function public.fail_worldbank_success_update();
 insert into public.sector_source_runs(id,organization_id,source_name,importer_key,status)
 values('30000000-0000-0000-0000-000000000002','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','World Bank Group Procurement Notice dataset','worldbank','running');
 insert into public.sector_opportunities(organization_id,sector,opportunity_type,title,source_name,source_url,source_record_id,duplicate_key)
 values('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector','World Bank test','Rollback Procurement Test','World Bank Group Procurement Notice dataset','https://projects.worldbank.org/en/projects-operations/procurement-detail/WB-ROLLBACK-1','WB-ROLLBACK-1','WB:ROLLBACK:1');
-select throws_ok($select public.finalize_worldbank_import_run(
+select throws_ok($query$select public.finalize_worldbank_import_run(
  '30000000-0000-0000-0000-000000000002',
  '[{"id":"WB-ROLLBACK-1","title":"Rollback Procurement Test","source_url":"https://projects.worldbank.org/en/projects-operations/procurement-detail/WB-ROLLBACK-1"}]'::jsonb,
- 1,1,1,0,0,'{"window_records":1}'::jsonb)$,'P0001','fixture run ledger failure','World Bank finalizer propagates a later ledger failure');
+ 1,1,1,0,0,'{"window_records":1}'::jsonb)$query$,'P0001','fixture run ledger failure','World Bank finalizer propagates a later ledger failure');
 select is((select source_verified from public.sector_opportunities where source_record_id='WB-ROLLBACK-1'),false,'provenance rolls back when run finalization fails');
 select is((select status from public.sector_source_runs where id='30000000-0000-0000-0000-000000000002'),'running','run remains running after transaction rollback');
 
