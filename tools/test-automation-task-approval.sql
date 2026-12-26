@@ -112,14 +112,15 @@ begin
 end $$;
 
 GRANT USAGE ON SCHEMA public TO service_role;
+RESET ROLE;
+SELECT id AS application_job_id FROM public.automation_jobs WHERE task_family='application_submission' LIMIT 1 \gset
+SELECT id AS submission_job_id FROM public.automation_jobs WHERE task_family='submission_execution' LIMIT 1 \gset
 SET ROLE service_role;
 SELECT public.velora_decide_automation_job_approval(
-  (SELECT id FROM public.automation_jobs WHERE task_family='application_submission' LIMIT 1),
-  :'user_id',true,'Approved in isolated test fixture'
+  :'application_job_id', :'user_id',true,'Approved in isolated test fixture'
 );
 SELECT public.velora_decide_automation_job_approval(
-  (SELECT id FROM public.automation_jobs WHERE task_family='submission_execution' LIMIT 1),
-  :'user_id',true,'Approved in isolated test fixture'
+  :'submission_job_id', :'user_id',true,'Approved in isolated test fixture'
 );
 RESET ROLE;
 DO $audit$
