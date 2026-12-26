@@ -15,6 +15,7 @@ The tracked TED and World Bank Edge Function files were first compared with the 
 - The health update is an UPDATE scoped to the existing organization/source/endpoint row and requires `enabled=true` plus `rights_status='open_data'`.
 - It does not create a registry row, re-enable a source, or rewrite administrator-controlled rights.
 - The catch path no longer upserts a disabled/degraded registry row for every possible failure. Internal database/persistence failures therefore do not masquerade as publisher outages or mutate the permission gate.
+- A publisher fetch/HTTP/response-validation failure may set health to degraded, but only behind an explicit `publisherFetchFailed` guard; it never disables the source.
 - If the registry permission gate changes before finalization, the health update affects no row and the invocation fails closed.
 
 ### World Bank — `supabase/functions/velora-scheduled-worldbank-discovery/index.ts`
@@ -52,13 +53,15 @@ The draft:
 - negative title mismatch and URL mismatch;
 - preservation of unassessed applicant eligibility.
 
-The test is intended to run after the draft SQL has been installed in an isolated local test database. It has **not** been run in this session. No production DDL or data was changed.
+The test is intended to run after the draft SQL has been installed in an isolated local test database. It has **not** been run in this session.
+
+`supabase/tests/source_importer_ordering_test.ts` adds four Deno source-level regression tests for TED ordering/permission-field preservation and World Bank provenance call ordering. Run with `deno test --allow-read supabase/tests/source_importer_ordering_test.ts`. Deno was not available in this session, so this test file was committed but not executed. No production DDL or data was changed.
 
 ## Required verification before merge/deployment
 
 1. Generate a proper timestamped migration using the repository's Supabase CLI workflow; move the reviewed SQL from `docs/drafts` into `supabase/migrations`.
 2. Run the migration on an isolated local database and execute `supabase test db`; require all 13 pgTAP assertions to pass.
-3. Add/execute a TED source-level regression test proving health update ordering and proving the catch path cannot rewrite source permission/enablement.
+3. Run `deno test --allow-read supabase/tests/source_importer_ordering_test.ts` and require all four source-level assertions to pass.
 4. Run TypeScript/Deno checks for both updated Edge Functions.
 5. Verify the new RPC's owner, empty search path and effective grants in the local database; run Supabase security advisors.
 6. Review the deployment sequence and confirm the World Bank importer is not left running with an incompatible RPC signature.
