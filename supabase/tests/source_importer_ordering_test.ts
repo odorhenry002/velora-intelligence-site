@@ -55,8 +55,8 @@ Deno.test("World Bank provenance RPC follows persistence and run finalization", 
 
   assert(opportunityWrite >= 0, "opportunity persistence call exists");
   assert(evidenceWrite > opportunityWrite, "publisher evidence follows opportunity persistence");
-  assert(runSuccess > evidenceWrite, "source-run success follows publisher evidence");
-  assert(provenanceCall > runSuccess, "provenance RPC follows successful run finalization");
+  assert(provenanceCall > evidenceWrite, "provenance RPC follows publisher evidence");
+  assert(runSuccess > provenanceCall, "source-run success follows successful provenance finalization");
   assert(!source.includes("p_notice_ids:"), "legacy ID-only RPC is not called");
   assert(
     source.includes('startsWith("https://projects.worldbank.org/")'),
