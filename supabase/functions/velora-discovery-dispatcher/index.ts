@@ -8,7 +8,7 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? (() => {
 })();
 const SCHEDULER_KEY = (() => { try { return String(JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").velora_scheduler ?? ""); } catch { return ""; } })();
 const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
-const ORIGIN = "https://odorhenry002.github.io";
+const ORIGIN = "https://velora-intelligence-site.vercel.app";
 const PROTECTED_IMPORTERS = {
   ted: { slug: "velora-scheduled-ted-discovery" },
   worldbank: { slug: "velora-scheduled-worldbank-discovery" }

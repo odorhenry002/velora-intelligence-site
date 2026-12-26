@@ -128,3 +128,10 @@ Deno.test("TED and World Bank can recover an enabled degraded source without byp
     assert(source.includes('rights_status !== "open_data"') || source.includes('rights_status!=="open_data"'), "degraded recovery still requires approved open-data rights");
   }
 });
+
+
+Deno.test("manual discovery dispatcher permits the current production Vercel origin", async () => {
+  const source = await Deno.readTextFile(new URL("../functions/velora-discovery-dispatcher/index.ts", import.meta.url));
+  assert(source.includes('const ORIGIN = "https://velora-intelligence-site.vercel.app"'), "dispatcher CORS and origin checks target the current production site");
+  assert(!source.includes("https://odorhenry002.github.io"), "retired GitHub Pages origin is not the active dispatcher origin");
+});
