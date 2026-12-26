@@ -390,6 +390,21 @@ check("scheduled application preparation checks a service-role-only profile gate
   assert.match(preparationGateMigration, /grant execute on function public\.velora_application_preparation_is_enabled\(\) to service_role/i);
 });
 
+
+check("receipt metrics distinguish human attestations from independently verified receipts", () => {
+  assert.match(applicationCommand, /User-attested submissions/);
+  assert.match(applicationCommand, /const independentlyVerified=0/);
+  assert.match(applicationCommand, /No independently verified receipts are available/);
+  assert.match(globalOperations, /const verifiedRecent=\[\]/);
+  assert.match(globalOperations, /Independently verified receipts/);
+  assert.match(receiptVerificationLedger, /enable row level security/i);
+  assert.match(receiptVerificationLedger, /revoke all .* from public, anon, authenticated/i);
+  assert.match(receiptVerificationLedger, /grant select, insert, update, delete .* to service_role/i);
+  assert.match(receiptVerificationLedger, /independently_verified/);
+  assert.match(receiptVerificationLedger, /evidence_sha256 is not null and verification_method is not null/);
+  assert.match(applicationEngine, /Submitted \\(self-attested; not independently verified\\)/);
+});
+
 console.log("Velora source contract checks passed: " + checks.length);
 for (const name of checks) console.log("PASS " + name);
 
