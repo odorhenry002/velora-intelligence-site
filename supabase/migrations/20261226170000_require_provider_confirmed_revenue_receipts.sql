@@ -83,7 +83,7 @@ begin
   elsif new.status = 'verified' then
     new.verified_at := coalesce(new.verified_at, now());
     if actor_role <> 'service_role' then
-      new.verified_by := auth.uid();
+      new.verified_by := coalesce(auth.uid(), new.verified_by);
     end if;
   else
     new.verified_at := null;
