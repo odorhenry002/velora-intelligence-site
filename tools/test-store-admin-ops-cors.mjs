@@ -5,6 +5,7 @@ const source = readFileSync(new URL("../supabase/functions/store-admin-ops/index
 
 test("store admin CORS uses exact approved production and preview origins", () => {
   assert.match(source, /https:\/\/velora-intelligence-site\.vercel\.app/);
+  assert.match(source, /https:\/\/velora-intelligence-site-org\.vercel\.app/);
   assert.match(source, /https:\/\/velora-intelligence-org\.github\.io/);
   assert.match(source, /https:\/\/velora-intelligence-site\.netlify\.app/);
   assert.match(source, /ALLOWED_ORIGINS\.has\(origin\)/);
