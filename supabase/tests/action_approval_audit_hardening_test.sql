@@ -489,7 +489,9 @@ insert into public.velora_communication_policies(
   approval_required_for_external_messages,max_auto_emails_per_day
 ) values (
   '11111111-1111-4111-8111-111111111111',true,true,false,false,1
-);
+) on conflict (organization_id) do update set
+  email_enabled=true,auto_send_enabled=true,auto_negotiate_enabled=false,
+  approval_required_for_external_messages=false,max_auto_emails_per_day=1;
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
 insert into public.velora_action_requests(
