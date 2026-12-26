@@ -53,6 +53,7 @@ test("member-created source registry entries cannot claim reuse rights", () => {
   assert.match(migration, /new\.health_status := 'not_tested'/);
   assert.match(migration, /new\.enabled := false/);
   assert.match(migration, /new\.access_mode := 'manual'/);
+  assert.match(migration, /new\.created_by := auth\.uid\(\)/);
   assert.match(migration, /new\.coverage_scope := 'unspecified'/);
   assert.match(migration, /new\.last_success_at := null/);
   assert.match(migration, /Source identity, access and reuse rights are controlled by trusted administrators/);
