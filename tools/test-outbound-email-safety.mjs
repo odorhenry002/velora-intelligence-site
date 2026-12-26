@@ -170,3 +170,17 @@ test("manual dispatcher CORS is restricted to known Velora origins", async () =>
   assert.doesNotMatch(source, /Access-Control-Allow-Origin["']\s*:\s*["']\*["']/);
   assert.match(source, /if\(origin&&!ALLOWED_ORIGINS\.has\(origin\)\)/);
 });
+
+test("negotiation history failures are reported after confirmed send without retry", async () => {
+  const source = await readFile("supabase/functions/velora-action-dispatcher/index.ts", "utf8");
+  const finalizer = source.indexOf('db.rpc("velora_finalize_action_email_send"');
+  const history = source.indexOf('db.from("velora_negotiation_threads").upsert');
+  const response = source.indexOf("negotiationHistoryWarning?");
+  assert.ok(finalizer >= 0 && history > finalizer && response > history,
+    "negotiation history must be written only after atomic send finalization");
+  assert.match(source, /error:threadError/);
+  assert.match(source, /error:messageError/);
+  assert.match(source, /Do not resend; reconcile the conversation history manually/);
+  assert.match(source, /ok:true,result,\.\.\.\(negotiationHistoryWarning\?/,
+    "history persistence failure must be returned as a warning, not a send failure");
+});
