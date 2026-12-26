@@ -198,7 +198,7 @@ Deno.test("World Bank reports failed run-ledger compensation without masking imp
     new URL("../functions/velora-scheduled-worldbank-discovery/index.ts", import.meta.url),
   );
   const catchStart = source.indexOf("} catch(e)");
-  const catchEnd = source.indexOf("\\n  }\\n })", catchStart);
+  const catchEnd = source.indexOf("\n  }\n })", catchStart);
   const catchBlock = source.slice(catchStart, catchEnd);
   assert(catchStart >= 0 && catchEnd > catchStart, "World Bank catch path exists");
   assert(catchBlock.includes("captureRunLedgerFailure"), "World Bank catch path captures secondary ledger failures");
