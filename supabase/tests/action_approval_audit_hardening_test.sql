@@ -30,6 +30,27 @@ create table public.velora_communication_policies (
   approval_required_for_external_messages boolean not null default true,
   max_auto_emails_per_day integer not null default 0
 );
+
+-- Trusted business-outreach enqueue fixture tables. The function must validate
+-- the real prospect and suppression rows rather than trusting caller flags.
+create table public.global_sales_prospects (
+  id uuid primary key,
+  organization_id uuid not null references public.organizations(id),
+  company_name text,
+  email text,
+  contact_basis text not null,
+  verification_status text not null,
+  lead_status text not null,
+  source_url text
+);
+create table public.velora_email_suppressions (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id),
+  email_normalized text not null,
+  status text not null default 'active',
+  hold_until timestamptz
+);
+
 create table public.velora_action_requests (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id),
@@ -99,6 +120,7 @@ insert into public.organization_members(organization_id,user_id) values
  ('11111111-1111-4111-8111-111111111111','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
 
 \ir ../migrations/20261226180000_harden_action_approval_and_audit.sql
+\ir ../migrations/20261226190000_trusted_business_outreach_enqueue.sql
 
 -- A member's forged approval/execution values are neutralized on INSERT.
 set role authenticated;
@@ -521,3 +543,134 @@ begin
     raise exception 'FAIL: automatic authorization table is directly mutable by application roles';
   end if;
 end $regression_block_14$;
+
+
+-- Dedicated enqueue tests: only an independently verified, approved public
+-- business contact may receive low-risk automated outreach.
+insert into public.velora_communication_policies(
+  organization_id,email_enabled,auto_send_enabled,auto_negotiate_enabled,
+  approval_required_for_external_messages,max_auto_emails_per_day
+) values (
+  '11111111-1111-4111-8111-111111111111',true,true,false,false,2
+) on conflict (organization_id) do update set
+  email_enabled=true,auto_send_enabled=true,auto_negotiate_enabled=false,
+  approval_required_for_external_messages=false,max_auto_emails_per_day=2;
+insert into public.global_sales_prospects(
+  id,organization_id,company_name,email,contact_basis,verification_status,lead_status,source_url
+) values (
+  '77777777-7777-4777-8777-777777777777',
+  '11111111-1111-4111-8111-111111111111',
+  'Verified Example Ltd','public-contact@example.org','public_business_contact',
+  'verified','approved_to_contact','https://example.org/contact'
+);
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+do $trusted_enqueue_positive$
+declare v_result jsonb; v_action uuid;
+begin
+  v_result := public.velora_enqueue_trusted_business_outreach(
+    '11111111-1111-4111-8111-111111111111',
+    '77777777-7777-4777-8777-777777777777',
+    'Partnership introduction',
+    'Hello, we would like to introduce our business and explore whether a public partnership conversation may be useful.',
+    'test-enqueue-key-0001'
+  );
+  v_action := (v_result->>'action_id')::uuid;
+  if v_result->>'queued' <> 'true' or v_result->>'already_exists' <> 'false'
+     or not exists(select 1 from public.velora_action_requests a
+       join public.velora_auto_email_authorizations z on z.action_request_id=a.id
+       where a.id=v_action and a.status='queued' and a.action_type='email'
+         and a.application_id is null and a.requires_human_approval=false
+         and z.category='business_outreach') then
+    raise exception 'FAIL: trusted business outreach was not safely queued and authorized';
+  end if;
+  v_result := public.velora_enqueue_trusted_business_outreach(
+    '11111111-1111-4111-8111-111111111111',
+    '77777777-7777-4777-8777-777777777777',
+    'Partnership introduction',
+    'Hello, we would like to introduce our business and explore whether a public partnership conversation may be useful.',
+    'test-enqueue-key-0001'
+  );
+  if v_result->>'already_exists' <> 'true' or (v_result->>'action_id')::uuid <> v_action then
+    raise exception 'FAIL: idempotent retry created a duplicate action';
+  end if;
+end
+$trusted_enqueue_positive$;
+
+do $trusted_enqueue_negative$
+declare v_count integer;
+begin
+  select count(*) into v_count from public.velora_action_requests
+    where payload->>'auto_send_category'='business_outreach';
+  begin
+    perform public.velora_enqueue_trusted_business_outreach(
+      '11111111-1111-4111-8111-111111111111',
+      '77777777-7777-4777-8777-777777777777',
+      'Pricing discussion','We can discuss pricing and contract terms after reviewing your requirements.',
+      'test-enqueue-key-0002'
+    );
+    raise exception 'FAIL: pricing/contract content bypassed human review';
+  exception when insufficient_privilege then null;
+  end;
+  update public.global_sales_prospects set lead_status='do_not_contact'
+    where id='77777777-7777-4777-8777-777777777777';
+  begin
+    perform public.velora_enqueue_trusted_business_outreach(
+      '11111111-1111-4111-8111-111111111111',
+      '77777777-7777-4777-8777-777777777777',
+      'Partnership introduction',
+      'Hello, we would like to introduce our business and explore whether a public partnership conversation may be useful.',
+      'test-enqueue-key-0003'
+    );
+    raise exception 'FAIL: do-not-contact prospect was enqueued';
+  exception when insufficient_privilege then null; end;
+  update public.global_sales_prospects set lead_status='approved_to_contact'
+    where id='77777777-7777-4777-8777-777777777777';
+  insert into public.velora_email_suppressions(organization_id,email_normalized)
+  values ('11111111-1111-4111-8111-111111111111','public-contact@example.org');
+  begin
+    perform public.velora_enqueue_trusted_business_outreach(
+      '11111111-1111-4111-8111-111111111111',
+      '77777777-7777-4777-8777-777777777777',
+      'Partnership introduction',
+      'Hello, we would like to introduce our business and explore whether a public partnership conversation may be useful.',
+      'test-enqueue-key-0004'
+    );
+    raise exception 'FAIL: suppressed recipient was enqueued';
+  exception when insufficient_privilege then null; end;
+  delete from public.velora_email_suppressions;
+  update public.velora_communication_policies set approval_required_for_external_messages=true
+    where organization_id='11111111-1111-4111-8111-111111111111';
+  begin
+    perform public.velora_enqueue_trusted_business_outreach(
+      '11111111-1111-4111-8111-111111111111',
+      '77777777-7777-4777-8777-777777777777',
+      'Partnership introduction',
+      'Hello, we would like to introduce our business and explore whether a public partnership conversation may be useful.',
+      'test-enqueue-key-0005'
+    );
+    raise exception 'FAIL: workspace human-approval policy was bypassed';
+  exception when insufficient_privilege then null; end;
+  if (select count(*) from public.velora_action_requests
+      where payload->>'auto_send_category'='business_outreach') <> v_count + 1 then
+    raise exception 'FAIL: a rejected enqueue attempt created an action';
+  end if;
+end
+$trusted_enqueue_negative$;
+reset role;
+
+do $trusted_enqueue_permissions$
+begin
+  if has_function_privilege('authenticated',
+    'public.velora_enqueue_trusted_business_outreach(uuid,uuid,text,text,text)','EXECUTE')
+     or has_function_privilege('anon',
+    'public.velora_enqueue_trusted_business_outreach(uuid,uuid,text,text,text)','EXECUTE') then
+    raise exception 'FAIL: client role can invoke trusted enqueue';
+  end if;
+  if has_table_privilege('authenticated','public.velora_auto_email_enqueue_keys','SELECT')
+     or has_table_privilege('service_role','public.velora_auto_email_enqueue_keys','INSERT') then
+    raise exception 'FAIL: enqueue key table has direct role access';
+  end if;
+end
+$trusted_enqueue_permissions$;
+
