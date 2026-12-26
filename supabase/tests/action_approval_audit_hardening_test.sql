@@ -1,0 +1,188 @@
+\set ON_ERROR_STOP on
+-- Disposable PostgreSQL 17 regression test. Never run against production.
+create role anon nologin;
+create role authenticated nologin;
+create role service_role nologin bypassrls;
+
+create schema auth;
+create function auth.uid() returns uuid language sql stable as $$
+  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+$$;
+create function auth.role() returns text language sql stable as $$
+  select nullif(current_setting('request.jwt.claim.role', true), '')
+$$;
+
+create table public.organizations (
+  id uuid primary key,
+  owner_id uuid not null,
+  created_at timestamptz not null default now()
+);
+create table public.organization_members (
+  organization_id uuid not null references public.organizations(id),
+  user_id uuid not null,
+  primary key (organization_id,user_id)
+);
+create table public.velora_action_requests (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id),
+  created_by uuid not null,
+  application_id uuid,
+  action_type text not null,
+  status text not null default 'pending_approval',
+  title text not null,
+  recipient text,
+  subject text,
+  message_body text,
+  target_url text,
+  payload jsonb not null default '{}'::jsonb,
+  risk_level text not null default 'normal',
+  requires_human_approval boolean not null default true,
+  approved_by uuid,
+  approved_at timestamptz,
+  executed_at timestamptz,
+  result jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table public.velora_action_audit (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id),
+  action_request_id uuid references public.velora_action_requests(id),
+  actor_id uuid not null,
+  event_type text not null,
+  details jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+alter table public.organizations enable row level security;
+alter table public.organization_members enable row level security;
+alter table public.velora_action_requests enable row level security;
+alter table public.velora_action_audit enable row level security;
+
+create policy org_member_select on public.organization_members for select to authenticated
+  using (user_id = (select auth.uid()));
+create policy action_member_select on public.velora_action_requests for select to authenticated
+  using (exists (select 1 from public.organization_members m where m.organization_id=organization_id and m.user_id=(select auth.uid())));
+create policy action_member_insert on public.velora_action_requests for insert to authenticated
+  with check (created_by=(select auth.uid()) and exists (select 1 from public.organization_members m where m.organization_id=organization_id and m.user_id=(select auth.uid())));
+create policy action_owner_update on public.velora_action_requests for update to authenticated
+  using (exists (select 1 from public.organizations o where o.id=organization_id and o.owner_id=(select auth.uid())))
+  with check (exists (select 1 from public.organizations o where o.id=organization_id and o.owner_id=(select auth.uid())));
+create policy audit_member_select on public.velora_action_audit for select to authenticated
+  using (exists (select 1 from public.organization_members m where m.organization_id=organization_id and m.user_id=(select auth.uid())));
+create policy "members create action audit" on public.velora_action_audit for insert to authenticated
+  with check (actor_id=(select auth.uid()));
+
+grant usage on schema auth to authenticated;
+grant execute on function auth.uid(), auth.role() to authenticated;
+grant select on public.organizations, public.organization_members to authenticated;
+grant select,insert,update on public.velora_action_requests to authenticated;
+grant select,insert,update,delete,truncate,references,trigger on public.velora_action_audit to authenticated;
+grant select,insert,update,delete,truncate,references,trigger on public.velora_action_requests to anon;
+grant select,insert,update,delete,truncate,references,trigger on public.velora_action_audit to anon;
+grant all on public.velora_action_requests, public.velora_action_audit to service_role;
+
+insert into public.organizations(id,owner_id)
+values ('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+insert into public.organization_members(organization_id,user_id) values
+ ('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+ ('11111111-1111-4111-8111-111111111111','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+
+\ir ../migrations/20261226180000_harden_action_approval_and_audit.sql
+
+-- A member's forged approval/execution values are neutralized on INSERT.
+set role authenticated;
+select set_config('request.jwt.claim.role','authenticated',false);
+select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',false);
+insert into public.velora_action_requests(
+  id,organization_id,created_by,action_type,title,status,requires_human_approval,
+  approved_by,approved_at,executed_at,result
+) values (
+  '22222222-2222-4222-8222-222222222222',
+  '11111111-1111-4111-8111-111111111111',
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  'email','Forged request','approved',false,
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',now(),now(),'{"sent":true}'::jsonb
+);
+
+do $$
+begin
+  if not exists (
+    select 1 from public.velora_action_requests
+    where id='22222222-2222-4222-8222-222222222222'
+      and status='pending_approval'
+      and requires_human_approval is true
+      and approved_by is null and approved_at is null
+      and executed_at is null and result is null
+  ) then raise exception 'FAIL: client-supplied approval metadata was not neutralized'; end if;
+
+  if has_table_privilege('authenticated','public.velora_action_requests','TRUNCATE')
+     or has_table_privilege('authenticated','public.velora_action_audit','TRUNCATE')
+     or has_table_privilege('anon','public.velora_action_requests','TRUNCATE')
+     or has_table_privilege('anon','public.velora_action_audit','TRUNCATE') then
+    raise exception 'FAIL: anon/authenticated retain TRUNCATE';
+  end if;
+
+  begin
+    insert into public.velora_action_audit(organization_id,action_request_id,actor_id,event_type,details)
+    values ('11111111-1111-4111-8111-111111111111',
+      '22222222-2222-4222-8222-222222222222',
+      'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','human_approved','{"forged":true}');
+    raise exception 'FAIL: member inserted protected audit event';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+-- The trigger records request creation even though the client cannot write audit rows.
+do $$
+begin
+  if not exists (
+    select 1 from public.velora_action_audit
+    where action_request_id='22222222-2222-4222-8222-222222222222'
+      and event_type='action_requested'
+      and actor_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+  ) then raise exception 'FAIL: request creation audit event missing'; end if;
+end $$;
+
+-- Only the owner can approve; the transition automatically creates the audit event.
+set role authenticated;
+select set_config('request.jwt.claim.role','authenticated',false);
+select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
+update public.velora_action_requests
+set status='approved', approved_by=auth.uid(), approved_at=now()
+where id='22222222-2222-4222-8222-222222222222';
+do $$
+begin
+  if not exists (
+    select 1 from public.velora_action_audit
+    where action_request_id='22222222-2222-4222-8222-222222222222'
+      and event_type='human_approved'
+      and actor_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  ) then raise exception 'FAIL: owner approval audit event missing'; end if;
+
+  begin
+    update public.velora_action_requests set message_body='tampered after approval'
+    where id='22222222-2222-4222-8222-222222222222';
+    raise exception 'FAIL: approved action content was mutable';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+select public.velora_record_policy_audit(
+  '11111111-1111-4111-8111-111111111111',
+  '{"email_enabled":false}'::jsonb
+);
+reset role;
+
+do $$
+begin
+  if not exists (
+    select 1 from public.velora_action_audit
+    where event_type='communication_policy_updated'
+      and organization_id='11111111-1111-4111-8111-111111111111'
+      and actor_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  ) then raise exception 'FAIL: owner policy audit RPC did not record event'; end if;
+end $$;
+
+select 'PASS: action approval and audit integrity regression tests' as result;
