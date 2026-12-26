@@ -41,6 +41,8 @@ test("owner review RPC requires evidence and cannot change system verification",
   assert.match(migration, /set eligibility_status = v_eligibility,[\s\S]*?status = v_status/);
   assert.doesNotMatch(migration, /set source_verified\s*=/);
   assert.match(migration, /sector_opportunity_review_events/);
+  assert.match(migration, /Opportunity review audit is append-only/);
+  assert.match(migration, /trg_sector_opportunity_review_events_no_truncate/);
 });
 
 test("member-created source registry entries cannot claim reuse rights", () => {
