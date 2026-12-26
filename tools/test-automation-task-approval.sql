@@ -217,7 +217,7 @@ INSERT INTO public.automation_jobs(
   '[]'::jsonb,'{"execution_state":"awaiting_human_approval"}'::jsonb,'waiting_human',50,true,'rollback-fixture','application_submission'
 );
 CREATE FUNCTION public.fail_selected_approval_audit()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.job_id='99999999-9999-4999-8999-999999999999'::uuid THEN
     RAISE EXCEPTION 'forced audit insert failure';
