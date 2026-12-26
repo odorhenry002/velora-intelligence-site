@@ -137,6 +137,7 @@ begin
     -- A member may suggest a source, but cannot grant it reuse rights.
     new.rights_status := 'unreviewed';
     new.permitted_fields := array[]::text[];
+    new.access_mode := 'manual';
     new.enabled := false;
     new.health_status := 'not_tested';
     new.last_checked_at := null;
