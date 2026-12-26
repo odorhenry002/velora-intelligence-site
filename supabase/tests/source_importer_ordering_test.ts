@@ -137,14 +137,7 @@ Deno.test("TED reports failed run-ledger compensation without masking the import
   assert(catchStart >= 0 && catchEnd > catchStart, "TED finalization catch path exists");
   assert(catchBlock.includes("captureRunLedgerFailure"), "catch path delegates compensation to the failure-capture helper");
   assert(catchBlock.includes("runLedgerFailure = await captureRunLedgerFailure"), "secondary ledger failure is retained separately");
-  const helperStart = source.indexOf("async function captureRunLedgerFailure(");
-  const helperEnd = source.indexOf("\nfunction classify(", helperStart);
-  const helper = source.slice(helperStart, helperEnd);
-  assert(helperStart >= 0 && helperEnd > helperStart, "failure-capture helper is defined");
-  assert(helper.includes("await writeFailure()"), "helper awaits the database write");
-  assert(helper.includes("if (!error) return null"), "successful compensation is represented without an error");
-  assert(helper.includes("catch (error)"), "rejected database writes are caught rather than masking the importer failure");
-  assert(helper.includes("TED run failure update rejected unexpectedly."), "non-Error rejections receive a safe fallback");
+  assert(source.includes('import { captureRunLedgerFailure } from "./run-ledger.ts"'), "importer uses the independently tested compensation helper");
   assert(
     source.includes("run_ledger_update_error: runLedgerFailure"),
     "error response discloses when the corrective run-ledger update failed",
