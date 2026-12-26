@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 create extension if not exists pgcrypto;
 do $roles$
 begin
