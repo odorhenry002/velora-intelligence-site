@@ -101,6 +101,9 @@ Deno.test("TED iteration lease prevents overlapping workers and permits stale re
   assert(compareAndSet > staleCheck, "stale iteration lease is claimed with a compare-and-set update");
   assert(lostClaimGuard > compareAndSet && lostClaimGuard < pageRequest, "a worker that loses the lease exits before any publisher request");
   assert(source.includes("An active worker currently owns the TED iteration lease."), "fresh running iterations are skipped instead of processed concurrently");
+  assert(source.includes("leaseUpdatedAt = String(state.updated_at)"), "worker retains the exact claimed lease version as a fencing token");
+  assert(source.includes('.eq("id", state.id).eq("status", "running").eq("updated_at", leaseUpdatedAt)'), "cursor commit is conditional on the worker still owning the same lease version");
+  assert(source.includes("if (!committedState) throw new Error(\"TED iteration lease was lost before cursor commit"), "a worker that lost its lease cannot overwrite a newer cursor");
 });
 
 Deno.test("TED scheduled importer stays within a bounded Edge Function runtime budget", async () => {
