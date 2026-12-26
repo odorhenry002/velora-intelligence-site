@@ -361,12 +361,20 @@ export default {
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Scheduled TED import failed.";
+      let runLedgerFailure: string | null = null;
       if (runId) {
-        await db.from("sector_source_runs").update({
+        const { error: runFailureLedgerError } = await db.from("sector_source_runs").update({
           status: "failed", error_count: 1, error_summary: message.slice(0, 1000),
           completed_at: new Date().toISOString(),
           next_retry_at: new Date(Date.now() + 15 * 60 * 1000).toISOString()
         }).eq("id", runId);
+        if (runFailureLedgerError) {
+          // Preserve the original importer failure and report the failed compensation
+          // separately; never imply that the run ledger was corrected successfully.
+          runLedgerFailure = runFailureLedgerError instanceof Error
+            ? runFailureLedgerError.message.slice(0, 500)
+            : "Unable to persist TED run failure status.";
+        }
       }
       // Preserve the cursor for transient errors; only mark failed for an invalid/expired cursor if TED reports it.
       // A deliberate refusal to exceed the documented query cap is not a source outage.
@@ -379,7 +387,7 @@ export default {
         }).eq("organization_id", ORG_ID).eq("source_name", SOURCE).eq("source_url", SOURCE_URL)
           .eq("enabled", true).eq("rights_status", "open_data");
       }
-      return Response.json({ ok: false, importer: "TED", error: message, checked_at: now }, { status: 502 });
+      return Response.json({ ok: false, importer: "TED", error: message, run_ledger_update_error: runLedgerFailure, checked_at: now }, { status: 502 });
     }
   })
 };
