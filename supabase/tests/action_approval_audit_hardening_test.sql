@@ -760,8 +760,8 @@ begin
     'Suppressed Example Ltd','suppressed-contact@example.org','public_business_contact',
     'verified','approved_to_contact','https://example.org/contact'
   );
-  insert into public.velora_email_suppressions(organization_id,email_normalized)
-  values ('11111111-1111-4111-8111-111111111111','suppressed-contact@example.org');
+  insert into public.velora_email_suppressions(organization_id,email_normalized,reason)
+  values ('11111111-1111-4111-8111-111111111111','suppressed-contact@example.org','manual_do_not_contact');
   begin
     perform public.velora_enqueue_trusted_business_outreach(
       '11111111-1111-4111-8111-111111111111',
