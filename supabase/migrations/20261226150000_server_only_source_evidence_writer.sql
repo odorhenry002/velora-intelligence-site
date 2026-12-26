@@ -78,6 +78,7 @@ for each row execute function public.guard_trusted_publisher_registry_identity()
 -- not the human-facing procurement landing page. Preserve the latter as documentation.
 update public.sector_source_registry
 set source_url = 'https://search.worldbank.org/api/v2/procnotices',
+    adapter_version = 'worldbank-procnotices-v1',
     official_documentation_url = 'https://projects.worldbank.org/en/projects-operations/procurement?srce=both'
 where organization_id = 'fe577b61-ce5a-4a47-9663-32cf9a19b2d7'::uuid
   and source_name = 'World Bank Group Procurement Notice dataset'
