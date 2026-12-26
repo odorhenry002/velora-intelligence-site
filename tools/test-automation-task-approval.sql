@@ -224,7 +224,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 CREATE TRIGGER fail_selected_approval_audit
 BEFORE INSERT ON public.automation_job_events
 FOR EACH ROW EXECUTE FUNCTION public.fail_selected_approval_audit();
