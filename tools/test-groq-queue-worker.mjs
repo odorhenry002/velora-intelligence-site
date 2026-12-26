@@ -22,7 +22,7 @@ test("worker refuses unverified or stale listings before any provider call",()=>
  assert.ok(source.includes('opp.source_url.startsWith("https://")') && source.includes('opp.source_url.startsWith("http://")'), "listing URL must use an absolute HTTP or HTTPS URL check");
 });
 test("worker routes to Groq first and Gemini only as fallback",()=>{
- assert.match(source,/generateDraft\(userPrompt/);
+ assert.match(source,/generateDraft\(\s*userPrompt/);
  assert.ok(provider.indexOf("api.groq.com/openai/v1/chat/completions")>=0);
  assert.ok(provider.indexOf("generativelanguage.googleapis.com")>provider.indexOf("api.groq.com/openai/v1/chat/completions"));
  assert.match(source,/allowGeminiFallback/);
