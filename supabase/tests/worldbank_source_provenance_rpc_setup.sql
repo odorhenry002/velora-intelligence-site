@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 -- Disposable PostgreSQL fixture for the World Bank provenance RPC.
 -- This file is used only by the dedicated GitHub Actions service container.
