@@ -111,3 +111,12 @@ These are source-pattern/order checks only. They are **not** a TypeScript/Deno c
 GitHub commit-status inspection for this documentation commit returned one failed status from Vercel: `Deployment rate limited — retry in 24 hours`. The commit had zero GitHub Actions check runs. This is a deployment-rate-limit blocker, not a code test result. No deployment was attempted by this audit.
 
 Next gate remains local TypeScript/Deno validation plus isolated pgTAP execution. Only after those pass should the RPC migration and Edge Function deployment be scheduled together with a verified compatibility window.
+
+
+## CI trigger and local-runner recheck — 2026-12-26
+
+A further read-only inspection of `.github/workflows/site-validation.yml` found that its `pull_request` trigger is restricted to PRs targeting `main`; its `push` trigger is restricted to `main` and `reconcile/outbound-safety-from-main`. PR #103 currently targets `feature/global-country-sector-platform-channel-coverage`, not `main`. Therefore this workflow is not expected to run for PR #103 in its current dependency-chain configuration. This explains why the latest PR head has zero GitHub Actions check runs; it is not evidence that the importer tests passed or failed.
+
+The existing `validate-source` job already provisions Deno v2 and runs several Deno tests, but it does not include `supabase/tests/source_importer_ordering_test.ts` or type-check the two corrected TED/World Bank importer files. To obtain authoritative CI evidence, the workflow trigger and test commands must be introduced on a branch from which GitHub will load the workflow (normally the PR base/default branch), then the importer test and both function checks must be added. A workflow edit made only on PR #103's head cannot be relied on to bootstrap its own pull-request run.
+
+The container runtime was also checked independently: Node.js 22 and npm are present; Deno, Docker, Supabase CLI, psql and pg_prove are absent. No dependencies were installed and no local test or database was started. This remains a tooling/CI trigger gap, not a passing test result.
