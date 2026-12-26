@@ -49,11 +49,13 @@ Deno.test("World Bank provenance RPC follows persistence and run finalization", 
     new URL("../functions/velora-scheduled-worldbank-discovery/index.ts", import.meta.url),
   );
   const opportunityWrite = source.indexOf('.from("sector_opportunities")');
+  const evidenceWrite = source.indexOf("record_source_verification_evidence");
   const runSuccess = source.indexOf('status:"succeeded",fetched_count:records.length');
   const provenanceCall = source.indexOf('p_notices: verificationNotices');
 
   assert(opportunityWrite >= 0, "opportunity persistence call exists");
-  assert(runSuccess > opportunityWrite, "source-run success follows opportunity persistence");
+  assert(evidenceWrite > opportunityWrite, "publisher evidence follows opportunity persistence");
+  assert(runSuccess > evidenceWrite, "source-run success follows publisher evidence");
   assert(provenanceCall > runSuccess, "provenance RPC follows successful run finalization");
   assert(!source.includes("p_notice_ids:"), "legacy ID-only RPC is not called");
   assert(
