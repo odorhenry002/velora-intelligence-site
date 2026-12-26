@@ -15,6 +15,8 @@ const adapters = read("browser-extension/portal-adapters.js");
 const queueEndpoint = read("supabase/functions/velora-browser-agent-queue/index.ts");
 const consolePage = read("browser-agent-console.html");
 const queueMigration = read("supabase/migrations/20261220231500_durable_browser_execution_queue.sql");
+const approvalGateMigration = read("supabase/migrations/20261225170000_require_owner_approval_for_application_tasks.sql");
+const automationApproval = read("supabase/functions/velora-automation-approval/index.ts");
 
 test("Application Engine requests an authenticated tailored application package", () => {
   assert.match(appEngine, /velora-browser-application-package/);
@@ -151,6 +153,20 @@ test("unified submission cases normalize jobs, grants, tenders, freelance and su
  assert.match(hub, /Freelance/);
  assert.match(hub, /Suppliers/);
  assert.match(hub, /VELORA_EXPORT_APPLICATION_TO_EXTENSION/);
+});
+
+test("application execution is withheld until a workspace approver approves the queued job", () => {
+  assert.match(approvalGateMigration, /'application_submission'\s*,\s*'submission_execution'/);
+  assert.match(approvalGateMigration, /set status = 'waiting_human'/);
+  assert.match(approvalGateMigration, /j\.requires_human_approval is true and j\.approved_by is not null and j\.approved_at is not null/);
+  assert.match(queueMigration, /requires_human_approval/);
+  assert.match(queueEndpoint, /job\.requires_human_approval === true/);
+  assert.match(queueEndpoint, /Boolean\(job\.approved_by && job\.approved_at\)/);
+  assert.match(queueEndpoint, /applicationPackage\.autoSubmitAllowed=Boolean\(ownerApproved &&/);
+  assert.match(automationApproval, /Workspace owner or administrator permission required/);
+  assert.match(automationApproval, /job\.status !== "waiting_human"/);
+  assert.match(automationApproval, /approved_by: body\.approve \? authData\.user\.id/);
+  assert.match(automationApproval, /approved_at: body\.approve \? timestamp/);
 });
 
 test("one-time submission lock is persistent per application and cannot be cleared with the package", () => {

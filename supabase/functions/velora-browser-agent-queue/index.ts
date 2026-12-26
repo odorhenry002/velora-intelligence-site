@@ -84,7 +84,10 @@ Deno.serve(async(req:Request)=>{
       (permission.explicit_vendor_approval===true || String(permission.terms_clause||"").trim().length>=20);
     const adapterPassed=app.adapter_verified===true &&
       evidence.adapter_test_result==="passed" && Boolean(evidence.adapter_tested_at);
-    applicationPackage.autoSubmitAllowed=Boolean(profile?.auto_submit_enabled===true &&
+    const ownerApproved = job.requires_human_approval === true &&
+      Boolean(job.approved_by && job.approved_at);
+    applicationPackage.autoSubmitAllowed=Boolean(ownerApproved &&
+      profile?.auto_submit_enabled===true &&
       profile?.require_approval_for_portal===false && permissionIsExplicit && adapterPassed);
     applicationPackage.autoSubmitPermission=applicationPackage.autoSubmitAllowed?{
       terms_url:permission.terms_url,checked_at:permission.checked_at,

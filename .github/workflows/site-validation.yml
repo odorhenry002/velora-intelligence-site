@@ -48,6 +48,16 @@ jobs:
           PGPASSWORD: postgres
           PGDATABASE: velora_test
         run: psql -v ON_ERROR_STOP=1 -f tools/test-outbound-email-claim-concurrency.sql
+      - name: Test application-task owner approval gates
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: velora_test
+        run: |
+          createdb velora_approval_test
+          PGDATABASE=velora_approval_test psql -v ON_ERROR_STOP=1 -f tools/test-automation-task-approval.sql
 
       - name: Test action-request owner approval RPC and privilege boundaries
         env:
