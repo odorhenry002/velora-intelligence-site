@@ -59,6 +59,8 @@ alter table public.organization_members enable row level security;
 alter table public.velora_action_requests enable row level security;
 alter table public.velora_action_audit enable row level security;
 
+create policy org_select_owner on public.organizations for select to authenticated
+  using (owner_id = (select auth.uid()));
 create policy org_member_select on public.organization_members for select to authenticated
   using (user_id = (select auth.uid()));
 create policy action_member_select on public.velora_action_requests for select to authenticated
