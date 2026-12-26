@@ -34,10 +34,14 @@ begin
     raise exception 'service_role is required' using errcode = '42501';
   end if;
   if p_run_id is null or p_state_id is null or p_lease_updated_at is null
-     or p_iteration_status not in ('running','completed')
-     or p_pages_fetched < 0 or p_notices_fetched < 0
-     or p_fetched_count < 0 or p_candidate_count < 0 or p_inserted_count < 0
-     or p_duplicate_count < 0 or p_rejected_count < 0
+     or p_iteration_status is null or p_iteration_status not in ('running','completed')
+     or p_pages_fetched is null or p_pages_fetched < 0
+     or p_notices_fetched is null or p_notices_fetched < 0
+     or p_fetched_count is null or p_fetched_count < 0
+     or p_candidate_count is null or p_candidate_count < 0
+     or p_inserted_count is null or p_inserted_count < 0
+     or p_duplicate_count is null or p_duplicate_count < 0
+     or p_rejected_count is null or p_rejected_count < 0
      or p_result_summary is null or pg_catalog.jsonb_typeof(p_result_summary) <> 'object' then
     raise exception 'Invalid TED finalization arguments' using errcode = '22023';
   end if;
@@ -124,8 +128,12 @@ begin
   if pg_catalog.current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'service_role is required' using errcode = '42501';
   end if;
-  if p_run_id is null or p_fetched_count < 0 or p_candidate_count < 0
-     or p_inserted_count < 0 or p_duplicate_count < 0 or p_rejected_count < 0
+  if p_run_id is null or p_notices is null
+     or p_fetched_count is null or p_fetched_count < 0
+     or p_candidate_count is null or p_candidate_count < 0
+     or p_inserted_count is null or p_inserted_count < 0
+     or p_duplicate_count is null or p_duplicate_count < 0
+     or p_rejected_count is null or p_rejected_count < 0
      or p_result_summary is null or pg_catalog.jsonb_typeof(p_result_summary) <> 'object' then
     raise exception 'Invalid World Bank finalization arguments' using errcode = '22023';
   end if;

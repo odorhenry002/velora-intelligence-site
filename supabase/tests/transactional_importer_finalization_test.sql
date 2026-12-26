@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(23);
 select is(pg_catalog.has_function_privilege('anon','public.finalize_ted_import_run(uuid,uuid,timestamp with time zone,text,integer,bigint,bigint,text,timestamp with time zone,integer,integer,integer,integer,integer,jsonb)','EXECUTE'),false,'anon cannot execute TED finalizer');
 select is(pg_catalog.has_function_privilege('authenticated','public.finalize_worldbank_import_run(uuid,jsonb,integer,integer,integer,integer,integer,jsonb)','EXECUTE'),false,'authenticated cannot execute World Bank finalizer');
 select is(pg_catalog.has_function_privilege('service_role','public.finalize_ted_import_run(uuid,uuid,timestamp with time zone,text,integer,bigint,bigint,text,timestamp with time zone,integer,integer,integer,integer,integer,jsonb)','EXECUTE'),true,'service_role can execute TED finalizer');
@@ -27,5 +27,41 @@ select is((select status from public.sector_source_runs where id='10000000-0000-
 select is((public.finalize_ted_import_run(
  '10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','2026-12-26T10:00:00Z',
  'next-token',2,20,100,'running',null,10,8,5,3,2,'{"query":"fixture"}'::jsonb)->>'idempotent')::boolean,true,'TED finalizer retry is idempotent');
+insert into public.sector_source_runs(id,organization_id,source_name,importer_key,status)
+values('30000000-0000-0000-0000-000000000001','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','World Bank Group Procurement Notice dataset','worldbank','running');
+insert into public.sector_opportunities(organization_id,sector,opportunity_type,title,source_name,source_url,source_record_id,duplicate_key)
+values('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector','World Bank test','Atomic Procurement Test','World Bank Group Procurement Notice dataset','https://projects.worldbank.org/en/projects-operations/procurement-detail/WB-ATOMIC-1','WB-ATOMIC-1','WB:ATOMIC:1');
+select is((public.finalize_worldbank_import_run(
+ '30000000-0000-0000-0000-000000000001',
+ '[{"id":"WB-ATOMIC-1","title":"Atomic Procurement Test","source_url":"https://projects.worldbank.org/en/projects-operations/procurement-detail/WB-ATOMIC-1"}]'::jsonb,
+ 1,1,1,0,0,'{"window_records":1}'::jsonb)->>'source_verified_count')::integer,1,'World Bank provenance and run success finalize together');
+select is((select status from public.sector_source_runs where id='30000000-0000-0000-0000-000000000001'),'succeeded','World Bank run is marked succeeded');
+select is((select source_verified from public.sector_opportunities where source_record_id='WB-ATOMIC-1'),true,'World Bank provenance is committed');
+select is((select eligibility_status from public.sector_opportunities where source_record_id='WB-ATOMIC-1'),'unassessed','World Bank finalization does not assert eligibility');
+select is((public.finalize_worldbank_import_run(
+ '30000000-0000-0000-0000-000000000001',
+ '[{"id":"WB-ATOMIC-1","title":"Atomic Procurement Test","source_url":"https://projects.worldbank.org/en/projects-operations/procurement-detail/WB-ATOMIC-1"}]'::jsonb,
+ 1,1,1,0,0,'{"window_records":1}'::jsonb)->>'idempotent')::boolean,true,'World Bank finalizer retry is idempotent');
+
+create function public.fail_worldbank_success_update() returns trigger language plpgsql as $
+begin
+ if new.id='30000000-0000-0000-0000-000000000002'::uuid and new.status='succeeded' then
+  raise exception 'fixture run ledger failure';
+ end if;
+ return new;
+end $;
+create trigger fail_worldbank_success_update before update on public.sector_source_runs
+for each row execute function public.fail_worldbank_success_update();
+insert into public.sector_source_runs(id,organization_id,source_name,importer_key,status)
+values('30000000-0000-0000-0000-000000000002','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','World Bank Group Procurement Notice dataset','worldbank','running');
+insert into public.sector_opportunities(organization_id,sector,opportunity_type,title,source_name,source_url,source_record_id,duplicate_key)
+values('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector','World Bank test','Rollback Procurement Test','World Bank Group Procurement Notice dataset','https://projects.worldbank.org/en/projects-operations/procurement-detail/WB-ROLLBACK-1','WB-ROLLBACK-1','WB:ROLLBACK:1');
+select throws_ok($select public.finalize_worldbank_import_run(
+ '30000000-0000-0000-0000-000000000002',
+ '[{"id":"WB-ROLLBACK-1","title":"Rollback Procurement Test","source_url":"https://projects.worldbank.org/en/projects-operations/procurement-detail/WB-ROLLBACK-1"}]'::jsonb,
+ 1,1,1,0,0,'{"window_records":1}'::jsonb)$,'P0001','fixture run ledger failure','World Bank finalizer propagates a later ledger failure');
+select is((select source_verified from public.sector_opportunities where source_record_id='WB-ROLLBACK-1'),false,'provenance rolls back when run finalization fails');
+select is((select status from public.sector_source_runs where id='30000000-0000-0000-0000-000000000002'),'running','run remains running after transaction rollback');
+
 select * from finish();
 rollback;
