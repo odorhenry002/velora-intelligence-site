@@ -38,9 +38,9 @@
 </div><p class="small muted" id="workerNote">Worker status is based on the authenticated user's latest registration record. Online status alone does not prove a task completed.</p></section>
 <section class="panel"><h2>Revenue evidence</h2><div class="grid">
 <div class="metric"><strong id="ledgerRows">—</strong><span>Revenue ledger entries</span></div>
-<div class="metric"><strong id="verifiedPayments">—</strong><span>Evidence-backed received entries</span></div>
-<div class="metric"><strong id="collected">—</strong><span>Collected amount (by currency)</span></div>
-</div><p class="small muted">Only entries with a received/collected/paid status, verification timestamp and evidence URL are included in the collected amount.</p></section>
+<div class="metric"><strong id="verifiedPayments">—</strong><span>Provider-confirmed receipts</span></div>
+<div class="metric"><strong id="collected">—</strong><span>Provider-confirmed cash (by currency)</span></div>
+</div><p class="small muted">Only live Paystack server-to-server receipts with a provider transaction ID and verification timestamp are included. Manual attestations, test-mode payments and pending orders are excluded.</p></section>
 <section class="panel"><h2>Measured throughput · rolling 60 minutes</h2><div class="grid">
 <div class="metric"><strong id="sourceRunsPerMin">—</strong><span>Completed source retrieval runs / minute</span></div>
 <div class="metric"><strong id="recordsFetchedPerMin">—</strong><span>Records fetched / minute</span></div>
