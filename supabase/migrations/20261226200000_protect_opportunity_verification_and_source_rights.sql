@@ -4,8 +4,8 @@
 
 create table if not exists public.sector_opportunity_review_events (
   id uuid primary key default gen_random_uuid(),
-  organization_id uuid not null references public.organizations(id) on delete cascade,
-  opportunity_id uuid not null references public.sector_opportunities(id) on delete cascade,
+  organization_id uuid not null references public.organizations(id) on delete restrict,
+  opportunity_id uuid not null references public.sector_opportunities(id) on delete restrict,
   actor_id uuid not null references auth.users(id),
   event_type text not null check (event_type in ('human_source_review','human_eligibility_review','human_workflow_review')),
   prior_state jsonb not null default '{}'::jsonb,
