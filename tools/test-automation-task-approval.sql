@@ -112,8 +112,6 @@ begin
 end $$;
 
 GRANT USAGE ON SCHEMA public TO service_role;
-GRANT SELECT, UPDATE ON public.automation_jobs TO service_role;
-GRANT INSERT ON public.automation_job_events TO service_role;
 SET ROLE service_role;
 SELECT public.velora_decide_automation_job_approval(
   (SELECT id FROM public.automation_jobs WHERE task_family='application_submission' LIMIT 1),
@@ -129,11 +127,21 @@ BEGIN
   IF (SELECT count(*) FROM public.automation_job_events WHERE event_type='approved') <> 2 THEN
     RAISE EXCEPTION 'Atomic approval did not persist exactly two audit events';
   END IF;
-  IF (SELECT count(*) FROM public.automation_jobs WHERE status='queued' AND approved_by=:'user_id' AND approved_at IS NOT NULL) <> 2 THEN
+  IF (SELECT count(*) FROM public.automation_jobs WHERE status='queued' AND approved_by='11111111-1111-4111-8111-111111111111'::uuid AND approved_at IS NOT NULL) <> 2 THEN
     RAISE EXCEPTION 'Atomic approval did not stamp both tasks';
   END IF;
 END;
 $audit$;
+
+DO $privileges$
+BEGIN
+  IF has_function_privilege('authenticated','public.velora_decide_automation_job_approval(uuid,uuid,boolean,text)','execute')
+     OR has_function_privilege('anon','public.velora_decide_automation_job_approval(uuid,uuid,boolean,text)','execute')
+     OR NOT has_function_privilege('service_role','public.velora_decide_automation_job_approval(uuid,uuid,boolean,text)','execute') THEN
+    RAISE EXCEPTION 'FAIL: atomic approval RPC execute grant is not service-role-only';
+  END IF;
+END;
+$privileges$;
 
 do $$
 declare v_count integer;
@@ -172,5 +180,80 @@ begin
     raise exception 'New execution tasks were not placed in the owner-approval queue';
   end if;
 end $$;
+
+
+-- Rejection is also atomic and never stamps an approval.
+INSERT INTO public.automation_jobs(
+  id,organization_id,created_by,job_type,title,instructions,input_refs,output,status,priority,
+  requires_human_approval,idempotency_key,task_family
+) VALUES (
+  '88888888-8888-4888-8888-888888888888',:'organization_id',:'user_id','application_draft','Reject fixture','Approval required',
+  '[]'::jsonb,'{"execution_state":"awaiting_human_approval}'::jsonb,'waiting_human',50,true,'reject-fixture','application_submission'
+);
+SET ROLE service_role;
+SELECT public.velora_decide_automation_job_approval(
+  '88888888-8888-4888-8888-888888888888','11111111-1111-4111-8111-111111111111',false,'Rejected in isolated test'
+);
+RESET ROLE;
+DO $rejected$
+BEGIN
+  IF (SELECT status FROM public.automation_jobs WHERE id='88888888-8888-4888-8888-888888888888') <> 'cancelled'
+     OR (SELECT approved_by FROM public.automation_jobs WHERE id='88888888-8888-4888-8888-888888888888') IS NOT NULL
+     OR (SELECT approved_at FROM public.automation_jobs WHERE id='88888888-8888-4888-8888-888888888888') IS NOT NULL
+     OR (SELECT approval_reason FROM public.automation_jobs WHERE id='88888888-8888-4888-8888-888888888888') <> 'Rejected in isolated test'
+     OR (SELECT count(*) FROM public.automation_job_events WHERE job_id='88888888-8888-4888-8888-888888888888' AND event_type='rejected') <> 1 THEN
+    RAISE EXCEPTION 'FAIL: rejection did not atomically cancel and audit without approval stamps';
+  END IF;
+END;
+$rejected$;
+
+-- Force the audit insert to fail and prove the job decision rolls back with it.
+INSERT INTO public.automation_jobs(
+  id,organization_id,created_by,job_type,title,instructions,input_refs,output,status,priority,
+  requires_human_approval,idempotency_key,task_family
+) VALUES (
+  '99999999-9999-4999-8999-999999999999',:'organization_id',:'user_id','application_draft','Rollback fixture','Approval required',
+  '[]'::jsonb,'{"execution_state":"awaiting_human_approval"}'::jsonb,'waiting_human',50,true,'rollback-fixture','application_submission'
+);
+CREATE FUNCTION public.fail_selected_approval_audit()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  IF NEW.job_id='99999999-9999-4999-8999-999999999999'::uuid THEN
+    RAISE EXCEPTION 'forced audit insert failure';
+  END IF;
+  RETURN NEW;
+END;
+$;
+CREATE TRIGGER fail_selected_approval_audit
+BEFORE INSERT ON public.automation_job_events
+FOR EACH ROW EXECUTE FUNCTION public.fail_selected_approval_audit();
+SET ROLE service_role;
+DO $rollback$
+BEGIN
+  BEGIN
+    PERFORM public.velora_decide_automation_job_approval(
+      '99999999-9999-4999-8999-999999999999',
+      '11111111-1111-4111-8111-111111111111',true,'force rollback test'
+    );
+    RAISE EXCEPTION 'FAIL: approval succeeded despite forced audit failure';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'FAIL: approval succeeded despite forced audit failure' THEN RAISE; END IF;
+    IF SQLERRM <> 'forced audit insert failure' THEN RAISE; END IF;
+  END;
+END;
+$rollback$;
+RESET ROLE;
+DROP TRIGGER fail_selected_approval_audit ON public.automation_job_events;
+DROP FUNCTION public.fail_selected_approval_audit();
+DO $rollback_assert$
+BEGIN
+  IF (SELECT status FROM public.automation_jobs WHERE id='99999999-9999-4999-8999-999999999999') <> 'waiting_human'
+     OR (SELECT approved_by FROM public.automation_jobs WHERE id='99999999-9999-4999-8999-999999999999') IS NOT NULL
+     OR (SELECT approved_at FROM public.automation_jobs WHERE id='99999999-9999-4999-8999-999999999999') IS NOT NULL
+     OR (SELECT count(*) FROM public.automation_job_events WHERE job_id='99999999-9999-4999-8999-999999999999') <> 0 THEN
+    RAISE EXCEPTION 'FAIL: failed audit insert left a partial approval decision';
+  END IF;
+END;
+$rollback_assert$;
 
 rollback;
