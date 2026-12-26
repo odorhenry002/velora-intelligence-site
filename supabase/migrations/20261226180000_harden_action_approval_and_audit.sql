@@ -43,6 +43,32 @@ declare
   v_service boolean := coalesce(auth.role(), '') = 'service_role';
 begin
   if v_service then
+    if tg_op = 'UPDATE' then
+      if old.status = 'pending_approval' and (
+        new.status in ('approved', 'rejected')
+        or new.approved_by is distinct from old.approved_by
+        or new.approved_at is distinct from old.approved_at
+        or new.approval_digest is distinct from old.approval_digest
+      ) then
+        raise insufficient_privilege using message = 'Trusted workers cannot manufacture a human approval';
+      end if;
+      if old.status in ('approved', 'sending', 'executed', 'completed') and (
+        new.action_type is distinct from old.action_type
+        or new.application_id is distinct from old.application_id
+        or new.title is distinct from old.title
+        or new.recipient is distinct from old.recipient
+        or new.subject is distinct from old.subject
+        or new.message_body is distinct from old.message_body
+        or new.target_url is distinct from old.target_url
+        or new.payload is distinct from old.payload
+        or new.risk_level is distinct from old.risk_level
+        or new.approved_by is distinct from old.approved_by
+        or new.approved_at is distinct from old.approved_at
+        or new.approval_digest is distinct from old.approval_digest
+      ) then
+        raise insufficient_privilege using message = 'Trusted workers cannot mutate approved action content or approval metadata';
+      end if;
+    end if;
     return new;
   end if;
 
@@ -423,6 +449,55 @@ end;
 $verify$;
 revoke all on function public.velora_verify_action_approval(uuid) from public, anon, authenticated;
 grant execute on function public.velora_verify_action_approval(uuid) to service_role;
+
+-- The final claim repeats digest and audit validation while holding the action
+-- row lock, closing the verify-then-claim time-of-check/time-of-use window.
+create or replace function public.velora_claim_approved_email_action(p_action_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $approved_claim$
+declare
+  v_action public.velora_action_requests%rowtype;
+  v_owner_id uuid;
+  v_event_digest text;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise insufficient_privilege using message = 'Trusted dispatcher required';
+  end if;
+  select a.* into v_action
+  from public.velora_action_requests a
+  where a.id = p_action_id
+  for update;
+  if not found then return false; end if;
+  select o.owner_id into v_owner_id
+  from public.organizations o where o.id = v_action.organization_id;
+  if v_action.status <> 'approved'
+     or v_action.approved_by is distinct from v_owner_id
+     or v_action.approved_at is null
+     or v_action.approval_digest is null
+     or v_action.approval_digest <> public.velora_action_content_digest(v_action) then
+    return false;
+  end if;
+  select a.details->>'approval_digest' into v_event_digest
+  from public.velora_action_audit a
+  where a.organization_id = v_action.organization_id
+    and a.action_request_id = v_action.id
+    and a.actor_id = v_owner_id
+    and a.event_type = 'human_approved'
+  order by a.created_at desc limit 1;
+  if v_event_digest is null or v_event_digest <> v_action.approval_digest then
+    return false;
+  end if;
+  update public.velora_action_requests
+    set status = 'sending', updated_at = now()
+    where id = p_action_id and status = 'approved' and executed_at is null;
+  return found;
+end;
+$approved_claim$;
+revoke all on function public.velora_claim_approved_email_action(uuid) from public, anon, authenticated;
+grant execute on function public.velora_claim_approved_email_action(uuid) to service_role;
 
 -- Server-issued authorization records are separate from client-created queue
 -- rows. The sender cannot mint its own authorization while processing a queue.
