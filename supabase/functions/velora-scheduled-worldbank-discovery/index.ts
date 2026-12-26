@@ -3,7 +3,7 @@ import { withSupabase } from "npm:@supabase/server@1";
 const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
 const API_BASE = "https://search.worldbank.org/api/v2/procnotices";
 const SOURCE = "World Bank Group Procurement Notice dataset";
-const SOURCE_URL = "https://projects.worldbank.org/en/projects-operations/procurement?srce=both";
+const SOURCE_URL = API_BASE;
 const ADAPTER_VERSION = "worldbank-procnotices-v1";
 const TERMS_URL = "https://financesone.worldbank.org/d/DS00979";
 
