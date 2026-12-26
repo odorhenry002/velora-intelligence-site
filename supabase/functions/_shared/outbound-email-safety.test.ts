@@ -429,7 +429,7 @@ Deno.test("scheduled-sender route prevents concurrent workers from invoking prov
   const results = await Promise.all([worker(), worker()]);
   if (results.filter(x => x.claimed).length !== 1 || providerCalls !== 1)
     throw new Error("concurrent scheduled sender workers invoked provider more than once: " + JSON.stringify({ results, providerCalls }));
-}
+});
 
 // The manual dispatcher has a separate live-prospect lookup failure case in
 // addition to suppression lookup failure; neither may reach its mock provider.
