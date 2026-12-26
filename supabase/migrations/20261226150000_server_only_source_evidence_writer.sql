@@ -27,6 +27,20 @@ begin
       using errcode = '42501';
   end if;
 
+  if tg_op = 'DELETE' then
+    if old.source_name in (
+      'TED Europe public procurement Search API',
+      'World Bank Group Procurement Notice dataset'
+    ) or old.source_url in (
+      'https://api.ted.europa.eu/v3/notices/search',
+      'https://search.worldbank.org/api/v2/procnotices'
+    ) then
+      raise exception 'trusted publisher registry identities cannot be deleted through an API session'
+        using errcode = '42501';
+    end if;
+    return old;
+  end if;
+
   if tg_op = 'INSERT' then
     if new.source_name in (
       'TED Europe public procurement Search API',
@@ -81,7 +95,7 @@ revoke all on function public.guard_trusted_publisher_registry_identity() from p
 drop trigger if exists sector_source_registry_trusted_publisher_guard
   on public.sector_source_registry;
 create trigger sector_source_registry_trusted_publisher_guard
-before insert or update on public.sector_source_registry
+before insert or update or delete on public.sector_source_registry
 for each row execute function public.guard_trusted_publisher_registry_identity();
 
 -- The registry URL for this importer must identify the actual API request endpoint,

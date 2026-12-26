@@ -253,6 +253,15 @@ begin
     raise exception 'expected service-role trusted publisher endpoint change to fail';
   exception when insufficient_privilege then null;
   end;
+  begin
+    delete from public.sector_source_registry
+    where source_name='World Bank Group Procurement Notice dataset';
+    if not found then
+      raise exception 'expected seeded World Bank trusted publisher row for delete test';
+    end if;
+    raise exception 'expected service-role trusted publisher deletion to fail';
+  exception when insufficient_privilege then null;
+  end;
   update public.sector_source_registry set health_status='degraded'
   where source_name='World Bank Group Procurement Notice dataset';
   if not exists (
