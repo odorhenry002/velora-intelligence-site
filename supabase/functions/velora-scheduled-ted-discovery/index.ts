@@ -127,8 +127,9 @@ export default {
               status: "succeeded", fetched_count: 0, candidate_count: 0, inserted_count: 0,
               duplicate_count: 0, completed_at: new Date().toISOString(),
               result_summary: { skipped: true, reason: "TED iteration is already leased by an active worker", state_id: state.id }
-            }).eq("id", runId);
+            }).eq("id", runId).select("id").maybeSingle();
             if (skipLedgerError) throw skipLedgerError;
+            if (!skipLedger) throw new Error("TED skipped-run ledger update matched no row.");
           }
           return Response.json({
             ok: true, importer: "TED", skipped: true,
@@ -328,7 +329,7 @@ export default {
         last_error: null
       };
       if (runId) {
-        const { error: ledgerError } = await db.from("sector_source_runs").update({
+        const { data: ledgerRun, error: ledgerError } = await db.from("sector_source_runs").update({
           status: "succeeded", fetched_count: notices.length, candidate_count: rows.length,
           inserted_count: inserted, duplicate_count: Math.max(0, rows.length - inserted),
           rejected_count: Math.max(0, notices.length - rows.length),
@@ -337,8 +338,9 @@ export default {
             cumulative_pages_fetched: stateUpdate.pages_fetched, total_matching_notices: totalNoticeCount,
             retrieved_notices_this_batch: notices.length, cumulative_retrieved_notices: stateUpdate.notices_fetched,
             pagination_mode: "ITERATION", iteration_complete: iterationComplete, state_id: state.id }
-        }).eq("id", runId);
+        }).eq("id", runId).select("id").maybeSingle();
         if (ledgerError) throw ledgerError;
+        if (!ledgerRun) throw new Error("TED successful-run ledger update matched no row.");
       }
 
 
@@ -373,7 +375,7 @@ export default {
             status: "failed", error_count: 1, error_summary: message.slice(0, 1000),
             completed_at: new Date().toISOString(),
             next_retry_at: new Date(Date.now() + 15 * 60 * 1000).toISOString()
-          }).eq("id", runId)
+          }).eq("id", runId).select("id").maybeSingle()
         );
       }
       // Preserve the cursor for transient errors; only mark failed for an invalid/expired cursor if TED reports it.
@@ -387,7 +389,7 @@ export default {
           db.from("sector_source_registry").update({
             health_status: "degraded", last_checked_at: now, last_error: message.slice(0, 1000)
           }).eq("organization_id", ORG_ID).eq("source_name", SOURCE).eq("source_url", SOURCE_URL)
-            .eq("enabled", true).eq("rights_status", "open_data")
+            .eq("enabled", true).eq("rights_status", "open_data").select("id").maybeSingle()
         );
       }
       return Response.json({
