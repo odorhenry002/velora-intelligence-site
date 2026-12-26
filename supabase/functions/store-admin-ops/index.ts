@@ -72,7 +72,7 @@ Deno.serve(async (req: Request) => {
         return json({error:"Paystack could not confirm this transaction yet. The order remains unchanged."},502);
       }
       const tx=verification.data;
-      if(tx.reference!==order.paystack_reference || Number(tx.amount)!==Number(order.amount_kobo) || tx.currency!==order.currency_code){
+      if(tx.reference!==order.paystack_reference || Number(tx.amount)!==Number(order.amount_kobo) || tx.currency!==order.currency_code || tx.domain!=="live"){
         console.error("Paystack reconciliation details did not match the order.");
         return json({error:"Paystack transaction details do not match this order. No changes were made."},409);
       }
@@ -103,6 +103,36 @@ Deno.serve(async (req: Request) => {
         updated_at:new Date().toISOString()
       },{onConflict:"order_id",ignoreDuplicates:true});
       if(fulfilmentError) throw fulfilmentError;
+      const paidAt=tx.paid_at||new Date().toISOString();
+      const fractionDigits=new Intl.NumberFormat("en",{style:"currency",currency:order.currency_code}).resolvedOptions().maximumFractionDigits;
+      const majorAmount=Number(tx.amount)/(10**fractionDigits);
+      if(!Number.isFinite(majorAmount)||majorAmount<=0){
+        return json({error:"Verified payment amount could not be reconciled."},409);
+      }
+      const {error:ledgerError}=await admin.from("global_revenue_ledger").upsert({
+        organization_id:"fe577b61-ce5a-4a47-9663-32cf9a19b2d7",
+        created_by:order.user_id,
+        store_order_id:order.id,
+        entry_type:"receipt",
+        title:"Velora Store order payment",
+        amount:majorAmount,
+        currency_code:order.currency_code,
+        status:"verified",
+        event_date:paidAt.slice(0,10),
+        payment_reference:order.paystack_reference,
+        evidence_notes:JSON.stringify({
+          provider:"Paystack",
+          verification:"owner_reconciliation_server_to_server_success",
+          paystack_domain:tx.domain,
+          transaction_id:tx.id||null,
+          channel:tx.channel||null,
+          paid_at:paidAt
+        }),
+        verified_at:paidAt,
+        verified_by:user.id,
+        updated_at:new Date().toISOString()
+      },{onConflict:"organization_id,store_order_id",ignoreDuplicates:true});
+      if(ledgerError) throw new Error("Payment is verified, but revenue reconciliation is pending. Retry reconciliation.");
       return json({success:true,paid:true,status:"success",message:"Paystack confirms successful payment. Velora has marked the order paid and queued fulfilment."});
     }
     const orderId=String(body.order_id||"");

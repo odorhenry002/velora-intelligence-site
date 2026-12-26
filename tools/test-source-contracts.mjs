@@ -24,6 +24,8 @@ const providerAccessMigration = read("supabase/migrations/20261222120000_velora_
 const supabaseConfig = read("supabase/config.toml");
 const paystackInit = read("supabase/functions/paystack-initialize/index.ts");
 const paystackVerify = read("supabase/functions/paystack-verify/index.ts");
+const paystackWebhook = read("supabase/functions/paystack-webhook/index.ts");
+const storeAdminOps = read("supabase/functions/store-admin-ops/index.ts");
 const rlsMigration = read("supabase/migrations/20261218180000_restrict_workspace_rpc_and_split_owner_policies.sql");
 const metadataMigration = read("backend/supabase/global-opportunity-metadata.sql");
 const collectionPolicy = read("docs/GLOBAL_OPPORTUNITY_COLLECTION_POLICY.md");
@@ -158,6 +160,16 @@ check("Paystack verification checks user, reference, live domain, amount and cur
   assert.match(paystackVerify, /tx\?\.reference === order\.paystack_reference/);
   assert.match(paystackVerify, /Number\(tx\.amount\) === Number\(order\.amount_kobo\)/);
   assert.match(paystackVerify, /tx\?\.currency === order\.currency_code/);
+});
+
+check("Paystack owner reconciliation remains live-only and writes verified revenue", () => {
+  assert.match(storeAdminOps, /tx\.domain!==\"live\"/);
+  assert.match(storeAdminOps, /status:"verified"/);
+  assert.match(storeAdminOps, /verified_by:user\.id/);
+  assert.match(storeAdminOps, /global_revenue_ledger/);
+  assert.match(storeAdminOps, /onConflict:"organization_id,store_order_id"/);
+  assert.match(paystackWebhook, /validPaystackSignature/);
+  assert.match(paystackWebhook, /tx\?\.domain !== "live"|tx\.domain !== "live"/);
 });
 
 check("workspace RPC and owner RLS migrations remain least-privilege", () => {
