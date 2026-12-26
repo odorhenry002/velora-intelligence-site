@@ -48,7 +48,7 @@ function classify(s: string): {sector:string;hits:string[]} {
 }
 function dateIso(v: unknown): string|null {
  if(!v)return null;let s=String(v).trim();
- if(/^\\d{4}-\\d{2}-\\d{2}[+-]\\d{2}:\\d{2}$/.test(s))s=s.replace(/([+-]\\d{2}:\\d{2})$/,"T00:00:00$1");
+ if(/^\d{4}-\d{2}-\d{2}[+-]\d{2}:\d{2}$/.test(s))s=s.replace(/([+-]\d{2}:\d{2})$/,"T00:00:00$1");
  const d=new Date(s);return Number.isNaN(d.getTime())?null:d.toISOString();
 }
 function noticeLink(n: Record<string,unknown>): string|null {
