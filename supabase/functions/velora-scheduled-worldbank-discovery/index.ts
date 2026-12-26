@@ -1,4 +1,5 @@
 import { withSupabase } from "npm:@supabase/server@1";
+import { captureRunLedgerFailure } from "../velora-scheduled-ted-discovery/run-ledger.ts";
 
 const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
 const API_BASE = "https://search.worldbank.org/api/v2/procnotices";
@@ -215,13 +216,16 @@ export default {
    });
   } catch(e) {
    const message=e instanceof Error?e.message:"World Bank scheduled import failed.";
-   if(runId)await db.from("sector_source_runs").update({
-    status:"failed",error_count:1,error_summary:message.slice(0,1000),
-    completed_at:new Date().toISOString(),
-    next_retry_at:new Date(Date.now()+15*60*1000).toISOString()
-   }).eq("id",runId);
+   let runLedgerFailure:string|null=null;
+   if(runId)runLedgerFailure=await captureRunLedgerFailure(()=>
+    db.from("sector_source_runs").update({
+     status:"failed",error_count:1,error_summary:message.slice(0,1000),
+     completed_at:new Date().toISOString(),
+     next_retry_at:new Date(Date.now()+15*60*1000).toISOString()
+    }).eq("id",runId)
+   );
    // Preserve the source registry state on importer errors; do not auto-disable it here.
-   return Response.json({ok:false,importer:"World Bank",run_id:runId,error:message},{status:502});
+   return Response.json({ok:false,importer:"World Bank",run_id:runId,error:message,run_ledger_update_error:runLedgerFailure},{status:502});
   }
  })
 };
