@@ -60,7 +60,12 @@ create table public.velora_action_requests (
   created_by uuid not null,
   application_id uuid,
   action_type text not null,
-  status text not null default 'pending_approval',
+  status text not null default 'pending_approval'
+    constraint velora_action_requests_status_check
+    check (status = any (array[
+      'draft','pending_approval','approved','rejected','executing','completed',
+      'failed','cancelled','queued','sending','executed','send_uncertain'
+    ]::text[])),
   title text not null,
   recipient text,
   subject text,
@@ -127,6 +132,31 @@ insert into public.organization_members(organization_id,user_id) values
 
 \ir ../migrations/20261226180000_harden_action_approval_and_audit.sql
 \ir ../migrations/20261226190000_trusted_business_outreach_enqueue.sql
+-- Match the live production status constraint and prove the migration adds the
+-- sender's held state before any recipient-safety block can write it.
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+insert into public.velora_action_requests(
+  id,organization_id,created_by,action_type,status,title
+) values (
+  '10101010-1010-4010-8010-101010101010',
+  '11111111-1111-4111-8111-111111111111',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'email','held','Held-state compatibility regression'
+);
+reset role;
+do $held_status_compatibility$
+begin
+  if not exists (
+    select 1 from public.velora_action_requests
+    where id='10101010-1010-4010-8010-101010101010' and status='held'
+  ) then
+    raise exception 'FAIL: production status constraint rejects sender held state';
+  end if;
+end
+$held_status_compatibility$;
+delete from public.velora_action_requests where id='10101010-1010-4010-8010-101010101010';
+
 
 -- Only the workspace owner may verify and approve prospect contact fields.
 insert into public.global_sales_prospects(
