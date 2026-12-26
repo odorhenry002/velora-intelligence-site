@@ -27,4 +27,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Run source importer ordering regression tests
-        run: deno test --no-check supabase/tests/source_importer_ordering_test.ts
+        run: deno test --no-check --allow-read=supabase/functions supabase/tests/source_importer_ordering_test.ts
