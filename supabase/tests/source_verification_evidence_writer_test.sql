@@ -6,13 +6,19 @@ insert into public.sector_source_registry
 values
   ('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector',
    'TED Europe public procurement Search API','api',
-   'https://api.ted.europa.eu/v3/notices/search',true,'healthy','open_data','ted-notices-v1'),
-  ('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector',
-   'World Bank Group Procurement Notice dataset','api',
-   'https://search.worldbank.org/api/v2/procnotices',true,'healthy','open_data','worldbank-procnotices-v1');
+   'https://api.ted.europa.eu/v3/notices/search',true,'healthy','open_data','ted-notices-v1');
 
 do $assert$
 begin
+  if not exists (
+    select 1 from public.sector_source_registry
+    where organization_id='fe577b61-ce5a-4a47-9663-32cf9a19b2d7'
+      and source_name='World Bank Group Procurement Notice dataset'
+      and source_url='https://search.worldbank.org/api/v2/procnotices'
+      and official_documentation_url='https://projects.worldbank.org/en/projects-operations/procurement?srce=both'
+  ) then
+    raise exception 'World Bank registry must store the actual API endpoint separately from the human-facing documentation URL';
+  end if;
   if has_function_privilege('anon','public.record_source_verification_evidence(text,text,text,text)','EXECUTE') then
     raise exception 'anon must not execute evidence writer';
   end if;
