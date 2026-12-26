@@ -48,7 +48,7 @@ $constraints$;
 create table if not exists public.sector_source_verification_evidence (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null,
-  source_registry_id uuid not null references public.sector_source_registry(id) on delete cascade,
+  source_registry_id uuid not null references public.sector_source_registry(id),
   official_endpoint text not null check (official_endpoint ~ '^https://'),
   adapter_version text not null check (length(btrim(adapter_version)) > 0),
   verification_status text not null check (verification_status in ('success','failed')),
