@@ -81,7 +81,7 @@ async function refresh(){
    db.from('sector_source_registry').select('enabled,health_status').eq('organization_id',orgId).limit(1000),
    db.from('job_applications').select('submitted_at,submission_reference,submission_evidence_url,verified_submission_url').eq('organization_id',orgId).limit(5000),
    db.from('velora_desktop_agent_status').select('state,agent_version,last_seen_at,last_error,updated_at').eq('user_id',session.user.id).order('last_seen_at',{ascending:false}).limit(1),
-   db.from('global_revenue_ledger').select('amount,currency_code,status,verified_at,evidence_url').eq('organization_id',orgId).limit(5000),
+   db.from('global_revenue_ledger').select('amount,currency_code,status,verified_at,evidence_url,entry_type,evidence_notes').eq('organization_id',orgId).limit(5000),
    db.from('sector_source_runs').select('status,fetched_count,inserted_count,completed_at').eq('organization_id',orgId).gte('completed_at',windowStart).not('completed_at','is',null).limit(5000),
 
    db.from('job_applications').select('submitted_at,submission_reference,submission_evidence_url,verified_submission_url').eq('organization_id',orgId).gte('submitted_at',windowStart).not('submitted_at','is',null).limit(5000)
