@@ -95,7 +95,7 @@ async function refresh(){
   $('recordsFetchedPerMin').textContent=(fetched/60).toFixed(2);
   $('recordsInsertedPerMin').textContent=(inserted/60).toFixed(2);
   $('prepReadyPerMin').textContent=(prepReadyLast60m/60).toFixed(2);
-  $('verifiedSubmissionsPerMin').textContent=perMinute(verifiedRecent).toFixed(2);
+  $('independentlyVerifiedReceiptsPerMin').textContent=perMinute(verifiedRecent).toFixed(2);
   $('throughputWindow').textContent='Rolling 60-minute window ending '+new Date().toLocaleString()+'. Completed source runs: '+fmt(completedRuns.length)+'. Fetched: '+fmt(fetched)+'. Inserted: '+fmt(inserted)+'. Preparation jobs marked ready: '+fmt(prepReadyLast60m)+'. Independently verified receipts: '+fmt(verifiedRecent.length)+'. Search requests remain uninstrumented.';
   $('sectorCount').textContent=fmt(new Set((sectorRows.data||[]).map(x=>x.sector).filter(Boolean)).size);$('countryCount').textContent=fmt(new Set((countryRows.data||[]).map(x=>x.country_code).filter(Boolean)).size);
    const sourceList=sourceRows.data||[];const enabledSources=sourceList.filter(x=>x.enabled);const healthyEnabled=enabledSources.filter(x=>x.health_status==='healthy').length;const degradedEnabled=enabledSources.filter(x=>x.health_status==='degraded').length;const authRequired=sourceList.filter(x=>x.health_status==='auth_required').length;const notTested=sourceList.filter(x=>x.health_status==='not_tested').length;const disabledSources=sourceList.length-enabledSources.length;
