@@ -198,8 +198,27 @@ insert into public.velora_action_requests(
  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','email','Fixture action','{}','send_uncertain','normal',true
 );
 
+-- Minimal production-shaped inbound event table for the durable processing migration.
+create table public.velora_email_events (
+ id uuid primary key default gen_random_uuid(),
+ organization_id uuid not null references public.organizations(id),
+ action_request_id uuid not null references public.velora_action_requests(id),
+ kind text not null,
+ gmail_message_id text not null unique,
+ thread_id text,
+ from_address text,
+ snippet text,
+ detected_at timestamptz not null default now(),
+ classification text,
+ subject text,
+ received_at timestamptz
+);
+create index velora_email_events_action_idx on public.velora_email_events(action_request_id,detected_at);
+grant select,insert,update,delete on public.velora_email_events to service_role;
+
 -- Apply migration after seeding legacy rows, mirroring an existing production database.
 \i supabase/migrations/20261224235000_velora_email_suppressions.sql
+\i supabase/migrations/20261226193000_durable_email_event_processing.sql
 
 -- Member RLS is intentionally broad enough to reach the row; trigger must enforce owner-only protected edits.
 set role authenticated;
