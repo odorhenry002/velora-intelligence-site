@@ -52,7 +52,7 @@ const hand=records.filter(x=>x.status==='Ready for review'&&x.source_url&&/manua
 const queued=records.filter(x=>['Queued','Preparing','Screening'].includes(x.status));
 const blocked=records.filter(x=>!sent.includes(x)&&!hand.includes(x)&&!queued.includes(x));
 [['opps',o.count||0],['apps',records.length],['queued',queued.length],['ready',hand.length],['submitted',independentlyVerified],['blocked',blocked.length],['nsubmitted',sent.length],['nhandoff',hand.length],['nblocked',blocked.length]].forEach(([id,n])=>$(id).textContent=Number(n).toLocaleString());
-$('submitted-list').innerHTML=sent.length?sent.slice(0,25).map(x=>card(x,'submitted')).join(''):'<div class="empty">No receipt-confirmed submissions in these records.</div>';
+$('submitted-list').innerHTML=sent.length?sent.slice(0,25).map(x=>card(x,'submitted')).join(''):'<div class="empty">No user-attested submissions are recorded in this view.</div>';
 $('handoff-list').innerHTML=hand.length?hand.slice(0,40).map(x=>card(x,'handoff')).join(''):'<div class="empty">No prepared portal handoffs ready.</div>';
 $('blocked-list').innerHTML=blocked.length?blocked.slice(0,30).map(x=>card(x,'blocked')).join(''):'<div class="empty">No blockers in the latest 1,000 records.</div>';bindCopy();bindHandoff();say('status','Connected to '+(chosen.organizations?.name||'your workspace')+'. Loaded '+records.length+' application records.','good');say('batch-status',queued.length+' awaiting preparation · '+hand.length+' prepared portal handoffs · '+sent.length+' user-attested submissions · '+independentlyVerified+' independently verified receipts.')}
 $('refresh').addEventListener('click',()=>load().catch(e=>say('status',e.message||'Refresh failed.','warn')));
