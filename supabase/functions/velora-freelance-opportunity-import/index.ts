@@ -58,7 +58,10 @@ Deno.serve(async(req)=>{if(req.method==="OPTIONS")return new Response("ok",{head
   "Hacker News — Who is hiring":{name:"Hacker News Who is hiring RSS via HNRSS",sector:"technology",url:"https://hnrss.org/whoishiring/jobs"},
   "Hacker News — freelance requests":{name:"Hacker News freelance RSS via HNRSS",sector:"professional_services",url:"https://hnrss.org/whoishiring/freelance"}
  };
- const healthRows=feeds.map(f=>{const r=registryNames[f.name];return r?{organization_id:org,created_by:u.user.id,sector:r.sector,source_name:r.name,source_type:"public_feed",source_url:r.url,access_mode:"public_no_key",enabled:true,health_status:f.error?"error":"healthy",last_checked_at:now,last_success_at:f.error?null:now,last_error:f.error||null,notes:"Automated public-feed check by Velora importer. A healthy HTTP/feed response confirms feed reachability only; each listing remains unverified and country eligibility must be checked at the original source."}:null}).filter(Boolean);
+ const healthRows=feeds.flatMap(f=>{
+  const r=registryNames[f.name];if(!r)return [];
+  return [{organization_id:org,created_by:u.user.id,sector:r.sector,source_name:r.name,source_type:"public_feed",source_url:r.url,access_mode:"public_no_key",enabled:true,health_status:f.error?"error":"healthy",last_checked_at:now,last_success_at:f.error?null:now,last_error:f.error||null,notes:"Automated public-feed check by Velora importer. A healthy HTTP/feed response confirms feed reachability only; each listing remains unverified and country eligibility must be checked at the original source."}];
+ });
  const {error:healthErr}=await registryDb.from("sector_source_registry").upsert(healthRows,{onConflict:"organization_id,source_name,source_url"});
  if(healthErr)throw healthErr;
  return json({ok:true,feeds:feeds.map(f=>({source:f.name,records:f.items.length,error:f.error||null})),records_examined:all.length,valid_recent_unique:rows.length,new_records_saved:saved,duplicates_or_existing:rows.length-saved,note:"Remote listings are not guaranteed to accept Nigerian applicants. No application was submitted; all imported records remain unverified."});
