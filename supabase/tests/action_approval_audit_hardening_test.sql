@@ -428,7 +428,10 @@ insert into public.velora_action_requests(
   'normal',false
 );
 select public.velora_authorize_auto_email_action('55555555-5555-4555-8555-555555555555');
-do $$
+create trigger test_reject_auto_email_sent_audit
+before insert on public.velora_action_audit
+for each row execute function public.test_reject_email_sent_audit();
+do $
 begin
   if public.velora_claim_auto_email_action('55555555-5555-4555-8555-555555555555') is not false then
     raise exception 'FAIL: daily cap allowed a second concurrent/extra send';
@@ -453,9 +456,9 @@ begin
     where id='33333333-3333-4333-8333-333333333333'
       and status='sending' and executed_at is null
   ) then raise exception 'FAIL: automatic finalizer did not roll back action update'; end if;
-end $$;
+end $;
 reset role;
-drop trigger test_reject_email_sent_audit on public.velora_action_audit;
+drop trigger test_reject_auto_email_sent_audit on public.velora_action_audit;
 
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
