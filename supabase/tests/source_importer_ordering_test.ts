@@ -123,3 +123,25 @@ Deno.test("TED resumes only the running iteration for the requested query", asyn
   const runningLookup = source.indexOf('.eq("query_text", requestedQuery).eq("status", "running")');
   assert(runningLookup >= 0, "running iteration lookup is scoped to the requested query");
 });
+
+Deno.test("TED reports failed run-ledger compensation without masking the importer error", async () => {
+  const source = await Deno.readTextFile(
+    new URL("../functions/velora-scheduled-ted-discovery/index.ts", import.meta.url),
+  );
+  const catchStart = source.indexOf("} catch (error) {", source.indexOf("const committedState"));
+  const catchEnd = source.indexOf("return Response.json({ ok: false, importer: \"TED\"", catchStart);
+  const catchBlock = source.slice(catchStart, catchEnd);
+
+  assert(catchStart >= 0 && catchEnd > catchStart, "TED finalization catch path exists");
+  assert(catchBlock.includes("const { error: runFailureLedgerError }"), "failure-ledger update response is checked");
+  assert(catchBlock.includes("if (runFailureLedgerError)"), "failure-ledger persistence errors are captured");
+  assert(catchBlock.includes("runLedgerFailure ="), "secondary ledger failure is retained separately");
+  assert(
+    source.includes("run_ledger_update_error: runLedgerFailure"),
+    "error response discloses when the corrective run-ledger update failed",
+  );
+  assert(
+    catchBlock.includes('const message = error instanceof Error ? error.message : "Scheduled TED import failed."'),
+    "original importer failure remains the primary error",
+  );
+});
