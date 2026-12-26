@@ -233,7 +233,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $function$
 declare
   v_action public.velora_action_requests%rowtype;
   v_owner_id uuid;
@@ -283,7 +283,7 @@ begin
 
   return v_result;
 end;
-$;
+$function$;
 
 revoke all on function public.velora_finalize_action_email_send(uuid,text,text,uuid)
   from public, anon, authenticated;
