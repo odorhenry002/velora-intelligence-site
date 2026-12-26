@@ -47,6 +47,9 @@ Deno.serve(async(req)=>{
   const {data:members,error:memberError}=await db.from("organization_members").select("organization_id,organizations(name)").eq("user_id",userData.user.id).order("created_at",{ascending:true});
   if(memberError)throw memberError;if(!members?.length)return Response.json({error:"No organisation membership found."},{status:403,headers:cors});
   const membership=members.find((m:any)=>String(m.organizations?.name??"").trim()==="VELORA INTELLIGENCE")??members[0];
+  const serviceRoleKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if(!serviceRoleKey)return Response.json({error:"Trusted source-registry writer is unavailable."},{status:503,headers:cors});
+  const registryDb=createClient(url,serviceRoleKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const body=await req.json().catch(()=>({}));
   const days=Math.max(1,Math.min(90,Number(body.days)||30));
   const since=new Date(Date.now()-days*86400000).toISOString().slice(0,10).replace(/-/g,"");
@@ -56,7 +59,7 @@ Deno.serve(async(req)=>{
   const payload=JSON.parse(raw);if(payload.timedOut)throw new Error("TED search timed out; retry with a shorter date window.");
   const notices=Array.isArray(payload.notices)?payload.notices:[];
   const now=new Date().toISOString();
-  const {error:sourceError}=await db.from("sector_source_registry").upsert({
+  const {error:sourceError}=await registryDb.from("sector_source_registry").upsert({
    organization_id:membership.organization_id,created_by:userData.user.id,sector:"public_sector",
    source_name:SOURCE,source_type:"official_api",source_url:API,access_mode:"public_no_key",terms_url:TERMS,
    enabled:true,health_status:"healthy",last_checked_at:now,last_success_at:now,last_error:null,
