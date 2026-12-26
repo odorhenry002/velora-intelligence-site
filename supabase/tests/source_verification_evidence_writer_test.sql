@@ -31,6 +31,12 @@ begin
   if has_table_privilege('service_role','public.sector_source_verification_evidence','INSERT') then
     raise exception 'service_role must not bypass the allowlisted writer with direct INSERT';
   end if;
+  if has_table_privilege('service_role','public.sector_source_verification_evidence','UPDATE') then
+    raise exception 'service_role must not rewrite appended evidence';
+  end if;
+  if has_table_privilege('service_role','public.sector_source_verification_evidence','DELETE') then
+    raise exception 'service_role must not delete appended evidence';
+  end if;
   if not has_table_privilege('service_role','public.sector_source_verification_evidence','SELECT') then
     raise exception 'service_role read access should remain available';
   end if;
