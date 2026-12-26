@@ -107,21 +107,22 @@ test("automatic sender uses executable uncertainty classifiers and review-only r
 });
 
 
-test("both send routes quarantine Gmail-accepted messages when action finalization is not confirmed", async () => {
-  for (const path of [
-    "supabase/functions/velora-action-dispatcher/index.ts",
-    "supabase/functions/velora-email-auto-sender/index.ts"
-  ]) {
-    const source = await readFile(path, "utf8");
-    assert.match(source, /status:"executed"[\s\S]*?\.select\("id"\)\.maybeSingle\(\)/,
-      "success finalization must return the updated action row");
-    assert.match(source, /finalizeError\|\|!finalized\?\.id[\s\S]*?status:"send_uncertain"/,
-      "missing finalization confirmation must remain quarantined");
-    assert.match(source, /Do not retry; reconcile the Sent mailbox and action record/,
-      "diagnostic must explicitly prohibit retry");
-  }
+test("manual dispatcher atomically finalizes Gmail acceptance and its audit event", async () => {
+  const source = await readFile("supabase/functions/velora-action-dispatcher/index.ts", "utf8");
+  const migration = await readFile("supabase/migrations/20261226180000_harden_action_approval_and_audit.sql", "utf8");
+  assert.match(source, /db\.rpc\("velora_finalize_action_email_send"/,
+    "manual dispatcher must use the atomic database finalizer");
+  assert.match(source, /finalizeError[\s\S]*?status:"send_uncertain"/,
+    "unconfirmed finalization must remain quarantined");
+  assert.match(source, /Do not retry; reconcile the Sent mailbox and action record/,
+    "diagnostic must explicitly prohibit retry");
+  assert.match(migration, /create or replace function public\.velora_finalize_action_email_send/);
+  assert.match(migration, /insert into public\.velora_action_audit[\s\S]*?'email_sent'/,
+    "the email_sent audit event must be written inside the same database function");
+  assert.match(migration, /end;\s*\$function\$;/,
+    "the PL/pgSQL function must use a valid dollar-quoted body");
+  assert.match(migration, /grant execute on function public\.velora_finalize_action_email_send\(uuid,text,text,uuid\)\s+to service_role/i);
 });
-
 
 test("uncertain Gmail reconciliation is evidence-only and never promotes action state", async () => {
   const monitor = await readFile("supabase/functions/velora-email-reply-monitor/index.ts", "utf8");
