@@ -92,6 +92,7 @@ export default {
     const fields = FIELDS;
     const runKey = crypto.randomUUID();
     let runId: string | null = null;
+    let publisherFetchFailed = false;
 
     try {
       const { data: run, error: runError } = await db.from("sector_source_runs").insert({
@@ -131,22 +132,27 @@ export default {
       const query = state.query_text as string;
       const pageLimit = Number(state.page_limit) || limit;
       const requestPage = async (token: string | null) => {
-        const payloadBody: Record<string, unknown> = {
-          query, fields: state.fields, limit: pageLimit, scope: state.scope || "ALL",
-          checkQuerySyntax: false, paginationMode: "ITERATION"
-        };
-        if (token) payloadBody.iterationNextToken = token;
-        const response = await fetch(API, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "VeloraScheduledDiscovery/1.0" },
-          body: JSON.stringify(payloadBody),
-          signal: AbortSignal.timeout(45000)
-        });
-        const raw = await response.text();
-        if (!response.ok) throw new Error("TED API HTTP " + response.status + " during iteration: " + raw.slice(0, 500));
-        const payload = JSON.parse(raw);
-        if (payload.timedOut) throw new Error("TED iteration query timed out.");
-        return payload as Record<string, unknown>;
+        try {
+          const payloadBody: Record<string, unknown> = {
+            query, fields: state.fields, limit: pageLimit, scope: state.scope || "ALL",
+            checkQuerySyntax: false, paginationMode: "ITERATION"
+          };
+          if (token) payloadBody.iterationNextToken = token;
+          const response = await fetch(API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "VeloraScheduledDiscovery/1.0" },
+            body: JSON.stringify(payloadBody),
+            signal: AbortSignal.timeout(45000)
+          });
+          const raw = await response.text();
+          if (!response.ok) throw new Error("TED API HTTP " + response.status + " during iteration: " + raw.slice(0, 500));
+          const payload = JSON.parse(raw);
+          if (payload.timedOut) throw new Error("TED iteration query timed out.");
+          return payload as Record<string, unknown>;
+        } catch (error) {
+          publisherFetchFailed = true;
+          throw error;
+        }
       };
       let token = (state.iteration_next_token as string | null) ?? null;
       let totalNoticeCount = state.first_total_notice_count == null ? null : Number(state.first_total_notice_count);
@@ -156,10 +162,17 @@ export default {
       // Four sequential pages per invocation keep each run bounded; the cursor is saved after successful upsert.
       for (let batchPage = 0; batchPage < 4; batchPage++) {
         const pagePayload = await requestPage(token);
-        const pageNotices: Record<string, unknown>[] = Array.isArray(pagePayload.notices) ? pagePayload.notices as Record<string, unknown>[] : [];
+        if (!Array.isArray(pagePayload.notices)) {
+          publisherFetchFailed = true;
+          throw new Error("TED returned an invalid notices collection.");
+        }
+        const pageNotices: Record<string, unknown>[] = pagePayload.notices as Record<string, unknown>[];
         if (totalNoticeCount == null && pagePayload.totalNoticeCount != null) {
           totalNoticeCount = Number(pagePayload.totalNoticeCount);
-          if (!Number.isFinite(totalNoticeCount) || totalNoticeCount < 0) throw new Error("TED returned an invalid totalNoticeCount.");
+          if (!Number.isFinite(totalNoticeCount) || totalNoticeCount < 0) {
+            publisherFetchFailed = true;
+            throw new Error("TED returned an invalid totalNoticeCount.");
+          }
         }
         if (pageNotices.length === 0) {
           iterationComplete = true;
@@ -168,7 +181,10 @@ export default {
         notices.push(...pageNotices);
         pagesFetched++;
         token = typeof pagePayload.iterationNextToken === "string" ? pagePayload.iterationNextToken : null;
-        if (!token) throw new Error("TED returned notices without an iterationNextToken; refusing to mark the batch complete.");
+        if (!token) {
+          publisherFetchFailed = true;
+          throw new Error("TED returned notices without an iterationNextToken; refusing to mark the batch complete.");
+        }
       }
 
       // Registry health is updated only after opportunity persistence, cursor state,
@@ -281,8 +297,14 @@ export default {
       // Preserve the cursor for transient errors; only mark failed for an invalid/expired cursor if TED reports it.
       // A deliberate refusal to exceed the documented query cap is not a source outage.
       // Do not mutate administrator-controlled source enablement or rights here.
-      // Import/database failures are recorded in the run ledger; health remains the
-      // last successfully finalized publisher check, not a side effect of a catch path.
+      // Only a failed publisher request/response validation degrades source health.
+      // Database persistence failures leave the last successful publisher health intact.
+      if (publisherFetchFailed) {
+        await db.from("sector_source_registry").update({
+          health_status: "degraded", last_checked_at: now, last_error: message.slice(0, 1000)
+        }).eq("organization_id", ORG_ID).eq("source_name", SOURCE).eq("source_url", SOURCE_URL)
+          .eq("enabled", true).eq("rights_status", "open_data");
+      }
       return Response.json({ ok: false, importer: "TED", error: message, checked_at: now }, { status: 502 });
     }
   })
