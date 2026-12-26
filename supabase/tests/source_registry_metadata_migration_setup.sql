@@ -37,3 +37,12 @@ create table public.sector_source_registry (
 grant select, insert, update, delete, references, trigger, truncate on public.sector_source_registry to authenticated;
 grant select, references, trigger, truncate on public.sector_source_registry to anon;
 grant select, insert, update, delete, references, trigger, truncate on public.sector_source_registry to service_role;
+
+-- Reproduce the separately observed column-level REFERENCES grants as well
+-- as table-level grants, so the migration test catches incomplete revocation.
+grant references (id, organization_id, sector, source_name, source_type, source_url,
+  access_mode, terms_url, enabled, health_status, last_checked_at, last_success_at,
+  last_error, notes, created_by, created_at, updated_at, coverage_scope,
+  country_codes, language_codes, rights_status, permitted_fields,
+  refresh_interval_minutes, rate_limit_policy)
+on table public.sector_source_registry to anon, authenticated;
