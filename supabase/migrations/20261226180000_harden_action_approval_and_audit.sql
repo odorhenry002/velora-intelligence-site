@@ -217,11 +217,11 @@ create or replace function public.velora_reject_action_audit_mutation()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $audit$
 begin
   raise insufficient_privilege using message = 'Action audit is append-only';
 end;
-$;
+$audit$;
 revoke all on function public.velora_reject_action_audit_mutation()
   from public, anon, authenticated, service_role;
 
