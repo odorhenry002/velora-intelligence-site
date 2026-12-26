@@ -75,5 +75,11 @@ revoke all on function public.record_source_verification_evidence(text, text, te
 grant execute on function public.record_source_verification_evidence(text, text, text, text)
   to service_role;
 
+-- Prevent arbitrary service-role callers from bypassing the allowlisted writer.
+-- The SECURITY DEFINER function owner performs the INSERT; trusted callers receive
+-- SELECT only for operational inspection and cannot fabricate evidence rows directly.
+revoke insert on table public.sector_source_verification_evidence from service_role;
+grant select on table public.sector_source_verification_evidence to service_role;
+
 comment on function public.record_source_verification_evidence(text, text, text, text) is
   'Service-role-only allowlisted writer for successful TED and World Bank scheduled publisher responses. Appends a SHA-256 evidence digest; does not promote source lifecycle state or assert opportunity eligibility.';
