@@ -240,7 +240,11 @@ begin
   end if;
 end $$;
 
+-- Trigger DDL requires the database owner, not service_role.
+reset role;
 drop trigger test_reject_email_sent_audit on public.velora_action_audit;
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
 select public.velora_finalize_action_email_send(
   '22222222-2222-4222-8222-222222222222',
   'gmail-message-confirmed',
