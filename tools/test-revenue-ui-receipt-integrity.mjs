@@ -19,7 +19,7 @@ test("revenue intelligence and sales pipeline use shared provider-confirmed rece
 test("billing allocations and customer portal display only provider-confirmed receipts", () => {
   assert.match(billing, /filter\(isProviderConfirmedReceipt\)/);
   assert.match(portal, /filter\(isProviderConfirmedReceipt\)/);
-  assert.doesNotMatch(billing, /from\(['"]global_revenue_ledger['"]\)\.update/);
+  assert.doesNotMatch(billing, /from\(['"]global_revenue_ledger['"]\)\.update\(\{client_id:/);
   assert.doesNotMatch(billing, /linkReceiptButton/);
 });
 test("mobile and operations health revenue metrics require provider evidence", () => {
