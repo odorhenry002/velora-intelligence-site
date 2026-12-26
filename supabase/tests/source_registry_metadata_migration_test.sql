@@ -63,12 +63,6 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
-    update public.sector_source_registry set source_url='https://attacker.example/changed'
-    where id='00000000-0000-0000-0000-000000000001';
-    raise exception 'expected member source endpoint change on live source to fail';
-  exception when insufficient_privilege then null;
-  end;
-  begin
     perform 1 from public.sector_source_verification_evidence;
     raise exception 'expected evidence table read to be denied';
   exception when insufficient_privilege then null;
@@ -123,10 +117,33 @@ begin
     raise exception 'matching server evidence did not promote source with evidence timestamp';
   end if;
 
-  update public.sector_source_registry
-  set source_lifecycle_state='degraded'
-  where id='00000000-0000-0000-0000-000000000001';
+end
+$assert$;
+reset role;
 
+-- A workspace member cannot alter the endpoint of an already live-verified source.
+set local role authenticated;
+select set_config('request.jwt.claim.role','authenticated',true);
+do $assert$
+begin
+  begin
+    update public.sector_source_registry set source_url='https://attacker.example/changed'
+    where id='00000000-0000-0000-0000-000000000001';
+    raise exception 'expected member source endpoint change on live source to fail';
+  exception when insufficient_privilege then null;
+  end;
+end
+$assert$;
+reset role;
+
+-- Service role can demote a source; the current verification timestamp is cleared.
+set local role service_role;
+select set_config('request.jwt.claim.role','service_role',true);
+update public.sector_source_registry
+set source_lifecycle_state='degraded'
+where id='00000000-0000-0000-0000-000000000001';
+do $assert$
+begin
   if (select live_verified_at from public.sector_source_registry where id='00000000-0000-0000-0000-000000000001') is not null then
     raise exception 'leaving live_verified must clear the current live verification timestamp';
   end if;
