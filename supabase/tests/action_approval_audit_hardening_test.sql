@@ -345,8 +345,7 @@ begin
 end $regression_block_10$;
 
 -- Privileged application workers can append/read audit events, but cannot mutate history.
-do $regression_block_11$
-audit_priv_check$
+do $audit_priv_check$
 begin
   if has_table_privilege('service_role','public.velora_action_audit','UPDATE')
      or has_table_privilege('service_role','public.velora_action_audit','DELETE')
@@ -407,12 +406,12 @@ insert into public.velora_action_requests(
   'normal',false
 );
 select public.velora_authorize_auto_email_action('33333333-3333-4333-8333-333333333333');
-do $$
+do $auto_claim_test$
 begin
   if public.velora_claim_auto_email_action('33333333-3333-4333-8333-333333333333') is not true then
     raise exception 'FAIL: valid server-authorized automatic action was not claimed';
   end if;
-end $regression_block_11$;
+end $auto_claim_test$;
 
 -- A second authorization can be created, but the atomic daily-cap claim must
 -- refuse it after the first accepted provider message consumes the sole slot.
