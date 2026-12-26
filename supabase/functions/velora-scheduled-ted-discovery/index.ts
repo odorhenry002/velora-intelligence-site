@@ -194,7 +194,7 @@ export default {
             method: "POST",
             headers: { "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "VeloraScheduledDiscovery/1.0" },
             body: JSON.stringify(payloadBody),
-            signal: AbortSignal.timeout(45000)
+            signal: AbortSignal.timeout(20000)
           });
           const raw = await response.text();
           if (!response.ok) throw new Error("TED API HTTP " + response.status + " during iteration: " + raw.slice(0, 500));
@@ -211,8 +211,8 @@ export default {
       const notices: Record<string, unknown>[] = [];
       let pagesFetched = 0;
       let iterationComplete = false;
-      // Four sequential pages per invocation keep each run bounded; the cursor is saved after successful upsert.
-      for (let batchPage = 0; batchPage < 4; batchPage++) {
+      // Three sequential pages per invocation with a 20-second per-page timeout keep worst-case publisher wait bounded; the cursor is saved after successful upsert.
+      for (let batchPage = 0; batchPage < 3; batchPage++) {
         const pagePayload = await requestPage(token);
         if (!Array.isArray(pagePayload.notices)) {
           publisherFetchFailed = true;
