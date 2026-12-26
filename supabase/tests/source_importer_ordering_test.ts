@@ -168,7 +168,7 @@ Deno.test("TED ledger compensation helper captures rejected writes without maski
   const rejectedValue = await captureRunLedgerFailure(() =>
     Promise.reject("unexpected rejection")
   );
-  assert(rejectedValue === "TED run failure update rejected unexpectedly.", "non-Error rejection receives a safe fallback");
+  assert(rejectedValue === "Run-ledger failure update rejected unexpectedly.", "non-Error rejection receives a safe fallback");
 });
 
 Deno.test("TED ledger compensation helper bounds secondary error details", async () => {
