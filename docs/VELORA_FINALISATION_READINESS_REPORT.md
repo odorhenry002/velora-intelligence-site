@@ -3,9 +3,9 @@
 ## Executive summary
 
 - **Overall completion:** 56% by the 18 acceptance criteria (10 evidenced, 8 blocked/not verified).
-- **Current operational status:** Main is healthy under source validation at commit `977bf603ca23a3db6f5da5ac448f79ef05c1596d`, but the production Vercel hostname is currently unresolved and the live Supabase deployment cannot be safely reconstructed from this environment.
+- **Current operational status:** Main source validation passes at 977bf603ca23a3db6f5da5ac448f79ef05c1596d. Supabase is ACTIVE_HEALTHY and Vercel has a READY production deployment, but that deployment is 133 commits behind main; the scheduled Pages health check uses a stale personal-account hostname. Production readiness remains blocked.
 - **Production readiness decision:** **NOT PRODUCTION READY**.
-- **Critical remaining risks:** unresolved production DNS; no verified Vercel deployment/preview; live Supabase deployment and backup state not inspectable without credentials; branch-protection state inaccessible to the current GitHub token; final independent approval and production migration gates remain open.
+- **Critical remaining risks:** production Vercel is behind main and current-main preview is unverified; Pages scheduled health target is stale; action-request approval and outbound suppression migrations are absent from production; no realistic staging/restore evidence; branch-protection and exact-head review gates remain unverified.
 
 ## Baseline
 
@@ -13,7 +13,7 @@
 - Default branch: `main`
 - Main exact SHA: `977bf603ca23a3db6f5da5ac448f79ef05c1596d`
 - Production URL: `https://velora-intelligence-site.vercel.app`
-- Production hostname check: **FAILED — DNS resolution returned `Could not resolve host`**.
+- Production Vercel deployment: **READY** with alias assigned; deployed SHA 07430895c06faffd076fbdf27052d57cd75de446 is 133 commits behind main. External anonymous access remains NOT VERIFIED; the Vercel SSO policy may gate the default alias.
 - GitHub repository visibility: public
 - GitHub caller permission: admin
 - Main source-validation run: success at SHA `977bf603ca23a3db6f5da5ac448f79ef05c1596d` (run `51853263233`).
@@ -182,17 +182,17 @@ This section supersedes any conflicting environment-health or production-access 
 
 | PR | Current head / base | State and evidence | Disposition |
 |---|---|---|---|
-| #71 | `a421fb394c8996560922bf9ddc81f5f4733f3b5c` / `main` | Draft, open. Fail-closed email pause change. Its branch had a source-validation failure caused by TypeScript annotations in an `.mjs` helper. | Keep paused; #81 is its child fix. Require current exact-head CI and independent security review. |
-| #73 | `ef5854434370881f8ca19197c0cf808a0eb71502` / `main` | Draft, open. CanadaBuys tri-state replay. Historical CI reported green, but the child parser fix is separate. | Keep open pending independent review and parser reconciliation. |
-| #77 | `33b18679c5fb25d1f734a1872205604f3acd307e` / `main` | Draft, open. Run #1027 (`51859467784`) failed only in `postgres-migration-test`; source and three Shopify jobs passed. Failure: authenticated fixture lacks SELECT on `organization_members` during queued action insert. | Do not merge. #80 is the test-grant follow-up and must be integrated/revalidated on the authoritative chain. |
-| #78 | `7126e6f5755c6815567007026921a439eef132b3` / `main` | Open report PR, 3 commits, 1 file, no review recorded in the refreshed review list. | This addendum updates the report; keep open for review. |
+| #71 | `4841eb6331ca476cee768f5a0d1fcf4e20803899` / `main` | Draft, open. Fail-closed email pause change. Both TypeScript-only parameter and return annotations were removed from the `.mjs` helper; exact-head run 1049 passed all five jobs. | Keep paused; no current-head independent review. #81 is now a stale child; do not merge separately. |
+| #73 | `3505e6ab9f6c00aa75ec031a619d510c78272eb6` / `main` | Draft, open. CanadaBuys tri-state replay plus strict date-only deadline parsing and invalid-date test; exact-head run 1045 passed. | No current-head independent review. #79 is now a stale child; do not merge separately. |
+| #77 | `480034e4e5312f50a5d53a28c9bf31a245b6d520` / `main` | Draft, open. The isolated fixture SELECT grant is now integrated; exact-head run 1041 passed all five jobs, including owner-approval privilege boundaries. | Historical approval predates this head; obtain fresh independent review and explicit owner merge approval. Production migration remains unapplied. |
+| #78 | `757455b7b6d56725509ddd2bb5d9301d87deb665` / `main` | Open report PR; exact-head run 1048 passed all five jobs; no review recorded. | Mergeability currently true; keep open for independent review. |
 | #79 | `11e8024d62b51edf0c3b588ee60e078af26e796a` / `replay/canadabuys-tristate-on-main` | Open, non-draft child of #73; no exact-head workflow run found. | Keep stacked; verify combined #73+#79 diff and run CI on a main-targeting candidate. |
 | #80 | `480034e4e5312f50a5d53a28c9bf31a245b6d520` / `security/action-request-owner-approval-rpc` | Open child of #77; no exact-head workflow run or review recorded. | Its one-line test grant addresses the observed fixture error, but needs integration into #77's tested branch and CI rerun. |
 | #81 | `6c8b32c1e1aeef483fe225270926f526ddcb8ebc` / `reconcile/outbound-safety-from-main` | Open child of #71; no exact-head workflow run or review recorded. | Keep stacked; run Node syntax and pause tests plus full source validation on the combined head. |
 | #72 | `42cc812e10c25e9c56ac79a1394565191d1ebe3e` / `main` | Draft, open, mergeable=false. Read-only Grants.gov verifier. | Stop and resolve merge conflict before further review. |
 | #75 | `5ff1a050d72b1bc8f1a8462f5ad1a509411ecbca` / `main` | Draft, open; pure Grants.gov status core. | Review exact diff and CI before considering follow-up. |
 | #76 | `4c52fc2a9e523d900ef8be24f5b23ae209f43c1a` / PR #75 feature branch | Draft, open; depends on #75. | Keep stacked; verify request budgets, response bounds, exact identity chain and mocked tests. |
-| #59 | `dde09f05c8e0d9cfe9dfb87320ea03a26f598e9e` (historical report SHA) | Open draft outbound implementation; overlapping with #57/#58/#71 and newer reconciled changes. | Re-audit current head/diff before disposition; do not merge duplicate routes. |
+| #59 | `dde09f05c8e0d9cfe9dfb87320ea03a26f598e9e` / old base `07430895c06faffd076fbdf27052d57cd75de446` | Push run 965 passed source validation and isolated migration tests. Current head validates HTTPS evidence hosts, only uniquely matched Gmail threads, and includes mocked route/no-send and deferral-expiry tests. Review feedback/approval is on an older head. | Non-mergeable; rebase, obtain fresh exact-head review and verify deployed-schema RLS in staging before merge. |
 
 PR #77 has an APPROVED review from `henrybaby0022` submitted 2026-12-25 22:42Z, but the PR was updated afterward; it is not an approval of the current exact head. PRs #78, #80 and #81 showed no review submissions in the refreshed review lists. Team security approval and branch-protection requirements remain NOT VERIFIED.
 
@@ -336,18 +336,18 @@ This continuation supersedes earlier statements in this report where newer conne
 
 | PR | Branch → base / dependency | Exact head SHA | Checks / review | Merge state and disposition |
 |---|---|---|---|---|
-| #78 | docs/velora-finalisation-readiness-report → main | 7ab0dfe6087f15d2b8e4e424730e688e50a03eae | Run 1038 success; no review | Mergeable; keep as authoritative report PR. |
+| #78 | docs/velora-finalisation-readiness-report → main | 757455b7b6d56725509ddd2bb5d9301d87deb665 | Run 1048 all five jobs success; no review | Mergeable; keep as authoritative report PR. |
 | #82 | fix/site-health-pages-origin → main | de7fbf503e928fcb798e774c2a1bc12af1b3d920 | Run 1036 action_required; no review | Mergeable; wait for exact-head CI and independent review. |
 | #81 | fix/outbound-email-pause-mjs → #71 at old head a421fb394c8996560922bf9ddc81f5f4733f3b5c | 6c8b32c1e1aeef483fe225270926f526ddcb8ebc | No run; no review | Now stale/non-mergeable after the fix was integrated into #71; retain, do not merge separately. |
 | #80 | fix/action-request-owner-approval-test → #77 at old head 33b18679c5fb25d1f734a1872205604f3acd307e | 480034e4e5312f50a5d53a28c9bf31a245b6d520 | No separate run/review | Same fix is now in #77 head; #80 is stale/non-mergeable; do not merge separately. |
 | #79 | fix/canadabuys-deadline-parser → #73 at old head ef5854434370881f8ca19197c0cf808a0eb71502 | 11e8024d62b51edf0c3b588ee60e078af26e796a | No run; no review | Now stale/non-mergeable after parser fix was integrated into #73; do not merge separately. |
 | #77 | security/action-request-owner-approval-rpc → main | 480034e4e5312f50a5d53a28c9bf31a245b6d520 | Run 1041 all five jobs success; historical approval predates this head | Mergeable; still draft. Obtain a fresh exact-head independent approval; do not merge without owner approval. |
-| #71 | reconcile/outbound-safety-from-main → main | c2799988d2f96e7406661d876523c01f42313b21 | Push run 1043 queued; no review | Mergeable; integrated .mjs syntax correction. Wait for CI and security review. |
+| #71 | reconcile/outbound-safety-from-main → main | 4841eb6331ca476cee768f5a0d1fcf4e20803899 | Push run 1049 all five jobs success; no review | Mergeable; both .mjs TypeScript annotations removed; keep email paused pending security review. |
 | #72 | feat/grantsgov-readonly-status-verifier → main | 42cc812e10c25e9c56ac79a1394565191d1ebe3e | No run; no review | Non-mergeable conflict; stop pending conflict resolution and review. |
 | #76 | feature/grantsgov-readonly-api-adapter → #75 at 5ff1a050d72b1bc8f1a8462f5ad1a509411ecbca | 4c52fc2a9e523d900ef8be24f5b23ae209f43c1a | Run 1020 success; no review | Mergeable child; retain stacked until #75 reviewed and combined diff checked. |
 | #75 | feature/grantsgov-readonly-status-verifier → main | 5ff1a050d72b1bc8f1a8462f5ad1a509411ecbca | Run 1016 success; no review | Mergeable; draft; review read-only identity, request budget and freshness semantics. |
-| #73 | replay/canadabuys-tristate-on-main → main | 3505e6ab9f6c00aa75ec031a619d510c78272eb6 | Push run 1045 queued; no review | Mergeable; date-only parser now validates calendar dates and tests malformed dates. Wait for CI/review. |
-| #59 | audit/outbound-email-safety-implementation → main at old base 07430895c06faffd076fbdf27052d57cd75de446 | dde09f05c8e0d9cfe9dfb87320ea03a26f598e9e | No run on current head; review comments/approval were on older head a8bdcc | Non-mergeable; address evidence-URL validation, ambiguous Gmail thread matching and missing runtime/RLS tests before rebase/review. |
+| #73 | replay/canadabuys-tristate-on-main → main | 3505e6ab9f6c00aa75ec031a619d510c78272eb6 | Push run 1045 success; no review | Mergeable; date-only parser validates calendar dates and tests malformed dates. |
+| #59 | audit/outbound-email-safety-implementation → main at old base 07430895c06faffd076fbdf27052d57cd75de446 | dde09f05c8e0d9cfe9dfb87320ea03a26f598e9e | Push run 965 source validation + isolated migration tests success; no PR-triggered run or current-head review. | Non-mergeable; current code addresses URL/thread ambiguity and has mock route/expiry tests; realistic RLS staging and fresh review still required. |
 | #65 | reconcile/canadabuys-on-latest-outbound-safety → #59 at 09bc33a0af7a9f47503d6e89ac97d4711ae8ec8b | 4e364e710e9c67299c18154410c38297b9cf0463 | No run/review | Mergeable child of stale outbound branch; reconcile after #59 disposition. |
 | #66 | integration/milestone5-current-main → main at old base dcaccdb013f43c649c19e00a700106dd510a27ae | f811c69d7300ba9753f8b39d54e7ee3291f77066 | Run 964 success; no review | Non-mergeable; rebase/reconcile and independently review provider fallback and evidence rules. |
 | #67 | fix/worldbank-registry-permission-gate → main at old base dcaccdb013f43c649c19e00a700106dd510a27ae | fffad621afb0168b2aefc5881666ced0b823b1d8 | Run 962 success; no review | Non-mergeable; rebase and verify source-rights enforcement before merge. |
@@ -391,3 +391,12 @@ Recent relevant closed PRs: #70 (outbound safety reconciliation) merged into mai
 Keep the production application-preparation and external-email controls disabled. Do not enable auto-submission or claim 20 applications/minute. The current evidence supports a live opportunity/source database and scheduled discovery activity, but not a verified end-to-end application-submission, email-delivery, payment-revenue or globally verified source network.
 
 Next milestone is **security-first staging**, not deployment: obtain a realistic isolated Supabase environment and backup/restore evidence; complete exact-head review/CI for #77, #71, #73 and #82; resolve outbound suppression; then stage the complete migration chain. Only after all gates pass should separate approvals be requested for specific merges, migrations and production deployment.
+
+### Post-append exact-head verification
+
+- PR #78 report branch head 757455b7b6d56725509ddd2bb5d9301d87deb665 passed run **1048** across all five jobs (source validation, PostgreSQL migration test, Shopify OAuth E2E, Shopify migration and Vault runtime). No review is recorded.
+- PR #71 initially failed run 1043 because the return-type annotation remained after the parameter annotation was removed. The follow-up commit 4841eb6331ca476cee768f5a0d1fcf4e20803899 removed the remaining return annotation; exact-head run **1049 passed all five jobs**. The email pause remains in force; no review or merge has occurred.
+- PR #73 exact-head run **1045 passed** after the strict date-only parser and invalid-date test were integrated.
+- PR #59 current head has push run **965 success** for source validation and the isolated migration harness. Its current source contains strict HTTPS host validation, unique-only Gmail thread linking, mocked provider no-send tests and temporary-deferral expiry coverage. The old review comments were left on an earlier head, and no current-head review is recorded. Realistic deployed-RLS staging remains outstanding.
+- PR #77 exact-head run **1041 passed all five jobs**, but its recorded approval predates the current head. A fresh exact-head independent review is still required.
+- PR #82 remains action_required with no job result or review. Its Pages hostname correction is not yet verified.
