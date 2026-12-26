@@ -173,7 +173,7 @@ do $$
 begin
  if not exists(select 1 from public.sector_source_registry where source_name='Member proposed source'
    and rights_status='unreviewed' and cardinality(permitted_fields)=0
-   and enabled is false and health_status='not_tested' and last_checked_at is null and last_success_at is null
+   and access_mode='manual' and enabled is false and health_status='not_tested' and last_checked_at is null and last_success_at is null
    and coverage_scope='unspecified' and cardinality(country_codes)=0 and cardinality(language_codes)=0
    and refresh_interval_minutes is null and rate_limit_policy is null) then
    raise exception 'FAIL: member supplied source rights were not neutralized';
