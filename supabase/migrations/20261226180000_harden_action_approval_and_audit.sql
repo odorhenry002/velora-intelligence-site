@@ -124,6 +124,11 @@ declare
   v_actor_id uuid;
   v_event_type text;
 begin
+  -- Trusted server workers retain their own execution/audit paths.
+  if coalesce(auth.role(), '') = 'service_role' then
+    return new;
+  end if;
+
   if tg_op = 'INSERT' then
     v_actor_id := coalesce(auth.uid(), new.created_by);
     v_event_type := 'action_requested';
@@ -135,8 +140,11 @@ begin
     v_event_type := case new.status
       when 'approved' then 'human_approved'
       when 'rejected' then 'human_rejected'
-      else 'action_status_changed'
+      else null
     end;
+    if v_event_type is null then
+      return new;
+    end if;
   end if;
 
   insert into public.velora_action_audit
