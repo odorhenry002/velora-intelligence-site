@@ -275,6 +275,37 @@ begin
    and evidence_url='https://example.org/listing') then
    raise exception 'FAIL: owner review audit evidence missing';
  end if;
-end $$;
+ if has_table_privilege('service_role','public.sector_opportunity_review_events','UPDATE')
+    or has_table_privilege('service_role','public.sector_opportunity_review_events','DELETE')
+    or has_table_privilege('service_role','public.sector_opportunity_review_events','TRUNCATE') then
+   raise exception 'FAIL: service_role retains opportunity review audit mutation privileges';
+ end if;
+end $;
+
+-- Even an accidental future grant must not permit privileged workers to rewrite review history.
+grant update, delete, truncate on public.sector_opportunity_review_events to service_role;
+set role service_role;
+do $
+begin
+  begin
+    update public.sector_opportunity_review_events set new_state='{"tampered":true}'::jsonb
+    where opportunity_id='22222222-2222-4222-8222-222222222222';
+    raise exception 'FAIL: service_role updated opportunity review audit';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.sector_opportunity_review_events
+    where opportunity_id='22222222-2222-4222-8222-222222222222';
+    raise exception 'FAIL: service_role deleted opportunity review audit';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    execute 'truncate table public.sector_opportunity_review_events';
+    raise exception 'FAIL: service_role truncated opportunity review audit';
+  exception when insufficient_privilege then null;
+  end;
+end $;
+reset role;
+revoke update, delete, truncate on public.sector_opportunity_review_events from service_role;
 
 select 'PASS: opportunity verification and source-rights write guards' as result;
