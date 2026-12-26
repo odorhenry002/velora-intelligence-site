@@ -187,6 +187,17 @@ export default {
    });
    if(evidenceError || !evidenceId)throw evidenceError ?? new Error("World Bank verification evidence writer returned no evidence ID.");
 
+
+
+   // Provenance is written only after all opportunity batches and the source-run
+   // success record have been persisted. The RPC compares the API title and URL
+   // with the stored opportunity before setting source_verified.
+   const { data: sourceVerifiedCount, error: verifyError } = await db.rpc("mark_worldbank_source_verified", {
+    p_notices: verificationNotices
+   });
+   if(verifyError)throw verifyError;
+
+   // Mark the run successful only after evidence and opportunity provenance persist.
    if(runId) {
     const {error}=await db.from("sector_source_runs").update({
      status:"succeeded",fetched_count:records.length,candidate_count:rows.length,
@@ -196,14 +207,6 @@ export default {
     }).eq("id",runId);
     if(error)throw error;
    }
-
-   // Provenance is written only after all opportunity batches and the source-run
-   // success record have been persisted. The RPC compares the API title and URL
-   // with the stored opportunity before setting source_verified.
-   const { data: sourceVerifiedCount, error: verifyError } = await db.rpc("mark_worldbank_source_verified", {
-    p_notices: verificationNotices
-   });
-   if(verifyError)throw verifyError;
    return Response.json({
     ok:true,importer:"World Bank",run_id:runId,records_returned:records.length,
     valid_records:rows.length,inserted,duplicates_or_existing:Math.max(0,rows.length-inserted),
