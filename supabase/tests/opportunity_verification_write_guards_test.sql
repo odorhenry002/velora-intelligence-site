@@ -69,6 +69,9 @@ create table public.sector_source_registry (
   updated_at timestamptz not null default now(),
   rights_status text not null default 'unreviewed',
   permitted_fields text[] not null default '{}',
+  coverage_scope text not null default 'unspecified',
+  country_codes text[] not null default '{}',
+  language_codes text[] not null default '{}',
   refresh_interval_minutes integer,
   rate_limit_policy text
 );
@@ -150,18 +153,22 @@ end $$;
 -- A member may propose a source, but cannot grant reuse rights on INSERT.
 insert into public.sector_source_registry(
  organization_id,sector,source_name,source_type,source_url,access_mode,
- terms_url,enabled,health_status,created_by,rights_status,permitted_fields
+ terms_url,enabled,health_status,last_checked_at,last_success_at,created_by,rights_status,permitted_fields,
+ coverage_scope,country_codes,language_codes,refresh_interval_minutes,rate_limit_policy
 ) values (
  '11111111-1111-4111-8111-111111111111','technology','Member proposed source',
  'public_feed','https://example.org/feed','public_no_key',
- 'https://example.org/terms',true,'healthy',
- 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','open_data',array['title','deadline']
+ 'https://example.org/terms',true,'healthy',now(),now(),
+ 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','open_data',array['title','deadline'],
+ 'global',array['NG'],array['en'],5,'unlimited'
 );
 do $$
 begin
  if not exists(select 1 from public.sector_source_registry where source_name='Member proposed source'
    and rights_status='unreviewed' and cardinality(permitted_fields)=0
-   and health_status='not_tested' and last_checked_at is null and last_success_at is null) then
+   and enabled is false and health_status='not_tested' and last_checked_at is null and last_success_at is null
+   and coverage_scope='unspecified' and cardinality(country_codes)=0 and cardinality(language_codes)=0
+   and refresh_interval_minutes is null and rate_limit_policy is null) then
    raise exception 'FAIL: member supplied source rights were not neutralized';
  end if;
  begin
@@ -176,6 +183,18 @@ begin
    raise exception 'FAIL: member changed source identity URL';
  exception when insufficient_privilege then null;
  end;
+ begin
+   update public.sector_source_registry set enabled=true
+   where source_name='Member proposed source';
+   raise exception 'FAIL: member enabled a proposed source';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+   update public.sector_source_registry set health_status='healthy',last_success_at=now()
+   where source_name='Member proposed source';
+   raise exception 'FAIL: member self-attested source health';
+ exception when insufficient_privilege then null;
+ end;
 end $$;
 reset role;
 
@@ -186,7 +205,7 @@ update public.sector_opportunities
  set source_verified=true
  where id='22222222-2222-4222-8222-222222222222';
 update public.sector_source_registry
- set rights_status='open_data',permitted_fields=array['title','deadline']
+ set rights_status='open_data',permitted_fields=array['title','deadline'],enabled=true,health_status='healthy',last_checked_at=now(),last_success_at=now()
  where source_name='Member proposed source';
 reset role;
 
