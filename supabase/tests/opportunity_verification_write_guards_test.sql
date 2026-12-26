@@ -125,17 +125,50 @@ begin
  if not exists(select 1 from public.sector_opportunity_verification_legacy_snapshot
    where opportunity_id='33333333-3333-4333-8333-333333333333'
    and source_verified is true and current_status_verification='verified_open'
-   and eligibility_status='eligible_verified' and eligible_countries=array['NG']) then
+   and eligibility_status='eligible_verified' and eligible_countries=array['NG']
+     and workflow_status='qualified') then
    raise exception 'FAIL: legacy verification values were not preserved in the snapshot';
  end if;
  if not exists(select 1 from public.sector_opportunities
    where id='33333333-3333-4333-8333-333333333333'
    and source_verified is false and current_status_verification='unverified'
    and current_status_checked_at is null and eligibility_status='unassessed'
-   and cardinality(eligible_countries)=0 and status='qualified') then
+   and cardinality(eligible_countries)=0 and status='screening') then
    raise exception 'FAIL: legacy unproven verification flags were not reset while preserving workflow status';
  end if;
 end $legacy_snapshot$;
+
+-- Snapshot is owner-readable and immutable; ordinary workspace members cannot read it.
+set role authenticated;
+select set_config('request.jwt.claim.role','authenticated',false);
+select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
+do $snapshot_owner$
+begin
+ if not exists(select 1 from public.sector_opportunity_verification_legacy_snapshot
+   where opportunity_id='33333333-3333-4333-8333-333333333333') then
+   raise exception 'FAIL: workspace owner cannot read legacy verification snapshot';
+ end if;
+ begin
+   update public.sector_opportunity_verification_legacy_snapshot
+   set snapshot_reason='tampered'
+   where opportunity_id='33333333-3333-4333-8333-333333333333';
+   raise exception 'FAIL: workspace owner modified immutable snapshot';
+ exception when insufficient_privilege then null;
+ end;
+end $snapshot_owner$;
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.role','authenticated',false);
+select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',false);
+do $snapshot_member$
+begin
+ if exists(select 1 from public.sector_opportunity_verification_legacy_snapshot
+   where opportunity_id='33333333-3333-4333-8333-333333333333') then
+   raise exception 'FAIL: ordinary member read owner-only legacy snapshot';
+ end if;
+end $snapshot_member$;
+reset role;
 
 -- A member cannot self-attest verification flags during INSERT.
 set role authenticated;
