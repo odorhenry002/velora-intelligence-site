@@ -105,18 +105,21 @@ Deno.serve(async(req:Request)=>{
      return json(req,502,{error:"Gmail did not confirm message acceptance; check the mailbox before retrying"});
    }
    const {sent,sender}=guardedSend.value;
-   const result={provider:"gmail",provider_message_id:sent.id,thread_id:sent.threadId||null,note:"Gmail confirmed message acceptance."};
-   const {data:finalized,error:finalizeError}=await db.from("velora_action_requests").update({status:"executed",executed_at:new Date().toISOString(),result,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending").select("id").maybeSingle();
-   if(finalizeError||!finalized?.id){
-     const diagnostic={error:"Gmail accepted the message, but Velora could not confirm the action record was finalized. Do not retry; reconcile the Sent mailbox and action record.",provider_message_id:sent.id,thread_id:sent.threadId||null,finalization_error:String(finalizeError?.message||"claimed action row was not updated").slice(0,300)};
-     await db.from("velora_action_requests").update({status:"send_uncertain",result:diagnostic,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
-     return json(req,502,{error:"Gmail accepted the message, but action finalization is unconfirmed. Do not retry.",result:diagnostic});
+   const {data:result,error:finalizeError}=await db.rpc("velora_finalize_action_email_send",{
+     p_action_id:action.id,
+     p_provider_message_id:sent.id,
+     p_thread_id:sent.threadId||null,
+     p_actor_id:userData.user.id
+   });
+   if(finalizeError||!result){
+     const diagnostic={error:"Gmail accepted the message, but atomic action/audit finalization failed. Do not retry; reconcile the Sent mailbox and action record.",provider_message_id:sent.id,thread_id:sent.threadId||null,finalization_error:String(finalizeError?.message||"finalization RPC returned no result").slice(0,300)};
+     const {error:uncertainError}=await db.from("velora_action_requests").update({status:"send_uncertain",result:diagnostic,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
+     return json(req,502,{error:"Gmail accepted the message, but atomic finalization is unconfirmed. Do not retry.",reconciliation_status:uncertainError?"still_sending_needs_manual_reconciliation":"send_uncertain",result:diagnostic});
    }
    if(action.action_type==="negotiation"&&sent.threadId){
      const {data:thread}=await db.from("velora_negotiation_threads").upsert({organization_id:action.organization_id,action_request_id:action.id,application_id:action.application_id||null,counterparty_email:action.recipient,subject:action.subject,channel:"email",state:"active",provider_thread_id:sent.threadId,created_by:userData.user.id,updated_at:new Date().toISOString()},{onConflict:"organization_id,provider_thread_id"}).select("id").single();
      if(thread)await db.from("velora_negotiation_messages").insert({organization_id:action.organization_id,thread_id:thread.id,direction:"outbound",provider_message_id:sent.id,sender,recipient:action.recipient,subject:action.subject,body:action.message_body,approval_status:"sent",sent_at:new Date().toISOString(),created_by:userData.user.id,metadata:{action_request_id:action.id}});
    }
-   await db.from("velora_action_audit").insert({organization_id:action.organization_id,action_request_id:action.id,actor_id:userData.user.id,event_type:"email_sent",details:result});
    return json(req,200,{ok:true,result});
  }
  const connectorId=action.payload?.connector_id;
