@@ -56,6 +56,7 @@ begin
     new.current_status_checked_at := null;
     new.eligibility_status := 'unassessed';
     new.eligible_countries := array[]::text[];
+    new.status := 'new';
     return new;
   end if;
 
