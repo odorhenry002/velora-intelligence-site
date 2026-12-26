@@ -135,6 +135,7 @@ begin
 
   if tg_op = 'INSERT' then
     -- A member may suggest a source, but cannot grant it reuse rights.
+    new.created_by := auth.uid();
     new.rights_status := 'unreviewed';
     new.permitted_fields := array[]::text[];
     new.access_mode := 'manual';
