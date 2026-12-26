@@ -101,7 +101,7 @@ Deno.test("manual protected importers cannot report success without finalized le
   const dispatcher = await Deno.readTextFile(new URL("../functions/velora-discovery-dispatcher/index.ts", import.meta.url));
   const ted = await Deno.readTextFile(new URL("../functions/velora-scheduled-ted-discovery/index.ts", import.meta.url));
   const wb = await Deno.readTextFile(new URL("../functions/velora-scheduled-worldbank-discovery/index.ts", import.meta.url));
-  assert(dispatcher.includes("classifyProtectedImporterResult(response.ok, payload, run)"), "dispatcher requires protected result classification against the finalized ledger");
+  assert(dispatcher.includes("confirmation = classifyProtectedImporterResult(response.ok, payload, run)"), "dispatcher requires protected result classification against the finalized ledger");
   assert(ted.includes("finalization_confirmed: true"), "TED finalizer writes an explicit confirmation marker");
   assert(wb.includes("finalization_confirmed:true"), "World Bank finalizer writes an explicit confirmation marker");
   assert(dispatcher.includes("preliminary.status === \"skipped\""), "a skipped protected run is not represented as a successful import");
@@ -114,5 +114,5 @@ Deno.test("manual dispatcher does not create an independent success ledger for p
   const end = dispatcher.indexOf("async function runImporter", start);
   const protectedPath = dispatcher.slice(start, end);
   assert(!protectedPath.includes('.from("sector_source_runs").insert'), "protected route relies on the scheduled importer's own run ledger");
-  assert(protectedPath.includes("classifyProtectedImporterResult(response.ok, payload, run)"), "protected route rejects failed or incomplete ledger state");
+  assert(protectedPath.includes("confirmation = classifyProtectedImporterResult(response.ok, payload, run)"), "protected route rejects failed or incomplete ledger state");
 });
