@@ -273,6 +273,7 @@ begin
   if v_status = 'qualified' and (
     not v_row.source_verified
     or v_row.current_status_verification <> 'verified_open'
+    or v_row.current_status_checked_at is null
     or v_eligibility <> 'eligible_verified'
     or (v_row.deadline_at is not null and v_row.deadline_at < now())
   ) then
