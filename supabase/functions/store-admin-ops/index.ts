@@ -114,14 +114,14 @@ Deno.serve(async (req: Request) => {
       }
       const {error:fulfilmentError}=await admin.from("store_order_fulfilments").upsert({
         order_id:order.id,user_id:order.user_id,
-        fulfilment_type:order.store_products?.product_type==="digital"?"digital":"service",
+        fulfilment_type:order.store_products?.[0]?.product_type==="digital"?"digital":"service",
         delivery_status:"not_started",
         delivery_summary:"Payment verified against Paystack. Awaiting fulfilment.",
         updated_at:new Date().toISOString()
       },{onConflict:"order_id",ignoreDuplicates:true});
       if(fulfilmentError) throw fulfilmentError;
       const paidAt=tx.paid_at||new Date().toISOString();
-      const fractionDigits=new Intl.NumberFormat("en",{style:"currency",currency:order.currency_code}).resolvedOptions().maximumFractionDigits;
+      const fractionDigits=new Intl.NumberFormat("en",{style:"currency",currency:order.currency_code}).resolvedOptions().maximumFractionDigits ?? 2;
       const majorAmount=Number(tx.amount)/(10**fractionDigits);
       if(!Number.isFinite(majorAmount)||majorAmount<=0){
         return json({error:"Verified payment amount could not be reconciled."},409);
@@ -169,7 +169,7 @@ Deno.serve(async (req: Request) => {
       .eq("status","verified")
       .maybeSingle();
     if(receiptError) throw receiptError;
-    const fractionDigits=new Intl.NumberFormat("en",{style:"currency",currency:order.currency_code}).resolvedOptions().maximumFractionDigits;
+    const fractionDigits=new Intl.NumberFormat("en",{style:"currency",currency:order.currency_code}).resolvedOptions().maximumFractionDigits ?? 2;
     const expectedMinorAmount=Math.round(Number(receipt?.amount||0)*(10**fractionDigits));
     if(!receipt ||
        !isLivePaystackReceiptEvidence(receipt.evidence_notes) ||
