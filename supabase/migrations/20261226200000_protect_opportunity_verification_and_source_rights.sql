@@ -150,7 +150,9 @@ begin
     return new;
   end if;
 
-  if new.organization_id is distinct from old.organization_id
+  if new.id is distinct from old.id
+     or new.organization_id is distinct from old.organization_id
+     or new.sector is distinct from old.sector
      or new.source_name is distinct from old.source_name
      or new.source_type is distinct from old.source_type
      or new.source_url is distinct from old.source_url
@@ -167,7 +169,9 @@ begin
      or new.country_codes is distinct from old.country_codes
      or new.language_codes is distinct from old.language_codes
      or new.rate_limit_policy is distinct from old.rate_limit_policy
-     or new.refresh_interval_minutes is distinct from old.refresh_interval_minutes then
+     or new.refresh_interval_minutes is distinct from old.refresh_interval_minutes
+     or new.created_by is distinct from old.created_by
+     or new.created_at is distinct from old.created_at then
     raise insufficient_privilege using message = 'Source identity, access and reuse rights are controlled by trusted administrators';
   end if;
 
