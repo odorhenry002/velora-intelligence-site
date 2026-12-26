@@ -321,7 +321,7 @@ begin
 end $$;
 
 -- Even an accidental future grant must not permit privileged workers to rewrite review history.
-grant update, delete, truncate on public.sector_opportunity_review_events to service_role;
+grant select, update, delete, truncate on public.sector_opportunity_review_events to service_role;
 set role service_role;
 do $source_registry_member$
 begin
@@ -344,7 +344,7 @@ begin
   end;
 end $source_registry_member$;
 reset role;
-revoke update, delete, truncate on public.sector_opportunity_review_events from service_role;
+revoke all on public.sector_opportunity_review_events from service_role;
 
 do $retention$
 begin
