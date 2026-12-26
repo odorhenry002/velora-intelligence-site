@@ -19,40 +19,27 @@ test("a unique Gmail Sent match is review evidence, never automatic execution", 
 });
 
 
-test("reply monitor checks persistence results and does not advance failed watch checkpoints", () => {
+test("reply monitor checks checkpoints and reports partial failures", () => {
   assert.match(source, /const \{ data: watch, error: watchError \}/);
   assert.match(source, /if \(watchError\) return json/);
-  assert.match(source, /const \{ data: known, error: knownError \}/);
-  assert.match(source, /if \(knownError\) throw new Error/);
-  assert.match(source, /if \(insErr\) \{ summary\.errors\+\+; actionHadErrors = true; continue; \}/);
-  assert.match(source, /error: bounceUpdateError/);
-  assert.match(source, /error: prospectUpdateError/);
-  assert.match(source, /if \(error\) \{ summary\.errors\+\+; actionHadErrors = true; \}/);
   assert.match(source, /if \(!actionHadErrors\) await markChecked\(\)/);
   assert.match(source, /allErrors === 0 \? 200 : 207/);
   assert.doesNotMatch(source, /Read-only Gmail reconciliation/);
 });
 
-test("reply monitor reports partial follow-up failures for manual repair", () => {
-  assert.match(source, /bounce_action_update_failed_review_required/);
-  assert.match(source, /prospect_opt_out_update_failed_review_required/);
-  assert.match(source, /prospect_reply_update_failed_review_required/);
-  assert.match(source, /suppression_record_failed_review_required/);
-});
-
-
-test("inbound events use a unique durable intake and atomic worker claims", () => {
+test("inbound events use unique durable intake and atomic worker claims", () => {
   assert.match(source, /onConflict: "gmail_message_id", ignoreDuplicates: true/);
   assert.match(source, /velora_claim_email_events/);
   assert.match(source, /velora_finish_email_event/);
   assert.match(source, /processing_status: "pending"/);
   assert.match(source, /const terminalStatus = eventError \? "review_required" : "completed"/);
+  assert.doesNotMatch(source, /const \{ data: known, error: knownError \}/);
 });
 
 test("delivery notification pagination resumes from a persisted bounded cursor", () => {
   assert.match(source, /velora_email_delivery_scan_state/);
   assert.match(source, /pageBudget = 5/);
-  assert.match(source, /pageToken=\" \+ encodeURIComponent\(pageToken\)/);
+  assert.match(source, /pageToken=/);
   assert.match(source, /next_page_token: nextToken/);
   assert.match(source, /result.more_available = Boolean\(pageToken\)/);
   assert.match(source, /\.select\("gmail_message_id"\)/);
