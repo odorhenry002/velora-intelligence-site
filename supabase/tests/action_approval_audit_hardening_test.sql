@@ -638,11 +638,36 @@ begin
     where a.organization_id='11111111-1111-4111-8111-111111111111'
       and a.action_type='email' and a.subject='Partnership introduction'
       and a.application_id is null and a.requires_human_approval=false
-      and a.status='queued' and z.category='business_outreach') then
-    raise exception 'FAIL: trusted business outreach authorization was not persisted';
+      and a.status='queued' and z.category='business_outreach'
+      and a.payload->>'prospect_verified'='true'
+      and a.payload->>'prospect_email'='public-contact@example.org') then
+    raise exception 'FAIL: trusted business outreach authorization or sender payload was not persisted';
   end if;
 end
 $trusted_enqueue_assert$;
+
+-- Batch producer enqueues the second eligible prospect exactly once.
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+do $trusted_batch_test$
+declare v_result jsonb;
+begin
+  v_result := public.velora_enqueue_trusted_business_outreach_batch(
+    '11111111-1111-4111-8111-111111111111',5
+  );
+  if (v_result->>'queued')::integer <> 1 then
+    raise exception 'FAIL: batch producer did not enqueue exactly one new prospect: %',v_result;
+  end if;
+  if not exists (
+    select 1 from public.velora_action_requests a
+    join public.velora_auto_email_authorizations z on z.action_request_id=a.id
+    join public.velora_auto_email_enqueue_keys k on k.action_request_id=a.id
+    where k.prospect_id='88888888-8888-4888-8888-888888888888'
+      and a.status='queued' and z.category='business_outreach'
+  ) then raise exception 'FAIL: batch producer did not persist the queue authorization'; end if;
+end
+$trusted_batch_test$;
+reset role;
 
 set role service_role;
 do $trusted_enqueue_negative$
@@ -672,14 +697,20 @@ begin
     );
     raise exception 'FAIL: do-not-contact prospect was enqueued';
   exception when insufficient_privilege then null; end;
-  update public.global_sales_prospects set lead_status='approved_to_contact'
-    where id='77777777-7777-4777-8777-777777777777';
+  insert into public.global_sales_prospects(
+    id,organization_id,company_name,email,contact_basis,verification_status,lead_status,source_url
+  ) values (
+    '99999999-9999-4999-8999-999999999999',
+    '11111111-1111-4111-8111-111111111111',
+    'Suppressed Example Ltd','suppressed-contact@example.org','public_business_contact',
+    'verified','approved_to_contact','https://example.org/contact'
+  );
   insert into public.velora_email_suppressions(organization_id,email_normalized)
-  values ('11111111-1111-4111-8111-111111111111','public-contact@example.org');
+  values ('11111111-1111-4111-8111-111111111111','suppressed-contact@example.org');
   begin
     perform public.velora_enqueue_trusted_business_outreach(
       '11111111-1111-4111-8111-111111111111',
-      '77777777-7777-4777-8777-777777777777',
+      '99999999-9999-4999-8999-999999999999',
       'Partnership introduction',
       'Hello, we would like to introduce our business and explore whether a public partnership conversation may be useful.',
       'test-enqueue-key-0004'
@@ -692,7 +723,7 @@ begin
   begin
     perform public.velora_enqueue_trusted_business_outreach(
       '11111111-1111-4111-8111-111111111111',
-      '77777777-7777-4777-8777-777777777777',
+      '99999999-9999-4999-8999-999999999999',
       'Partnership introduction',
       'Hello, we would like to introduce our business and explore whether a public partnership conversation may be useful.',
       'test-enqueue-key-0005'
@@ -714,6 +745,12 @@ begin
      or has_function_privilege('anon',
     'public.velora_enqueue_trusted_business_outreach(uuid,uuid,text,text,text)','EXECUTE') then
     raise exception 'FAIL: client role can invoke trusted enqueue';
+  end if;
+  if has_function_privilege('authenticated',
+    'public.velora_enqueue_trusted_business_outreach_batch(uuid,integer)','EXECUTE')
+     or has_function_privilege('anon',
+    'public.velora_enqueue_trusted_business_outreach_batch(uuid,integer)','EXECUTE') then
+    raise exception 'FAIL: client role can invoke trusted batch enqueue';
   end if;
   if has_table_privilege('authenticated','public.velora_auto_email_enqueue_keys','SELECT')
      or has_table_privilege('service_role','public.velora_auto_email_enqueue_keys','INSERT') then
