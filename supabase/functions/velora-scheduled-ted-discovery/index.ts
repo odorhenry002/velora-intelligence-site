@@ -50,6 +50,24 @@ async function sha256Hex(value: unknown): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
+
+// Capture both PostgREST error results and rejected writes so compensation can
+// never replace the original importer failure.
+async function captureRunLedgerFailure(
+  writeFailure: () => PromiseLike<{ error: unknown }>,
+): Promise<string | null> {
+  try {
+    const { error } = await writeFailure();
+    if (!error) return null;
+    return error instanceof Error
+      ? error.message.slice(0, 500)
+      : String((error as { message?: unknown }).message ?? "Unable to persist TED run failure status.").slice(0, 500);
+  } catch (error) {
+    return error instanceof Error
+      ? error.message.slice(0, 500)
+      : "TED run failure update rejected unexpectedly.";
+  }
+}
 function classify(value: string) {
   const source = value.toLowerCase();
   let best: { sector: string; hits: string[] } = { sector: "public_sector", hits: [] };
@@ -363,18 +381,13 @@ export default {
       const message = error instanceof Error ? error.message : "Scheduled TED import failed.";
       let runLedgerFailure: string | null = null;
       if (runId) {
-        const { error: runFailureLedgerError } = await db.from("sector_source_runs").update({
-          status: "failed", error_count: 1, error_summary: message.slice(0, 1000),
-          completed_at: new Date().toISOString(),
-          next_retry_at: new Date(Date.now() + 15 * 60 * 1000).toISOString()
-        }).eq("id", runId);
-        if (runFailureLedgerError) {
-          // Preserve the original importer failure and report the failed compensation
-          // separately; never imply that the run ledger was corrected successfully.
-          runLedgerFailure = runFailureLedgerError instanceof Error
-            ? runFailureLedgerError.message.slice(0, 500)
-            : "Unable to persist TED run failure status.";
-        }
+        runLedgerFailure = await captureRunLedgerFailure(() =>
+          db.from("sector_source_runs").update({
+            status: "failed", error_count: 1, error_summary: message.slice(0, 1000),
+            completed_at: new Date().toISOString(),
+            next_retry_at: new Date(Date.now() + 15 * 60 * 1000).toISOString()
+          }).eq("id", runId)
+        );
       }
       // Preserve the cursor for transient errors; only mark failed for an invalid/expired cursor if TED reports it.
       // A deliberate refusal to exceed the documented query cap is not a source outage.
