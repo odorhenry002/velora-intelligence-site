@@ -10,6 +10,7 @@ create table if not exists public.sector_opportunity_verification_legacy_snapsho
   current_status_checked_at timestamptz,
   eligibility_status text not null,
   eligible_countries text[] not null,
+  workflow_status text not null,
   snapshot_at timestamptz not null default now(),
   snapshot_reason text not null
 );
@@ -59,11 +60,11 @@ for each statement execute function public.velora_reject_legacy_verification_sna
 
 insert into public.sector_opportunity_verification_legacy_snapshot (
   opportunity_id, organization_id, source_verified, current_status_verification,
-  current_status_checked_at, eligibility_status, eligible_countries, snapshot_reason
+  current_status_checked_at, eligibility_status, eligible_countries, workflow_status, snapshot_reason
 )
 select
   s.id, s.organization_id, s.source_verified, s.current_status_verification,
-  s.current_status_checked_at, s.eligibility_status, s.eligible_countries,
+  s.current_status_checked_at, s.eligibility_status, s.eligible_countries, s.status,
   'Legacy verification values have no trustworthy per-record writer provenance; retained for audit but reset pending independent re-verification.'
 from public.sector_opportunities s
 where s.source_verified is true
@@ -79,6 +80,7 @@ set source_verified = false,
     current_status_checked_at = null,
     eligibility_status = 'unassessed',
     eligible_countries = array[]::text[],
+    status = case when status = 'qualified' then 'screening' else status end,
     updated_at = now()
 where source_verified is true
    or current_status_verification <> 'unverified'
