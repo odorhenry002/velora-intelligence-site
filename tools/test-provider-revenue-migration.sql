@@ -264,10 +264,17 @@ reset role;
 -- Trusted service-role writes pass only with complete live Paystack evidence.
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
-insert into public.global_revenue_ledger(id,organization_id,created_by,entry_type,status,evidence_notes)
+insert into public.global_revenue_ledger(id,organization_id,created_by,entry_type,status,evidence_notes,verified_by)
 values ('33333333-3333-4333-8333-333333333332','11111111-1111-4111-8111-111111111111',
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','receipt','verified',
-  '{"provider":"Paystack","verification":"owner_reconciliation_server_to_server_success","paystack_domain":"live","transaction_id":12347}');
+  '{"provider":"Paystack","verification":"owner_reconciliation_server_to_server_success","paystack_domain":"live","transaction_id":12347}',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+do $verified_by$
+begin
+  if (select verified_by from public.global_revenue_ledger where id='33333333-3333-4333-8333-333333333332') <> 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' then
+    raise exception 'FAIL: owner reconciliation actor was not preserved by the verification trigger';
+  end if;
+end $verified_by$;
 do $$
 begin
   begin
