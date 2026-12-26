@@ -57,31 +57,31 @@ select is(
 );
 
 select throws_ok(
-  $sql$ select public.mark_worldbank_source_verified('null'::jsonb) $,
+  $sql$ select public.mark_worldbank_source_verified('null'::jsonb) $sql$,
   '22023',
   'p_notices must be a JSON array',
   'JSON null is rejected as an invalid evidence batch'
 );
 select throws_ok(
-  $sql$ select public.mark_worldbank_source_verified('{"id":"not-an-array"}'::jsonb) $,
+  $sql$ select public.mark_worldbank_source_verified('{"id":"not-an-array"}'::jsonb) $sql$,
   '22023',
   'p_notices must be a JSON array',
   'JSON objects are rejected as an invalid evidence batch'
 );
 select throws_ok(
-  $sql$ select public.mark_worldbank_source_verified('[{"id":"WB-1","title":"Valid title","source_url":"https://projects.worldbank.org/notice/1"},{"id":"WB-1","title":"Valid title","source_url":"https://projects.worldbank.org/notice/1"}]'::jsonb) $,
+  $sql$ select public.mark_worldbank_source_verified('[{"id":"WB-1","title":"Valid title","source_url":"https://projects.worldbank.org/notice/1"},{"id":"WB-1","title":"Valid title","source_url":"https://projects.worldbank.org/notice/1"}]'::jsonb) $sql$,
   '22023',
   'Duplicate World Bank notice IDs are not allowed in one batch',
   'duplicate notice IDs are rejected'
 );
 select throws_ok(
-  $sql$ select public.mark_worldbank_source_verified('[{"id":"WB-2","title":"Valid title","source_url":"https://projects.worldbank.org.evil.example/notice/2"}]'::jsonb) $,
+  $sql$ select public.mark_worldbank_source_verified('[{"id":"WB-2","title":"Valid title","source_url":"https://projects.worldbank.org.evil.example/notice/2"}]'::jsonb) $sql$,
   '22023',
   'Every World Bank evidence item must include id, title and an official HTTPS notice URL',
   'lookalike publisher domains are rejected'
 );
 select throws_ok(
-  $sql$ select public.mark_worldbank_source_verified((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id','WB-'||g,'title','Valid title','source_url','https://projects.worldbank.org/notice/'||g)) from pg_catalog.generate_series(1,15001) g)) $,
+  $sql$ select public.mark_worldbank_source_verified((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id','WB-'||g,'title','Valid title','source_url','https://projects.worldbank.org/notice/'||g)) from pg_catalog.generate_series(1,15001) g)) $sql$,
   '22023',
   'Too many World Bank notice evidence records in one batch',
   'evidence batches above the 15000-record bound are rejected'
