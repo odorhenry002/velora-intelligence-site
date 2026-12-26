@@ -94,6 +94,7 @@ Registry health, enabled state, rights status, recent source runs and verified o
 
 - Supabase security advisor reports 10 SECURITY DEFINER functions executable by authenticated users and 15 RLS-enabled tables without policies. Catalog ACL checks on the inspected no-policy tables show no anon/authenticated grants, consistent with service-role-only use; this is not a blanket finding of exploitable exposure. Review each function/caller individually.
 - Leaked-password protection is disabled and remains a security configuration item.
+- The repository has no `package.json`, `deno.json` or `deno.lock`; it uses static scripts and Deno URL imports. `npm audit` is therefore not applicable, and a full Deno dependency advisory/lockfile scan was not available through the connected GitHub tools. Dependency vulnerability status is NOT VERIFIED.
 - No production-equivalent staging database is available. The only second Supabase project (`rygyzynieemdsuwfaaim`) is ACTIVE_HEALTHY but its public schema has zero tables; it is not a production clone. No production backup/restore rehearsal, rollback rehearsal or end-to-end Vercel preview accessible outside SSO is evidenced.
 - No branch-protection/ruleset verification or independent security review of the current release PRs is evidenced.
 
