@@ -29,7 +29,9 @@ async function hmacSha512Hex(secret: string, message: Uint8Array): Promise<strin
   const key = await crypto.subtle.importKey(
     "raw", enc.encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"],
   );
-  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, message));
+  const messageBuffer = new ArrayBuffer(message.byteLength);
+  new Uint8Array(messageBuffer).set(message);
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, messageBuffer));
   return Array.from(signature, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -179,7 +181,7 @@ Deno.serve(async (req: Request) => {
     const { error: fulfilmentError } = await admin.from("store_order_fulfilments").upsert({
       order_id: order.id,
       user_id: order.user_id,
-      fulfilment_type: order.store_products?.product_type === "digital" ? "digital" : "service",
+      fulfilment_type: order.store_products?.[0]?.product_type === "digital" ? "digital" : "service",
       delivery_status: "not_started",
       delivery_summary: "Payment verified by Paystack. Awaiting manual fulfilment.",
       updated_at: new Date().toISOString(),
@@ -193,7 +195,7 @@ Deno.serve(async (req: Request) => {
     const fractionDigits = new Intl.NumberFormat("en", {
       style: "currency",
       currency: String(order.currency_code || '').toUpperCase(),
-    }).resolvedOptions().maximumFractionDigits;
+    }).resolvedOptions().maximumFractionDigits ?? 2;
     const majorAmount = Number(tx.amount) / (10 ** fractionDigits);
     if (!Number.isFinite(majorAmount) || majorAmount <= 0) {
       console.error("Verified payment has an unsupported amount representation:", reference);
