@@ -194,7 +194,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.role','authenticated',false);
 select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
-do $
+do $open_status$
 begin
   begin
     perform public.velora_record_sector_opportunity_review(
@@ -206,7 +206,7 @@ begin
     raise exception 'FAIL: unverified current status was qualified';
   exception when check_violation then null;
   end;
-end $;
+end $open_status$;
 reset role;
 
 -- The trusted current-status verifier must independently confirm open status.
