@@ -393,6 +393,9 @@ const platformConnection = read("supabase/functions/velora-platform-connection/i
 check("platform connection source restored with canonical Vercel CORS and server-side workspace authorization", () => {
   assert.match(platformConnection, /https:\/\/velora-intelligence-site\.vercel\.app/);
   assert.match(platformConnection, /https:\/\/velora-intelligence-site-org\.vercel\.app/);
+  assert.match(platformConnection, /https:\/\/velora-intelligence-org\.github\.io/);
+  assert.match(platformConnection, /VELORA_ACCOUNT_CENTRE_URL.*platform-connections\.html/);
+  assert.doesNotMatch(platformConnection, /account-centre\.html/);
   assert.match(platformConnection, /async function authenticated\(req:Request,db:any\)/);
   assert.match(platformConnection, /await assertWorkspace\(db,org,user\.id\)/);
   assert.match(platformConnection, /state_hash/);
