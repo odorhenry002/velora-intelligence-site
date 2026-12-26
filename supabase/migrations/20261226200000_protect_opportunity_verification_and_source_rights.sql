@@ -268,15 +268,15 @@ begin
   v_eligibility := coalesce(p_eligibility_status, v_row.eligibility_status);
   v_status := coalesce(p_workflow_status, v_row.status);
 
-  if v_eligibility = 'eligible_verified' and not v_row.source_verified then
+  if v_eligibility = 'eligible_verified' and v_row.source_verified is distinct from true then
     raise check_violation using message = 'Eligibility cannot be marked verified before trusted source verification';
   end if;
 
   if v_status = 'qualified' and (
-    not v_row.source_verified
-    or v_row.current_status_verification <> 'verified_open'
+    v_row.source_verified is distinct from true
+    or v_row.current_status_verification is distinct from 'verified_open'
     or v_row.current_status_checked_at is null
-    or v_eligibility <> 'eligible_verified'
+    or v_eligibility is distinct from 'eligible_verified'
     or (v_row.deadline_at is not null and v_row.deadline_at < now())
   ) then
     raise check_violation using message = 'Qualification requires trusted source verification, independently verified open status, evidence-backed eligibility and a non-expired deadline';
