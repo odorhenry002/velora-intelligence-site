@@ -98,6 +98,7 @@ export default {
     const fields = FIELDS;
     const runKey = crypto.randomUUID();
     let runId: string | null = null;
+    let leaseUpdatedAt: string | null = null;
     let publisherFetchFailed = false;
 
     try {
@@ -182,6 +183,9 @@ export default {
         if (createError) throw createError;
         state = created;
       }
+      // Retain the lease version as a fencing token. A worker whose lease is
+      // reclaimed later must not be able to commit an older pagination cursor.
+      leaseUpdatedAt = String(state.updated_at);
       const query = state.query_text as string;
       const pageLimit = Number(state.page_limit) || limit;
       const requestPage = async (token: string | null) => {
@@ -342,8 +346,11 @@ export default {
         .select("id").maybeSingle();
       if (registryHealthError) throw registryHealthError;
       if (!registryHealth) throw new Error("TED registry permission gate changed before health finalization.");
-      const { error: stateUpdateError } = await db.from("ted_iteration_state").update(stateUpdate).eq("id", state.id);
+      const { data: committedState, error: stateUpdateError } = await db.from("ted_iteration_state")
+        .update(stateUpdate).eq("id", state.id).eq("status", "running").eq("updated_at", leaseUpdatedAt)
+        .select("id").maybeSingle();
       if (stateUpdateError) throw stateUpdateError;
+      if (!committedState) throw new Error("TED iteration lease was lost before cursor commit; refusing to overwrite a newer worker cursor.");
       return Response.json({
         ok: true, importer: "TED", organization_id: ORG_ID, run_id: runId, state_id: state.id,
         notices_returned: notices.length, valid_records: rows.length,
