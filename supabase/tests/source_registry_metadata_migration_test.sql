@@ -1,0 +1,127 @@
+\\set ON_ERROR_STOP on
+begin;
+
+insert into public.sector_source_registry (id, organization_id, sector, source_name, source_type, source_url)
+values
+('00000000-0000-0000-0000-000000000001','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector','Test Registry Source','api','https://api.example.gov/notices'),
+('00000000-0000-0000-0000-000000000002','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector','M49 Valid Source','directory','https://directory.example.gov');
+
+-- Three-digit strings, including leading zeroes, are accepted.
+update public.sector_source_registry
+set country_area_m49_codes = array['004','840']
+where id='00000000-0000-0000-0000-000000000002';
+do $assert$
+begin
+  if (select country_area_m49_codes from public.sector_source_registry where id='00000000-0000-0000-0000-000000000002') <> array['004','840']::text[] then
+    raise exception 'valid three-digit M49 codes were not retained';
+  end if;
+end
+$assert$;
+
+-- Non-three-digit identifiers are rejected.
+do $assert$
+begin
+  begin
+    update public.sector_source_registry set country_area_m49_codes=array['US'] where id='00000000-0000-0000-0000-000000000002';
+    raise exception 'expected two-character M49 value to fail';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.sector_source_registry set country_area_m49_codes=array['1234'] where id='00000000-0000-0000-0000-000000000002';
+    raise exception 'expected four-digit M49 value to fail';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.sector_source_registry set country_area_m49_codes=array['12A'] where id='00000000-0000-0000-0000-000000000002';
+    raise exception 'expected alphanumeric M49 value to fail';
+  exception when check_violation then null;
+  end;
+end
+$assert$;
+
+-- A row cannot be inserted directly in live_verified state.
+do $assert$
+begin
+  begin
+    insert into public.sector_source_registry (organization_id,sector,source_name,source_type,source_url,source_lifecycle_state,live_verification_evidence_id,live_verified_at)
+    values ('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector','Forged','api','https://api.example.gov','live_verified',gen_random_uuid(),now());
+    raise exception 'expected direct live_verified insert to fail';
+  exception when insufficient_privilege then null;
+  end;
+end
+$assert$;
+
+-- Ordinary authenticated members cannot promote a source.
+set local role authenticated;
+select set_config('request.jwt.claim.role','authenticated',true);
+do $assert$
+begin
+  begin
+    update public.sector_source_registry set source_lifecycle_state='live_verified'
+    where id='00000000-0000-0000-0000-000000000001';
+    raise exception 'expected member lifecycle promotion to fail';
+  exception when insufficient_privilege then null;
+  end;
+end
+$assert$;
+reset role;
+
+-- Trusted service role can only promote with a successful evidence row that
+-- matches workspace, source row, endpoint and adapter version.
+set local role service_role;
+select set_config('request.jwt.claim.role','service_role',true);
+do $assert$
+declare
+  v_bad_id uuid;
+  v_good_id uuid;
+  v_verified_at timestamptz := '2026-12-26 08:00:00+00';
+begin
+  insert into public.sector_source_verification_evidence
+    (organization_id,source_registry_id,official_endpoint,adapter_version,verification_status,verified_at,evidence_digest)
+  values
+    ('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','00000000-0000-0000-0000-000000000001',
+     'https://wrong.example.gov/notices','adapter-1','success',v_verified_at,repeat('a',64))
+  returning id into v_bad_id;
+
+  begin
+    update public.sector_source_registry
+    set source_lifecycle_state='live_verified',adapter_version='adapter-1',live_verification_evidence_id=v_bad_id
+    where id='00000000-0000-0000-0000-000000000001';
+    raise exception 'expected mismatched endpoint evidence to fail';
+  exception when check_violation then null;
+  end;
+
+  insert into public.sector_source_verification_evidence
+    (organization_id,source_registry_id,official_endpoint,adapter_version,verification_status,verified_at,evidence_digest)
+  values
+    ('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','00000000-0000-0000-0000-000000000001',
+     'https://api.example.gov/notices','adapter-1','success',v_verified_at,repeat('b',64))
+  returning id into v_good_id;
+
+  update public.sector_source_registry
+  set source_lifecycle_state='live_verified',adapter_version='adapter-1',live_verification_evidence_id=v_good_id
+  where id='00000000-0000-0000-0000-000000000001';
+
+  if not exists (
+    select 1 from public.sector_source_registry
+    where id='00000000-0000-0000-0000-000000000001'
+      and source_lifecycle_state='live_verified'
+      and live_verification_evidence_id=v_good_id
+      and live_verified_at=v_verified_at
+  ) then
+    raise exception 'matching server evidence did not promote source with evidence timestamp';
+  end if;
+
+  update public.sector_source_registry
+  set source_lifecycle_state='degraded'
+  where id='00000000-0000-0000-0000-000000000001';
+
+  if (select live_verified_at from public.sector_source_registry where id='00000000-0000-0000-0000-000000000001') is not null then
+    raise exception 'leaving live_verified must clear the current live verification timestamp';
+  end if;
+end
+$assert$;
+reset role;
+
+select 'source registry metadata migration assertions passed' as result;
+rollback;
