@@ -9,7 +9,7 @@ test("Grants.gov endpoint checks the exact registry permission before any publis
   assert.match(source, /permission\?\.enabled !== true/);
   assert.match(source, /permission\?\.rights_status !== "open_data"/);
   assert.match(source, /permission\?\.health_status !== "healthy"/);
-  assert.ok(source.indexOf("sector_source_registry") < source.indexOf("verifyOneGrantsGovSourceRecord"));
+  assert.ok(source.indexOf("sector_source_registry") < source.indexOf("const verification = await verifyOneGrantsGovSourceRecord"));
 });
 
 test("Grants.gov endpoint is bounded and read-only", () => {
