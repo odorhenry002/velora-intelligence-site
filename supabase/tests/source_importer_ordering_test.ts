@@ -102,6 +102,8 @@ Deno.test("manual protected importers cannot report success without finalized le
   const ted = await Deno.readTextFile(new URL("../functions/velora-scheduled-ted-discovery/index.ts", import.meta.url));
   const wb = await Deno.readTextFile(new URL("../functions/velora-scheduled-worldbank-discovery/index.ts", import.meta.url));
   assert(dispatcher.includes("confirmation = classifyProtectedImporterResult(response.ok, payload, run)"), "dispatcher requires protected result classification against the finalized ledger");
+  assert(!dispatcher.includes("classifyProtectedImporterResult(response.ok, payload, null)"), "dispatcher does not run the ledger-required classifier before the ledger lookup");
+  assert(dispatcher.includes('typeof payload?.run_id !== "string" || !payload.run_id'), "dispatcher validates the run ID before querying its ledger");
   assert(ted.includes("finalization_confirmed: true"), "TED finalizer writes an explicit confirmation marker");
   assert(wb.includes("finalization_confirmed:true"), "World Bank finalizer writes an explicit confirmation marker");
   assert(dispatcher.includes("preliminary.status === \"skipped\""), "a skipped protected run is not represented as a successful import");

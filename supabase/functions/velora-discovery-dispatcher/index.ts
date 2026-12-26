@@ -43,12 +43,17 @@ async function runProtectedImporter(item: typeof IMPORTERS[number], organization
     const raw = await response.text();
     let payload: any;
     try { payload = JSON.parse(raw); } catch { payload = { message: raw.slice(0, 1200) }; }
-    const preliminary = classifyProtectedImporterResult(response.ok, payload, null);
-    if (preliminary.status === "failed") {
-      return { importer: item.key, status: "failed", error: preliminary.reason, response: payload };
+    // Validate the HTTP envelope before looking up the run. The shared classifier
+    // requires a finalized ledger row, so calling it with a null row here would
+    // incorrectly reject every otherwise-valid success response.
+    if (!response.ok || payload?.ok !== true || payload?.error) {
+      return { importer: item.key, status: "failed", error: String(payload?.error ?? payload?.message ?? "Protected importer request failed."), response: payload };
     }
-    if (preliminary.status === "skipped") {
+    if (payload?.skipped === true) {
       return { importer: item.key, status: "skipped", reason: String(payload?.reason ?? "Protected importer skipped this run.") };
+    }
+    if (typeof payload?.run_id !== "string" || !payload.run_id) {
+      return { importer: item.key, status: "failed", error: "Protected importer did not return a finalized run ID.", response: payload };
     }
     const { data: run, error: ledgerError } = await admin.from("sector_source_runs")
       .select("id,status,result_summary")
