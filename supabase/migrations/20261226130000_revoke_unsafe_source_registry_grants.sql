@@ -3,6 +3,8 @@
 
 revoke all privileges on table public.sector_source_registry from anon;
 revoke references, trigger, truncate on table public.sector_source_registry from authenticated;
+-- TRUNCATE bypasses row-level DELETE triggers, so service_role must not retain it.
+revoke references, trigger, truncate on table public.sector_source_registry from service_role;
 
 -- PostgreSQL column-level REFERENCES grants survive a table-level REVOKE.
 -- Remove those grants explicitly for every current/future column on this table.
