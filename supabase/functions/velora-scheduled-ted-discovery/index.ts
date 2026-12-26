@@ -171,11 +171,14 @@ export default {
           .order("updated_at", { ascending: false }).limit(1).maybeSingle();
         if (completedError) throw completedError;
         if (recentCompleted) {
-          if (runId) await db.from("sector_source_runs").update({
-            status: "succeeded", fetched_count: 0, candidate_count: 0, inserted_count: 0,
-            duplicate_count: 0, completed_at: new Date().toISOString(),
-            result_summary: { skipped: true, reason: "matching query completed within four hours", state_id: recentCompleted.id }
-          }).eq("id", runId);
+          if (runId) {
+            const { error: recentSkipLedgerError } = await db.from("sector_source_runs").update({
+              status: "succeeded", fetched_count: 0, candidate_count: 0, inserted_count: 0,
+              duplicate_count: 0, completed_at: new Date().toISOString(),
+              result_summary: { skipped: true, reason: "matching query completed within four hours", state_id: recentCompleted.id }
+            }).eq("id", runId);
+            if (recentSkipLedgerError) throw recentSkipLedgerError;
+          }
           return Response.json({ ok: true, importer: "TED", skipped: true, reason: "matching query completed within four hours", state_id: recentCompleted.id });
         }
         const { data: created, error: createError } = await db.from("ted_iteration_state").insert({
