@@ -61,7 +61,7 @@ create index if not exists sector_source_verification_evidence_source_idx
   on public.sector_source_verification_evidence (organization_id, source_registry_id, verified_at desc);
 
 alter table public.sector_source_verification_evidence enable row level security;
-revoke all on public.sector_source_verification_evidence from public, anon, authenticated;
+revoke all on public.sector_source_verification_evidence from public, anon, authenticated, service_role;
 grant select, insert on public.sector_source_verification_evidence to service_role;
 
 do $foreign_key$
