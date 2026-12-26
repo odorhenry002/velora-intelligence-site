@@ -4,6 +4,31 @@
 -- records those transitions; clients cannot insert or truncate audit history.
 -- Trusted service-role workers retain their existing execution permissions.
 
+alter table public.velora_action_requests
+  add column if not exists approval_digest text;
+
+create or replace function public.velora_action_content_digest(p_action public.velora_action_requests)
+returns text
+language sql
+immutable
+set search_path = ''
+as $digest$
+  select encode(extensions.digest(convert_to(jsonb_build_object(
+    'action_type', p_action.action_type,
+    'application_id', p_action.application_id,
+    'title', p_action.title,
+    'recipient', p_action.recipient,
+    'subject', p_action.subject,
+    'message_body', p_action.message_body,
+    'target_url', p_action.target_url,
+    'payload', p_action.payload,
+    'risk_level', p_action.risk_level
+  )::text, 'UTF8'), 'sha256'), 'hex');
+$digest$;
+
+revoke all on function public.velora_action_content_digest(public.velora_action_requests)
+  from public, anon, authenticated, service_role;
+
 create or replace function public.velora_guard_action_request_integrity()
 returns trigger
 language plpgsql
@@ -84,10 +109,13 @@ begin
       if new.executed_at is not null then
         raise check_violation using message = 'Approval does not mean execution';
       end if;
+      -- Bind the owner's decision to the exact canonical action contents.
+      new.approval_digest := public.velora_action_content_digest(new);
     else
       new.approved_by := null;
       new.approved_at := null;
       new.executed_at := null;
+      new.approval_digest := null;
     end if;
   elsif old.status in ('approved', 'executing', 'sending', 'executed', 'completed') and (
     new.action_type is distinct from old.action_type
@@ -99,8 +127,9 @@ begin
     or new.target_url is distinct from old.target_url
     or new.payload is distinct from old.payload
     or new.risk_level is distinct from old.risk_level
+    or new.approval_digest is distinct from old.approval_digest
   ) then
-    raise insufficient_privilege using message = 'Approved action content is immutable';
+    raise insufficient_privilege using message = 'Approved action content and digest are immutable';
   end if;
 
   return new;
@@ -155,7 +184,8 @@ begin
        'action_type', new.action_type,
        'title', new.title,
        'status', new.status,
-       'requires_human_approval', new.requires_human_approval
+       'requires_human_approval', new.requires_human_approval,
+       'approval_digest', new.approval_digest
      ));
 
   return new;
@@ -328,3 +358,246 @@ comment on function public.velora_finalize_action_email_send(uuid,text,text,uuid
 -- drop function if exists public.velora_record_action_request_audit();
 -- drop function if exists public.velora_record_policy_audit(uuid,jsonb);
 -- Recreate the prior client audit INSERT policy and restore the previous grants.
+
+
+-- Approval verification is server-side and binds the recorded decision to
+-- the current canonical action content. A matching event without a matching
+-- digest is not sufficient authorization.
+create or replace function public.velora_verify_action_approval(p_action_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $verify$
+declare
+  v_action public.velora_action_requests%rowtype;
+  v_owner_id uuid;
+  v_event_digest text;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise insufficient_privilege using message = 'Trusted dispatcher required';
+  end if;
+  select a.* into v_action
+  from public.velora_action_requests a where a.id = p_action_id;
+  if not found then return false; end if;
+  select o.owner_id into v_owner_id
+  from public.organizations o where o.id = v_action.organization_id;
+  if v_action.status <> 'approved'
+     or v_action.approved_by is distinct from v_owner_id
+     or v_action.approved_at is null
+     or v_action.approval_digest is null
+     or v_action.approval_digest <> public.velora_action_content_digest(v_action) then
+    return false;
+  end if;
+  select a.details->>'approval_digest' into v_event_digest
+  from public.velora_action_audit a
+  where a.organization_id = v_action.organization_id
+    and a.action_request_id = v_action.id
+    and a.actor_id = v_owner_id
+    and a.event_type = 'human_approved'
+  order by a.created_at desc limit 1;
+  return v_event_digest is not null and v_event_digest = v_action.approval_digest;
+end;
+$verify$;
+revoke all on function public.velora_verify_action_approval(uuid) from public, anon, authenticated;
+grant execute on function public.velora_verify_action_approval(uuid) to service_role;
+
+-- Server-issued authorization records are separate from client-created queue
+-- rows. The sender cannot mint its own authorization while processing a queue.
+create table if not exists public.velora_auto_email_authorizations (
+  action_request_id uuid primary key references public.velora_action_requests(id) on delete restrict,
+  organization_id uuid not null references public.organizations(id) on delete restrict,
+  category text not null check (category = 'business_outreach'),
+  content_digest text not null,
+  authorized_by uuid not null,
+  authorized_at timestamptz not null default now()
+);
+alter table public.velora_auto_email_authorizations enable row level security;
+revoke all on table public.velora_auto_email_authorizations from public, anon, authenticated, service_role;
+drop trigger if exists trg_velora_auto_email_authorization_no_mutation on public.velora_auto_email_authorizations;
+create trigger trg_velora_auto_email_authorization_no_mutation
+before update or delete on public.velora_auto_email_authorizations
+for each row execute function public.velora_reject_action_audit_mutation();
+drop trigger if exists trg_velora_auto_email_authorization_no_truncate on public.velora_auto_email_authorizations;
+create trigger trg_velora_auto_email_authorization_no_truncate
+before truncate on public.velora_auto_email_authorizations
+for each statement execute function public.velora_reject_action_audit_mutation();
+
+-- Called only by a trusted enqueue worker after it creates a queued action.
+-- No browser or sender code may manufacture this authorization.
+create or replace function public.velora_authorize_auto_email_action(p_action_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $authorize$
+declare
+  v_action public.velora_action_requests%rowtype;
+  v_owner_id uuid;
+  v_policy public.velora_communication_policies%rowtype;
+  v_digest text;
+  v_existing public.velora_auto_email_authorizations%rowtype;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise insufficient_privilege using message = 'Trusted enqueue worker required';
+  end if;
+  select a.* into v_action from public.velora_action_requests a where a.id = p_action_id for update;
+  if not found then raise no_data_found using message = 'Queued action not found'; end if;
+  select o.owner_id into v_owner_id from public.organizations o where o.id = v_action.organization_id;
+  select p.* into v_policy from public.velora_communication_policies p where p.organization_id = v_action.organization_id;
+  if v_owner_id is null or v_policy.organization_id is null
+     or not v_policy.email_enabled or not v_policy.auto_send_enabled
+     or v_policy.auto_negotiate_enabled or v_policy.approval_required_for_external_messages
+     or coalesce(v_policy.max_auto_emails_per_day, 0) < 1
+     or v_action.status <> 'queued' or v_action.action_type <> 'email'
+     or v_action.requires_human_approval
+     or v_action.application_id is not null
+     or v_action.payload->>'auto_send_category' <> 'business_outreach'
+     or v_action.risk_level = 'high'
+     or coalesce((v_action.payload->>'contains_price_or_terms')::boolean, false)
+     or coalesce((v_action.payload->>'contract_related')::boolean, false)
+     or coalesce(v_action.recipient, '') = ''
+     or coalesce(v_action.subject, '') = ''
+     or coalesce(v_action.message_body, '') = '' then
+    raise insufficient_privilege using message = 'Action does not satisfy trusted automatic business-outreach policy';
+  end if;
+  v_digest := public.velora_action_content_digest(v_action);
+  select * into v_existing from public.velora_auto_email_authorizations
+  where action_request_id = p_action_id;
+  if found then
+    if v_existing.content_digest <> v_digest then
+      raise check_violation using message = 'Existing automatic authorization content digest mismatch';
+    end if;
+    return jsonb_build_object('authorized', true, 'already_authorized', true, 'content_digest', v_digest);
+  end if;
+  insert into public.velora_auto_email_authorizations
+    (action_request_id, organization_id, category, content_digest, authorized_by)
+  values (v_action.id, v_action.organization_id, 'business_outreach', v_digest, v_owner_id);
+  return jsonb_build_object('authorized', true, 'already_authorized', false, 'content_digest', v_digest);
+end;
+$authorize$;
+revoke all on function public.velora_authorize_auto_email_action(uuid) from public, anon, authenticated;
+grant execute on function public.velora_authorize_auto_email_action(uuid) to service_role;
+
+-- Atomically enforce the daily cap and claim only a server-authorized,
+-- content-bound queue item. Advisory locking serializes concurrent sender runs.
+create or replace function public.velora_claim_auto_email_action(p_action_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $claim$
+declare
+  v_action public.velora_action_requests%rowtype;
+  v_auth public.velora_auto_email_authorizations%rowtype;
+  v_policy public.velora_communication_policies%rowtype;
+  v_digest text;
+  v_used integer;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise insufficient_privilege using message = 'Trusted email sender required';
+  end if;
+  select a.* into v_action from public.velora_action_requests a where a.id = p_action_id;
+  if not found then return false; end if;
+  select * into v_auth from public.velora_auto_email_authorizations
+    where action_request_id = p_action_id and organization_id = v_action.organization_id;
+  if not found then return false; end if;
+  select p.* into v_policy from public.velora_communication_policies p
+    where p.organization_id = v_action.organization_id;
+  if v_policy.organization_id is null or not v_policy.email_enabled
+     or not v_policy.auto_send_enabled or v_policy.auto_negotiate_enabled
+     or v_policy.approval_required_for_external_messages
+     or coalesce(v_policy.max_auto_emails_per_day, 0) < 1 then return false; end if;
+  if v_action.status <> 'queued' or v_action.action_type <> 'email'
+     or v_action.requires_human_approval or v_action.application_id is not null
+     or v_action.payload->>'auto_send_category' <> 'business_outreach'
+     or v_auth.category <> 'business_outreach'
+     or v_auth.authorized_by is distinct from (select o.owner_id from public.organizations o where o.id = v_action.organization_id)
+     or v_auth.content_digest <> public.velora_action_content_digest(v_action) then return false; end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_action.organization_id::text || ':' || current_date::text, 0));
+  select
+    (select count(*) from public.velora_action_audit a
+      where a.organization_id = v_action.organization_id
+        and a.event_type = 'email_auto_sent'
+        and a.created_at >= date_trunc('day', now()))
+    +
+    (select count(*) from public.velora_action_requests a
+      join public.velora_auto_email_authorizations z on z.action_request_id = a.id
+      where a.organization_id = v_action.organization_id
+        and a.status in ('sending', 'send_uncertain')
+        and z.authorized_at >= date_trunc('day', now()))
+  into v_used;
+  if v_used >= least(greatest(coalesce(v_policy.max_auto_emails_per_day, 0), 0), 50) then
+    return false;
+  end if;
+  update public.velora_action_requests
+    set status = 'sending', updated_at = now()
+    where id = p_action_id and status = 'queued' and executed_at is null;
+  return found;
+end;
+$claim$;
+revoke all on function public.velora_claim_auto_email_action(uuid) from public, anon, authenticated;
+grant execute on function public.velora_claim_auto_email_action(uuid) to service_role;
+
+-- Gmail acceptance and its audit event commit together. The event name is the
+-- exact one used by the daily-limit counter.
+create or replace function public.velora_finalize_auto_email_send(
+  p_action_id uuid,
+  p_provider_message_id text,
+  p_thread_id text,
+  p_actor_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $auto_finalize$
+declare
+  v_action public.velora_action_requests%rowtype;
+  v_auth public.velora_auto_email_authorizations%rowtype;
+  v_owner_id uuid;
+  v_result jsonb;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise insufficient_privilege using message = 'Trusted email sender required';
+  end if;
+  if coalesce(trim(p_provider_message_id), '') = '' then
+    raise check_violation using message = 'Provider message ID is required';
+  end if;
+  select a.* into v_action from public.velora_action_requests a where a.id = p_action_id for update;
+  if not found then raise no_data_found using message = 'Action not found'; end if;
+  select o.owner_id into v_owner_id from public.organizations o where o.id = v_action.organization_id;
+  select * into v_auth from public.velora_auto_email_authorizations
+    where action_request_id = p_action_id and organization_id = v_action.organization_id;
+  if v_owner_id is null or p_actor_id is distinct from v_owner_id
+     or not found or v_action.status <> 'sending'
+     or v_auth.content_digest <> public.velora_action_content_digest(v_action) then
+    raise insufficient_privilege using message = 'Automatic action authorization or content integrity check failed';
+  end if;
+  v_result := jsonb_build_object(
+    'provider', 'gmail', 'provider_message_id', p_provider_message_id,
+    'thread_id', p_thread_id, 'provider_status', 'accepted',
+    'provider_acceptance_only', true,
+    'note', 'Gmail accepted the API request; recipient delivery is not confirmed.'
+  );
+  update public.velora_action_requests
+    set status = 'executed', executed_at = now(), result = v_result, updated_at = now()
+    where id = p_action_id and status = 'sending' and executed_at is null
+    returning * into v_action;
+  if not found then raise serialization_failure using message = 'Action is not in sending state'; end if;
+  insert into public.velora_action_audit
+    (organization_id, action_request_id, actor_id, event_type, details)
+  values (v_action.organization_id, v_action.id, p_actor_id, 'email_auto_sent',
+    v_result || jsonb_build_object('content_digest', v_auth.content_digest, 'category', v_auth.category));
+  return v_result;
+end;
+$auto_finalize$;
+revoke all on function public.velora_finalize_auto_email_send(uuid,text,text,uuid) from public, anon, authenticated;
+grant execute on function public.velora_finalize_auto_email_send(uuid,text,text,uuid) to service_role;
+
+comment on function public.velora_authorize_auto_email_action(uuid) is
+  'Trusted enqueue worker only: creates an immutable, content-bound authorization for policy-compliant business outreach.';
+comment on function public.velora_claim_auto_email_action(uuid) is
+  'Atomically validates trusted queue authorization, content digest, live policy and daily cap before sender claim.';
+comment on function public.velora_finalize_auto_email_send(uuid,text,text,uuid) is
+  'Atomically finalizes accepted scheduled Gmail sends and records the email_auto_sent daily-limit audit event.';
