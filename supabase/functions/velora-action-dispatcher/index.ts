@@ -69,9 +69,9 @@ Deno.serve(async(req:Request)=>{
  const {data:approvalEvent,error:approvalAuditError}=await db.from("velora_action_audit").select("id").eq("organization_id",action.organization_id).eq("action_request_id",action.id).eq("actor_id",org.owner_id).eq("event_type","human_approved").limit(1).maybeSingle();
  if(approvalAuditError)return json(req,503,{error:"Could not verify the durable owner-approval audit event"});
  if(!approvalEvent)return json(req,409,{error:"The action has no matching durable workspace-owner approval event"});
- if(action.payload?.auto_send_category==="job_application")return json(req,409,{error:"Application email dispatch is disabled until source status, applicant eligibility and the official employer route are independently verified by trusted server-side evidence"});
  if(action.executed_at)return json(req,409,{error:"This action already has an execution record",result:action.result});
  if(body.mode==="email_send"){
+   if(action.application_id||action.payload?.auto_send_category==="job_application")return json(req,409,{error:"Application email dispatch is disabled until source status, applicant eligibility and the official employer route are independently verified by trusted server-side evidence"});
    if(!["email","negotiation"].includes(action.action_type))return json(req,400,{error:"This action is not an email or negotiation message"});
    if(!action.recipient||!action.subject||!action.message_body)return json(req,400,{error:"Recipient, subject and message body are required"});
    const {data:policy}=await db.from("velora_communication_policies").select("*").eq("organization_id",action.organization_id).maybeSingle();
