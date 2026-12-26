@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { classifyProtectedImporterResult } from "./protected-importer.ts";
 
 const PROJECT_URL = "https://gecptrxvdjwdtlktmmry.supabase.co";
 const PUBLIC_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
@@ -42,22 +43,21 @@ async function runProtectedImporter(item: typeof IMPORTERS[number], organization
     const raw = await response.text();
     let payload: any;
     try { payload = JSON.parse(raw); } catch { payload = { message: raw.slice(0, 1200) }; }
-    if (!response.ok || payload?.ok !== true || payload?.error) {
-      return { importer: item.key, status: "failed", error: String(payload?.error ?? payload?.message ?? ("Protected importer returned HTTP " + response.status)).slice(0, 2000), response: payload };
+    const preliminary = classifyProtectedImporterResult(response.ok, payload, null);
+    if (preliminary.status === "failed") {
+      return { importer: item.key, status: "failed", error: preliminary.reason, response: payload };
     }
-    if (payload?.skipped === true) {
+    if (preliminary.status === "skipped") {
       return { importer: item.key, status: "skipped", reason: String(payload?.reason ?? "Protected importer skipped this run.") };
-    }
-    if (typeof payload?.run_id !== "string" || !payload.run_id) {
-      return { importer: item.key, status: "failed", error: "Protected importer did not return a finalized run ID." };
     }
     const { data: run, error: ledgerError } = await admin.from("sector_source_runs")
       .select("id,status,result_summary")
       .eq("id", payload.run_id).eq("organization_id", ORG_ID).eq("importer_key", item.key)
       .maybeSingle();
     if (ledgerError) throw ledgerError;
-    if (!run || run.status !== "succeeded" || run.result_summary?.finalization_confirmed !== true) {
-      return { importer: item.key, status: "failed", run_id: payload.run_id, error: "Protected importer response was not backed by a successful transactional-finalization ledger record." };
+    const confirmation = classifyProtectedImporterResult(response.ok, payload, run);
+    if (confirmation.status !== "succeeded") {
+      return { importer: item.key, status: "failed", run_id: payload.run_id, error: confirmation.reason };
     }
     return {
       importer: item.key, status: "succeeded", run_id: run.id,
