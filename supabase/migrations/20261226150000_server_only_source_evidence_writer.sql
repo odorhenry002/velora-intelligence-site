@@ -11,10 +11,24 @@ declare
   v_role text := pg_catalog.current_setting('request.jwt.claim.role', true);
   v_is_trusted boolean;
 begin
-  -- Apply this guard to ordinary API roles. Administrative SQL sessions
-  -- and the service role remain able to seed or maintain trusted rows.
-  if v_role is null or v_role not in ('anon', 'authenticated') then
+  -- Fail closed for API sessions with a missing or unexpected JWT role claim.
+  -- PostgREST uses the authenticator database session; only direct administrative
+  -- SQL sessions may legitimately have no request role claim.
+  if v_role is null then
+    if session_user in ('postgres', 'supabase_admin') then
+      return new;
+    end if;
+    raise exception 'trusted publisher registry guard requires an authenticated database role'
+      using errcode = '42501';
+  end if;
+
+  if v_role = 'service_role' then
     return new;
+  end if;
+
+  if v_role not in ('anon', 'authenticated') then
+    raise exception 'unrecognized database API role for trusted publisher registry guard'
+      using errcode = '42501';
   end if;
 
   if tg_op = 'INSERT' then
