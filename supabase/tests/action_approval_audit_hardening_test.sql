@@ -28,7 +28,10 @@ create table public.velora_communication_policies (
   auto_send_enabled boolean not null default false,
   auto_negotiate_enabled boolean not null default false,
   approval_required_for_external_messages boolean not null default true,
-  max_auto_emails_per_day integer not null default 0
+  approval_required_for_price_or_terms boolean not null default true,
+  approval_required_for_contracts boolean not null default true,
+  max_auto_emails_per_day integer not null default 0,
+  max_negotiation_value numeric not null default 0
 );
 
 -- Trusted business-outreach enqueue fixture tables. The function must validate
@@ -116,6 +119,8 @@ grant all on public.velora_action_requests, public.velora_action_audit to servic
 
 insert into public.organizations(id,owner_id)
 values ('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+insert into public.velora_communication_policies(organization_id)
+values ('11111111-1111-4111-8111-111111111111');
 insert into public.organization_members(organization_id,user_id) values
  ('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
  ('11111111-1111-4111-8111-111111111111','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
@@ -293,9 +298,11 @@ set role authenticated;
 select set_config('request.jwt.claim.role','authenticated',false);
 select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
 
+-- Deliberately forge the browser payload. The RPC must record the persisted
+-- policy values instead of caller-supplied claims.
 select public.velora_record_policy_audit(
   '11111111-1111-4111-8111-111111111111',
-  '{"email_enabled":false}'::jsonb
+  '{"email_enabled":true,"auto_send_enabled":true,"max_auto_emails_per_day":50,"max_negotiation_value":999999}'::jsonb
 );
 reset role;
 
@@ -306,7 +313,12 @@ begin
     where event_type='communication_policy_updated'
       and organization_id='11111111-1111-4111-8111-111111111111'
       and actor_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-  ) then raise exception 'FAIL: owner policy audit RPC did not record event'; end if;
+      and details->>'email_enabled' = 'false'
+      and details->>'auto_send_enabled' = 'false'
+      and details->>'max_auto_emails_per_day' = '0'
+      and details->>'max_negotiation_value' = '0'
+      and not (details ? 'forged_claim')
+  ) then raise exception 'FAIL: policy audit did not snapshot persisted policy values'; end if;
 end $regression_block_5$;
 
 
