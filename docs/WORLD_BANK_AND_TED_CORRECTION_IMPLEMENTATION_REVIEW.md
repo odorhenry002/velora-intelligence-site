@@ -1,0 +1,73 @@
+# World Bank Provenance and TED Registry-Health Correction — Draft Implementation Review
+
+**Date:** 2026-12-26  
+**Pull request:** #103 — draft/open; do not merge or deploy from this audit alone.  
+**Supabase project:** `gecptrxvdjwdtlktmmry`
+
+## What changed on the PR branch
+
+The tracked TED and World Bank Edge Function files were first compared with the deployed function versions. Both repository copies were stale relative to the deployed sources (TED v14 and World Bank v17). The branch files were synchronized from the deployed source snapshots before applying the focused corrections below. This avoids patching obsolete implementations.
+
+### TED — `supabase/functions/velora-scheduled-ted-discovery/index.ts`
+
+- Removed the early registry upsert that set `enabled=true` and `health_status=healthy` before opportunity persistence.
+- Registry health is now updated only after opportunity batches, iteration-state update and successful source-run finalization.
+- The health update is an UPDATE scoped to the existing organization/source/endpoint row and requires `enabled=true` plus `rights_status='open_data'`.
+- It does not create a registry row, re-enable a source, or rewrite administrator-controlled rights.
+- The catch path no longer upserts a disabled/degraded registry row for every possible failure. Internal database/persistence failures therefore do not masquerade as publisher outages or mutate the permission gate.
+- If the registry permission gate changes before finalization, the health update affects no row and the invocation fails closed.
+
+### World Bank — `supabase/functions/velora-scheduled-worldbank-discovery/index.ts`
+
+- Opportunity parsing now deduplicates notice IDs within the fetched batch.
+- The importer constructs structured provenance evidence from the stored row values: notice ID, title and source URL.
+- Only URLs under the official `https://projects.worldbank.org/` host prefix are sent to the provenance RPC. Other HTTPS links may remain stored but are not marked as World Bank-hosted evidence.
+- The RPC call now uses `p_notices` (JSONB) and occurs after opportunity persistence and the successful source-run ledger update.
+- The run summary does not claim provenance count before the RPC has completed.
+- The response describes ID/title/URL comparison rather than asserting a title match based on ID alone.
+
+## Draft database correction
+
+Draft SQL is in `docs/drafts/worldbank_source_provenance_rpc.sql`, deliberately outside `supabase/migrations` because a local Supabase CLI migration-generation workflow was not available in this session. It is not an applied migration.
+
+The draft:
+- Adds `public.mark_worldbank_source_verified(jsonb)`.
+- Requires a JSON array with unique IDs, non-empty IDs/titles/URLs, and official World Bank HTTPS URLs; caps a batch at 15,000.
+- Matches fixed organization, fixed source name, source record ID, exact official URL, and normalized title (trimmed, whitespace-collapsed, case-insensitive).
+- Sets `source_verified=true` only for rows meeting every predicate.
+- Generates `checked_at` server-side.
+- Uses `SECURITY DEFINER` with empty `search_path` and schema-qualified references.
+- Revokes the legacy ID-only RPC from `service_role` and public client roles, then grants the new JSONB RPC only to `service_role`.
+
+**Transition behavior:** applying the draft SQL before deploying the updated World Bank Edge Function intentionally causes the old importer call to the legacy signature to fail closed. Coordinate the migration and function deployment in a controlled maintenance window. Do not leave the two versions mismatched.
+
+## Regression coverage added
+
+`supabase/tests/worldbank_source_provenance_rpc_test.sql` contains 13 pgTAP assertions covering:
+- RPC existence, SECURITY DEFINER and empty search path;
+- anon/authenticated denial and service-role-only execution;
+- revocation of the legacy ID-only signature;
+- empty-batch behavior;
+- positive normalized-title + exact-URL match;
+- negative title mismatch and URL mismatch;
+- preservation of unassessed applicant eligibility.
+
+The test is intended to run after the draft SQL has been installed in an isolated local test database. It has **not** been run in this session. No production DDL or data was changed.
+
+## Required verification before merge/deployment
+
+1. Generate a proper timestamped migration using the repository's Supabase CLI workflow; move the reviewed SQL from `docs/drafts` into `supabase/migrations`.
+2. Run the migration on an isolated local database and execute `supabase test db`; require all 13 pgTAP assertions to pass.
+3. Add/execute a TED source-level regression test proving health update ordering and proving the catch path cannot rewrite source permission/enablement.
+4. Run TypeScript/Deno checks for both updated Edge Functions.
+5. Verify the new RPC's owner, empty search path and effective grants in the local database; run Supabase security advisors.
+6. Review the deployment sequence and confirm the World Bank importer is not left running with an incompatible RPC signature.
+7. Only then request review. Production migration, Edge Function deployment, scheduler invocation and live publisher fetch remain separate gated actions.
+
+## Explicit non-actions
+
+- No SQL was applied to Supabase.
+- No Edge Function was deployed.
+- No live publisher API was called.
+- No registry permission, health or opportunity row was changed.
+- No PR merge, production release or scheduler run occurred.
