@@ -213,7 +213,6 @@ export default { fetch: withSupabase({auth:"secret:velora_scheduler"}, async(req
         const providerError = String(data?.error?.message || data?.error_description || data?.message || "Gmail did not return a message ID").slice(0,400);
         const providerCode = String(data?.error?.status || data?.error?.code || "").slice(0,80);
         const diagnostic = {error:"Gmail did not confirm message acceptance. Do not retry automatically.",provider_response_status:response.status,provider_error_code:providerCode,provider_error_message:providerError};
-        if(attemptId) await db.from("velora_portal_submission_attempts").update({status:"unknown",error_summary:providerError,evidence:{channel:"gmail_official_email",provider_response_status:response.status,provider_error_code:providerCode},updated_at:new Date().toISOString()}).eq("id",attemptId);
         await db.from("velora_action_requests").update({status:"send_uncertain",result:diagnostic,updated_at:new Date().toISOString()}).eq("id",action.id).eq("status","sending");
         results.push({id:action.id,status:"send_uncertain",provider_response_status:response.status,provider_error_code:providerCode,provider_error_message:providerError}); continue;
       }
