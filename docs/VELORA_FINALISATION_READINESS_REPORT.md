@@ -643,3 +643,37 @@ Recent closed PRs relevant to reconciliation are **#84** (provider-confirmed rec
 - **Reporting:** #78 is the report branch, base main, latest recorded report head 2eaab14a7ecd08be73716a4e4a8d03bc4b061ba1 before this inventory append. Its earlier exact-head workflow was queued on a prior report revision; no exact-head CI result for the final inventory append is asserted here.
 
 No independent review was recorded on the checked release-impacting PRs #73, #78, #83, #88, #90, #91 and #92. The #91/#92 review-thread queries returned no threads. Branch protection is disabled on main, so required review/check enforcement is not currently effective. Request a fresh independent review against each final head after CI completes.
+
+
+---
+
+## Execution continuation — 2026-12-26 (latest connector refresh)
+
+### Exact-head CI and PR state changes
+
+- **PR #78 report:** exact report head `efc6b6924770641f6f95e38a9b8fdd06d9d4d1b9` completed all five jobs successfully in run `51909214983`: source validation, PostgreSQL migration, Shopify OAuth E2E, Shopify Vault runtime and Shopify migration. The report PR remains open and unmerged.
+- **PR #90 source-rights:** latest head `a1f3831137c5cf47c46ca92632aba3ecb65d1c95`; exact-head source validation passed in run `51910183518`. No review recorded.
+- **PR #91 owner approval:** latest head `d961ef4d083f91ee240cb9304df4090202220d42`; source validation and browser-worker validation passed in runs `51910361941` and `51910361946`. The current parent branch already contains the corrected SQL fixture delimiter. No review recorded.
+- **PR #94** (SQL fixture child) and **PR #95** (source-contract child) are now **CLOSED, UNMERGED**. Their review lists are empty. They were not reopened. Their corrections are present in the current parent feature branches: PR #91's fixture uses a matching `$$` delimiter, and PR #90's test asserts the actual `org.owner_id` alias. Parent CI now passes for the checked jobs.
+- **PR #83 Paystack:** the type corrections from child PR #93 were incorporated directly into the existing parent feature branch, avoiding a separate merge. New exact head: `a752ed9166283bb30e46d250efbb1a0b1c1eb00d`. A five-job PR workflow started as run `51910790368`; it was still **IN_PROGRESS** at this refresh. Do not treat it as passed until every job completes successfully. PR #93 remains open, based on the parent feature branch, and unmerged.
+- **PR #92 provider-confirmed revenue:** remains open at head `605cd5e2fd23cd78ef419024a27c42bc5b043709`; the six previously recorded CI jobs passed. No review recorded and no production migration.
+- Reviews queried for PRs #83, #90, #91 and #92 returned no submitted reviews. Green CI does not satisfy the independent review gate.
+
+### Vercel refresh
+
+- Vercel's current GitHub status context for the Paystack branch reports **failure** with a build-rate-limit URL (`upgradeToPro=build-rate-limit`). This is a provider build-quota/plan restriction signal; no upgrade was attempted.
+- The connected Vercel project reports `live=false` and SSO protection enabled. Its latest production-target deployment remains READY at `cf43471e295fd7b19aa8edf90bc7d5f4e5290d49`; the project also has a later READY deployment with target null (preview). The preview is not evidence of a production release.
+- Do not change project protection, purchase an upgrade, or promote a deployment without explicit approval. The production public/authenticated route remains unverified.
+
+### Work performed in this continuation
+
+- Incorporated the Paystack type fixes into PR #83's existing feature branch only. The changes retain the existing provider verification, HMAC comparison, order-state update, fulfilment upsert and idempotent revenue receipt logic; no live payment was processed.
+- Confirmed the current parent branches for PRs #90 and #91 contain their respective previously failing test fixes and their latest checked workflows pass.
+- No main-branch commit, PR merge, production deployment, production migration, credential read, live email, application submission or financial action was performed.
+
+### Current next gates
+
+1. Wait for all five jobs on PR #83 head `a752ed9166283bb30e46d250efbb1a0b1c1eb00d`; if any fail, inspect logs and fix the root cause on the same feature branch.
+2. Resolve Vercel build-rate-limit through existing quota availability or an explicitly approved plan decision; do not bypass it.
+3. Obtain independent reviews on PRs #78, #83, #90, #91 and #92 against their final exact heads.
+4. Keep all PRs open pending explicit merge approval; do not activate production cron schedules, migrations or deployment.
