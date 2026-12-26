@@ -93,6 +93,8 @@ jobs:
         run: node --test tools/test-outbound-email-safety.mjs
       - name: Test browser assistant permissions and submission safety
         run: node --test tools/test-browser-extension.mjs
+      - name: Test receipt candidate integrity and authenticated RPC safeguards
+        run: node --test tools/test-receipt-integrity.mjs
       - name: Test safe application message extraction
         run: node --test tools/test-application-package.mjs
       - name: Test global country-sector coverage seed
