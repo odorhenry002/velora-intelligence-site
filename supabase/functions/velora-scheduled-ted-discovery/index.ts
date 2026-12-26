@@ -261,18 +261,6 @@ export default {
       });
       if (evidenceError || !evidenceId) throw evidenceError ?? new Error("TED verification evidence writer returned no evidence ID.");
 
-      const stateUpdate = {
-        iteration_next_token: token,
-        pages_fetched: Number(state.pages_fetched || 0) + pagesFetched,
-        notices_fetched: Number(state.notices_fetched || 0) + notices.length,
-        first_total_notice_count: totalNoticeCount,
-        status: iterationComplete ? "completed" : "running",
-        updated_at: new Date().toISOString(),
-        completed_at: iterationComplete ? new Date().toISOString() : null,
-        last_error: null
-      };
-      const { error: stateUpdateError } = await db.from("ted_iteration_state").update(stateUpdate).eq("id", state.id);
-      if (stateUpdateError) throw stateUpdateError;
       if (runId) {
         const { error: ledgerError } = await db.from("sector_source_runs").update({
           status: "succeeded", fetched_count: notices.length, candidate_count: rows.length,
@@ -288,6 +276,19 @@ export default {
       }
 
 
+
+      const stateUpdate = {
+        iteration_next_token: token,
+        pages_fetched: Number(state.pages_fetched || 0) + pagesFetched,
+        notices_fetched: Number(state.notices_fetched || 0) + notices.length,
+        first_total_notice_count: totalNoticeCount,
+        status: iterationComplete ? "completed" : "running",
+        updated_at: new Date().toISOString(),
+        completed_at: iterationComplete ? new Date().toISOString() : null,
+        last_error: null
+      };
+      const { error: stateUpdateError } = await db.from("ted_iteration_state").update(stateUpdate).eq("id", state.id);
+      if (stateUpdateError) throw stateUpdateError;
       const completedAt = new Date().toISOString();
       const { data: registryHealth, error: registryHealthError } = await db.from("sector_source_registry")
         .update({ health_status: "healthy", last_checked_at: completedAt, last_success_at: completedAt, last_error: null })
