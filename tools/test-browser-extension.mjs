@@ -15,6 +15,8 @@ const adapters = read("browser-extension/portal-adapters.js");
 const queueEndpoint = read("supabase/functions/velora-browser-agent-queue/index.ts");
 const consolePage = read("browser-agent-console.html");
 const queueMigration = read("supabase/migrations/20261220231500_durable_browser_execution_queue.sql");
+const approvalGateMigration = read("supabase/migrations/20261225170000_require_owner_approval_for_application_tasks.sql");
+const automationApproval = read("supabase/functions/velora-automation-approval/index.ts");
 
 test("Application Engine requests an authenticated tailored application package", () => {
   assert.match(appEngine, /velora-browser-application-package/);
@@ -153,6 +155,21 @@ test("unified submission cases normalize jobs, grants, tenders, freelance and su
  assert.match(hub, /VELORA_EXPORT_APPLICATION_TO_EXTENSION/);
 });
 
+test("application execution is withheld until a workspace approver approves the queued job", () => {
+  assert.match(approvalGateMigration, /'application_submission'\s*,\s*'submission_execution'/);
+  assert.match(approvalGateMigration, /set status = 'waiting_human'/);
+  assert.match(approvalGateMigration, /j\.requires_human_approval is true and j\.approved_by is not null and j\.approved_at is not null/);
+  assert.match(queueMigration, /requires_human_approval/);
+  assert.match(queueEndpoint, /job\.requires_human_approval === true/);
+  assert.match(queueEndpoint, /Boolean\(job\.approved_by && job\.approved_at\)/);
+  assert.match(queueEndpoint, /applicationPackage\.autoSubmitAllowed=Boolean\(ownerApproved &&/);
+  assert.match(automationApproval, /Workspace owner or administrator permission required/);
+  assert.match(automationApproval, /job\.status !== "waiting_human"/);
+  assert.match(automationApproval, /admin\.rpc\(["\']velora_decide_automation_job_approval["\']/);
+  assert.doesNotMatch(automationApproval, /from\(["\']automation_job_events["\']\)\.insert/);
+  assert.doesNotMatch(automationApproval, /from\(["\']automation_jobs["\']\)\.update/);
+});
+
 test("one-time submission lock is persistent per application and cannot be cleared with the package", () => {
   assert.match(background, /VELORA_LOCK_SUBMISSION_ATTEMPT/);
   assert.match(background, /veloraSubmissionAttemptLocks/);
@@ -208,4 +225,15 @@ test("queue refuses to open an application without a verified official HTTPS sub
   assert.match(queueEndpoint, /submission_route_verified/);
   assert.match(queueEndpoint, /verified official HTTPS submission route/);
   assert.match(queueEndpoint, /lease_released:true/);
+});
+
+
+test("browser execution queue allows the current organization GitHub Pages origin explicitly", () => {
+  for (const origin of [
+    "https://velora-intelligence-org.github.io",
+    "https://velora-intelligence-site.vercel.app",
+    "https://velora-intelligence-site.netlify.app"
+  ]) assert.ok(queueEndpoint.includes(origin), "missing exact browser queue origin: " + origin);
+  assert.match(queueEndpoint, /if\(origin&&!origins\.has\(origin\)\)/);
+  assert.doesNotMatch(queueEndpoint, /Access-Control-Allow-Origin[^\n]*\*/);
 });

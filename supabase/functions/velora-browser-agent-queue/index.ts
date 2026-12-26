@@ -1,8 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const origins = new Set(["https://odorhenry002.github.io","https://velora-intelligence-site.netlify.app","https://velora-intelligence-site.vercel.app"]);
+const origins = new Set(["https://odorhenry002.github.io","https://velora-intelligence-org.github.io","https://velora-intelligence-site.netlify.app","https://velora-intelligence-site.vercel.app"]);
 const headers = (origin:string) => ({
-  "Access-Control-Allow-Origin": origins.has(origin) ? origin : "https://odorhenry002.github.io",
+  ...(origins.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
@@ -13,7 +13,7 @@ const env=(k:string)=>Deno.env.get(k)||"";
 
 Deno.serve(async(req:Request)=>{
   const origin=req.headers.get("Origin")||"";
-  if(req.method==="OPTIONS") return new Response("ok",{headers:headers(origin)});
+  if(req.method==="OPTIONS") { if(origin&&!origins.has(origin)) return new Response("Origin not allowed",{status:403}); return new Response("ok",{headers:headers(origin)}); }
   if(req.method!=="POST") return json({error:"POST required"},405,origin);
   if(origin&&!origins.has(origin)) return json({error:"Origin not allowed"},403,origin);
   const auth=req.headers.get("Authorization")||"";
@@ -84,7 +84,10 @@ Deno.serve(async(req:Request)=>{
       (permission.explicit_vendor_approval===true || String(permission.terms_clause||"").trim().length>=20);
     const adapterPassed=app.adapter_verified===true &&
       evidence.adapter_test_result==="passed" && Boolean(evidence.adapter_tested_at);
-    applicationPackage.autoSubmitAllowed=Boolean(profile?.auto_submit_enabled===true &&
+    const ownerApproved = job.requires_human_approval === true &&
+      Boolean(job.approved_by && job.approved_at);
+    applicationPackage.autoSubmitAllowed=Boolean(ownerApproved &&
+      profile?.auto_submit_enabled===true &&
       profile?.require_approval_for_portal===false && permissionIsExplicit && adapterPassed);
     applicationPackage.autoSubmitPermission=applicationPackage.autoSubmitAllowed?{
       terms_url:permission.terms_url,checked_at:permission.checked_at,
