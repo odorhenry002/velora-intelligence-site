@@ -82,3 +82,37 @@ Deno.test("TED run-ledger compensation helper captures returned and rejected err
   assert(success === null && missing === "Run-ledger update matched no row.", "compensation distinguishes success and zero-row updates");
   assert(returned === "permission denied" && rejected === "network disconnected", "compensation captures returned and rejected failures");
 });
+
+Deno.test("manual TED and World Bank discovery routes call only protected scheduled importers", async () => {
+  const dispatcher = await Deno.readTextFile(new URL("../functions/velora-discovery-dispatcher/index.ts", import.meta.url));
+  const tedLegacy = await Deno.readTextFile(new URL("../functions/velora-ted-procurement-import/index.ts", import.meta.url));
+  const wbLegacy = await Deno.readTextFile(new URL("../functions/velora-worldbank-procurement-import/index.ts", import.meta.url));
+  assert(dispatcher.includes('velora-scheduled-ted-discovery'), "TED manual discovery targets the protected scheduled importer");
+  assert(dispatcher.includes('velora-scheduled-worldbank-discovery'), "World Bank manual discovery targets the protected scheduled importer");
+  assert(!dispatcher.includes('velora-ted-procurement-import"'), "TED legacy importer is not an active dispatcher target");
+  assert(!dispatcher.includes('velora-worldbank-procurement-import"'), "World Bank legacy importer is not an active dispatcher target");
+  assert(dispatcher.includes('const SCHEDULER_KEY'), "protected importer credential is read server-side");
+  assert(dispatcher.includes('headers: { "apikey": SCHEDULER_KEY'), "manual calls use the protected scheduler credential");
+  assert(tedLegacy.includes("status: 410") && tedLegacy.includes("retired"), "TED legacy endpoint is retired");
+  assert(wbLegacy.includes("status: 410") && wbLegacy.includes("retired"), "World Bank legacy endpoint is retired");
+});
+
+Deno.test("manual protected importers cannot report success without finalized ledger evidence", async () => {
+  const dispatcher = await Deno.readTextFile(new URL("../functions/velora-discovery-dispatcher/index.ts", import.meta.url));
+  const ted = await Deno.readTextFile(new URL("../functions/velora-scheduled-ted-discovery/index.ts", import.meta.url));
+  const wb = await Deno.readTextFile(new URL("../functions/velora-scheduled-worldbank-discovery/index.ts", import.meta.url));
+  assert(dispatcher.includes('run.status !== "succeeded" || run.result_summary?.finalization_confirmed !== true'), "dispatcher requires a successful finalized run record");
+  assert(ted.includes("finalization_confirmed: true"), "TED finalizer writes an explicit confirmation marker");
+  assert(wb.includes("finalization_confirmed:true"), "World Bank finalizer writes an explicit confirmation marker");
+  assert(dispatcher.includes('payload?.skipped === true'), "a skipped protected run is not represented as a successful import");
+  assert(dispatcher.includes('typeof payload?.run_id !== "string"'), "missing protected run IDs fail closed");
+});
+
+Deno.test("manual dispatcher does not create an independent success ledger for protected imports", async () => {
+  const dispatcher = await Deno.readTextFile(new URL("../functions/velora-discovery-dispatcher/index.ts", import.meta.url));
+  const start = dispatcher.indexOf("async function runProtectedImporter");
+  const end = dispatcher.indexOf("async function runImporter", start);
+  const protectedPath = dispatcher.slice(start, end);
+  assert(!protectedPath.includes('.from("sector_source_runs").insert'), "protected route relies on the scheduled importer's own run ledger");
+  assert(protectedPath.includes('run.status !== "succeeded"'), "protected route rejects failed or incomplete ledger state");
+});

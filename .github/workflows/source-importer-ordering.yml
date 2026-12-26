@@ -8,6 +8,9 @@ on:
       - reconcile/global-coverage-on-funding-registry
       - reconcile/source-inventory-on-global-coverage
     paths:
+      - "supabase/functions/velora-discovery-dispatcher/index.ts"
+      - "supabase/functions/velora-ted-procurement-import/index.ts"
+      - "supabase/functions/velora-worldbank-procurement-import/index.ts"
       - "supabase/functions/velora-scheduled-ted-discovery/index.ts"
       - "supabase/functions/velora-scheduled-worldbank-discovery/index.ts"
       - "supabase/tests/source_importer_ordering_test.ts"

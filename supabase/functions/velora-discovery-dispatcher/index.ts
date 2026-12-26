@@ -5,10 +5,16 @@ const PUBLIC_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_P
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? (() => {
   try { const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); return keys.default ?? ""; } catch { return ""; }
 })();
+const SCHEDULER_KEY = (() => { try { return String(JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").velora_scheduler ?? ""); } catch { return ""; } })();
+const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
 const ORIGIN = "https://odorhenry002.github.io";
+const PROTECTED_IMPORTERS = {
+  ted: { slug: "velora-scheduled-ted-discovery" },
+  worldbank: { slug: "velora-scheduled-worldbank-discovery" }
+} as const;
 const IMPORTERS = [
-  { key: "ted", name: "TED Europe public procurement Search API", slug: "velora-ted-procurement-import" },
-  { key: "worldbank", name: "World Bank Group Procurement Notice dataset", slug: "velora-worldbank-procurement-import" },
+  { key: "ted", name: "TED Europe public procurement Search API", slug: PROTECTED_IMPORTERS.ted.slug },
+  { key: "worldbank", name: "World Bank Group Procurement Notice dataset", slug: PROTECTED_IMPORTERS.worldbank.slug },
   { key: "ustda", name: "USTDA public trade leads feed", slug: "velora-public-feed-import" },
   { key: "remote_jobs", name: "Velora remote-work public feeds", slug: "velora-freelance-opportunity-import" }
 ] as const;
@@ -20,7 +26,54 @@ function count(payload: any, keys: string[]): number {
   return 0;
 }
 
+async function runProtectedImporter(item: typeof IMPORTERS[number], organizationId: string, admin: any) {
+  const protectedImporter = PROTECTED_IMPORTERS[item.key as keyof typeof PROTECTED_IMPORTERS];
+  if (!protectedImporter) return null;
+  if (!SCHEDULER_KEY) return { importer: item.key, status: "not_started", error: "Protected importer credential is unavailable; no legacy endpoint was called." };
+  if (organizationId !== ORG_ID) return { importer: item.key, status: "not_started", error: "Protected importer organization does not match the configured Velora organization." };
+
+  try {
+    const response = await fetch(PROJECT_URL + "/functions/v1/" + protectedImporter.slug, {
+      method: "POST",
+      headers: { "apikey": SCHEDULER_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ trigger_type: "manual_authenticated" }),
+      signal: AbortSignal.timeout(120000)
+    });
+    const raw = await response.text();
+    let payload: any;
+    try { payload = JSON.parse(raw); } catch { payload = { message: raw.slice(0, 1200) }; }
+    if (!response.ok || payload?.ok !== true || payload?.error) {
+      return { importer: item.key, status: "failed", error: String(payload?.error ?? payload?.message ?? ("Protected importer returned HTTP " + response.status)).slice(0, 2000), response: payload };
+    }
+    if (payload?.skipped === true) {
+      return { importer: item.key, status: "skipped", reason: String(payload?.reason ?? "Protected importer skipped this run.") };
+    }
+    if (typeof payload?.run_id !== "string" || !payload.run_id) {
+      return { importer: item.key, status: "failed", error: "Protected importer did not return a finalized run ID." };
+    }
+    const { data: run, error: ledgerError } = await admin.from("sector_source_runs")
+      .select("id,status,result_summary")
+      .eq("id", payload.run_id).eq("organization_id", ORG_ID).eq("importer_key", item.key)
+      .maybeSingle();
+    if (ledgerError) throw ledgerError;
+    if (!run || run.status !== "succeeded" || run.result_summary?.finalization_confirmed !== true) {
+      return { importer: item.key, status: "failed", run_id: payload.run_id, error: "Protected importer response was not backed by a successful transactional-finalization ledger record." };
+    }
+    return {
+      importer: item.key, status: "succeeded", run_id: run.id,
+      fetched: count(payload, ["notices_returned", "records_returned"]),
+      candidates: count(payload, ["valid_records"]),
+      inserted: count(payload, ["inserted"]),
+      duplicates: count(payload, ["duplicates_or_existing"])
+    };
+  } catch (error) {
+    return { importer: item.key, status: "failed", error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
 async function runImporter(item: typeof IMPORTERS[number], token: string, apiKey: string, organizationId: string, userId: string, admin: any, attemptNumber: number) {
+  const protectedResult = await runProtectedImporter(item, organizationId, admin);
+  if (protectedResult) return protectedResult;
   const idempotencyKey = crypto.randomUUID() + ":" + item.key + ":" + attemptNumber;
   const startedAt = new Date().toISOString();
   const { data: run, error: insertError } = await admin.from("sector_source_runs").insert({

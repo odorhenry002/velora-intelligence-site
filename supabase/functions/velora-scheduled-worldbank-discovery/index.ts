@@ -64,6 +64,7 @@ export default {
   if(req.method!=="POST")return Response.json({error:"POST required."},{status:405});
   const db=ctx.supabaseAdmin;
   const body=await req.json().catch(()=>({}));
+  const triggerType=body?.trigger_type==="manual_authenticated"?"manual":"scheduled";
   const {data:permission,error:permissionError}=await db.from("sector_source_registry")
    .select("enabled,rights_status,health_status")
    .eq("organization_id",ORG_ID).eq("source_name",SOURCE).eq("source_url",SOURCE_URL).maybeSingle();
@@ -76,7 +77,7 @@ export default {
   try {
    const {data:run,error:runError}=await db.from("sector_source_runs").insert({
     organization_id:ORG_ID,source_name:SOURCE,importer_key:"worldbank",
-    trigger_type:"scheduled",status:"running",idempotency_key:runKey,
+    trigger_type:triggerType,status:"running",idempotency_key:runKey,
     attempt_number:1,started_at:started,created_by:null
    }).select("id").single();
    if(runError)throw runError;
@@ -200,7 +201,7 @@ export default {
     p_inserted_count:inserted,
     p_duplicate_count:Math.max(0,rows.length-inserted),
     p_rejected_count:Math.max(0,records.length-rows.length),
-    p_result_summary:{page_size:pageSize,pages_fetched:Math.ceil(records.length/pageSize),window_records:records.length,dataset_count:datasetCount,offset:skip,latest_window:true,contract_awards_excluded:true,non_award_candidates:rows.length}
+    p_result_summary:{finalization_confirmed:true,page_size:pageSize,pages_fetched:Math.ceil(records.length/pageSize),window_records:records.length,dataset_count:datasetCount,offset:skip,latest_window:true,contract_awards_excluded:true,non_award_candidates:rows.length}
    });
    if(finalizationError)throw finalizationError;
    if(!finalized)throw new Error("World Bank atomic finalizer returned no result.");

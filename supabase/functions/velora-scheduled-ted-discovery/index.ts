@@ -92,6 +92,7 @@ export default {
       return Response.json({ ok:true, skipped:true, reason:"TED source is not enabled, healthy, and approved for open-data reuse; no API request was made." });
     }
     const body = await req.json().catch(() => ({}));
+    const triggerType = body?.trigger_type === "manual_authenticated" ? "manual" : "scheduled";
     const days = Math.max(1, Math.min(30, Number(body.days) || 1));
     const limit = Math.max(1, Math.min(250, Number(body.limit) || 250));
     const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10).replace(/-/g, "");
@@ -106,7 +107,7 @@ export default {
     try {
       const { data: run, error: runError } = await db.from("sector_source_runs").insert({
         organization_id: ORG_ID, source_name: SOURCE, importer_key: "ted",
-        trigger_type: "scheduled", status: "running", idempotency_key: runKey,
+        trigger_type: triggerType, status: "running", idempotency_key: runKey,
         attempt_number: 1, started_at: now, created_by: null
       }).select("id").single();
       if (runError) throw runError;
@@ -347,7 +348,7 @@ export default {
         p_duplicate_count: Math.max(0, rows.length - inserted),
         p_rejected_count: Math.max(0, notices.length - rows.length),
         p_result_summary: {
-          query, requested_days: days, limit: pageLimit, pages_fetched_this_batch: pagesFetched,
+          finalization_confirmed: true, query, requested_days: days, limit: pageLimit, pages_fetched_this_batch: pagesFetched,
           cumulative_pages_fetched: stateUpdate.pages_fetched, total_matching_notices: totalNoticeCount,
           retrieved_notices_this_batch: notices.length, cumulative_retrieved_notices: stateUpdate.notices_fetched,
           pagination_mode: "ITERATION", iteration_complete: iterationComplete, state_id: state.id
