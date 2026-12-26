@@ -11,7 +11,9 @@ declare
   v_role text := pg_catalog.current_setting('request.jwt.claim.role', true);
   v_is_trusted boolean;
 begin
-  if v_role = 'service_role' then
+  -- Apply this guard to ordinary API roles. Administrative SQL sessions
+  -- and the service role remain able to seed or maintain trusted rows.
+  if v_role is null or v_role not in ('anon', 'authenticated') then
     return new;
   end if;
 
