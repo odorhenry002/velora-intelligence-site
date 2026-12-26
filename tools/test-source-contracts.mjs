@@ -224,6 +224,9 @@ check("trusted business outreach producer is owner-gated, idempotent, bounded an
   assert.match(trustedOutreachMigration, /prospect_email/);
   assert.match(trustedOutreachMigration, /velora_authorize_auto_email_action/);
   assert.match(trustedOutreachMigration, /velora_email_suppressions/);
+  assert.match(trustedOutreachMigration, /create table if not exists public\\.velora_email_delivery_review/);
+  assert.match(trustedOutreachMigration, /velora_record_email_suppression/);
+  assert.match(trustedOutreachMigration, /grant select on public\\.global_sales_prospects to service_role/);
   assert.match(trustedOutreachMigration, /Message content requires human review/);
   assert.match(trustedOutreachWorker, /VELORA_OUTREACH_ENQUEUE_SECRET/);
   assert.match(trustedOutreachWorker, /x-velora-outreach-enqueue-secret/);
