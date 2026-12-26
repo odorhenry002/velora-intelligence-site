@@ -102,3 +102,12 @@ Deno.test("TED iteration lease prevents overlapping workers and permits stale re
   assert(lostClaimGuard > compareAndSet && lostClaimGuard < pageRequest, "a worker that loses the lease exits before any publisher request");
   assert(source.includes("An active worker currently owns the TED iteration lease."), "fresh running iterations are skipped instead of processed concurrently");
 });
+
+Deno.test("TED scheduled importer stays within a bounded Edge Function runtime budget", async () => {
+  const source = await Deno.readTextFile(
+    new URL("../functions/velora-scheduled-ted-discovery/index.ts", import.meta.url),
+  );
+  assert(source.includes("AbortSignal.timeout(20000)"), "each TED publisher request has a 20-second timeout");
+  assert(source.includes("batchPage < 3"), "each scheduled invocation processes at most three sequential pages");
+  assert(source.includes("Three sequential pages per invocation"), "the runtime budget is documented beside pagination");
+});
