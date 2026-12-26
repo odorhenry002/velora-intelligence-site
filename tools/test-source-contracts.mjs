@@ -402,6 +402,8 @@ check("receipt metrics distinguish human attestations from independently verifie
   assert.match(receiptVerificationLedger, /grant select, insert, update, delete .* to service_role/i);
   assert.match(receiptVerificationLedger, /independently_verified/);
   assert.match(receiptVerificationLedger, /evidence_sha256 is not null and verification_method is not null/);
+  assert.match(receiptVerificationLedger, /0::bigint as confirmed_submissions/);
+  assert.match(receiptVerificationLedger, /confirmed_submissions remains zero until independently verified receipt evidence/);
   assert.match(applicationEngine, /Submitted \\(self-attested; not independently verified\\)/);
 });
 
