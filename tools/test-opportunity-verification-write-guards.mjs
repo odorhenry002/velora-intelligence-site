@@ -104,4 +104,8 @@ test("legacy verification values are snapshotted and reset without deleting oppo
   assert.match(legacyMigration, /on delete restrict/i);
   assert.match(migration, /on delete restrict/i);
   assert.doesNotMatch(legacyMigration, /delete from public\.sector_opportunities/i);
+  assert.match(legacyMigration, /sector_source_registry_legacy_snapshot/);
+  assert.match(legacyMigration, /rights_status = case/);
+  assert.match(legacyMigration, /health_status = 'not_tested'/);
+  assert.match(migration, /velora_guard_sector_source_registry_rights\(\)[\s\S]*?security invoker/i);
 });
