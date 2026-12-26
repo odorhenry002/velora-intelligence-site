@@ -31,8 +31,36 @@ create policy sector_opportunity_review_events_owner_select
     where o.id = organization_id and o.owner_id = (select auth.uid())
   ));
 
-revoke all on public.sector_opportunity_review_events from public, anon, authenticated;
+revoke all on public.sector_opportunity_review_events from public, anon, authenticated, service_role;
 grant select on public.sector_opportunity_review_events to authenticated;
+grant select, insert on public.sector_opportunity_review_events to service_role;
+revoke update, delete, truncate, references, trigger
+  on public.sector_opportunity_review_events from public, anon, authenticated, service_role;
+
+create or replace function public.velora_reject_sector_opportunity_review_event_mutation()
+returns trigger
+language plpgsql
+set search_path = ''
+as $review_audit$
+begin
+  raise insufficient_privilege using message = 'Opportunity review audit is append-only';
+end;
+$review_audit$;
+
+revoke all on function public.velora_reject_sector_opportunity_review_event_mutation()
+  from public, anon, authenticated, service_role;
+
+drop trigger if exists trg_sector_opportunity_review_events_no_row_mutation
+  on public.sector_opportunity_review_events;
+create trigger trg_sector_opportunity_review_events_no_row_mutation
+before update or delete on public.sector_opportunity_review_events
+for each row execute function public.velora_reject_sector_opportunity_review_event_mutation();
+
+drop trigger if exists trg_sector_opportunity_review_events_no_truncate
+  on public.sector_opportunity_review_events;
+create trigger trg_sector_opportunity_review_events_no_truncate
+before truncate on public.sector_opportunity_review_events
+for each statement execute function public.velora_reject_sector_opportunity_review_event_mutation();
 
 create or replace function public.velora_guard_sector_opportunity_verification()
 returns trigger
