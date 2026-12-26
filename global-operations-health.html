@@ -46,7 +46,7 @@
 <div class="metric"><strong id="recordsFetchedPerMin">—</strong><span>Records fetched / minute</span></div>
 <div class="metric"><strong id="recordsInsertedPerMin">—</strong><span>Records inserted / minute</span></div>
 <div class="metric"><strong id="prepReadyPerMin">—</strong><span>Preparation jobs reaching ready / minute</span></div>
-<div class="metric"><strong id="verifiedSubmissionsPerMin">—</strong><span>Evidence-backed submissions / minute</span></div>
+<div class="metric"><strong id="independentlyVerifiedReceiptsPerMin">—</strong><span>Evidence-backed submissions / minute</span></div>
 <div class="metric"><strong id="searchOpsPerMin">Not instrumented</strong><span>Search requests / minute</span></div>
 </div><p class="small muted" id="throughputWindow">Rates are calculated from persisted completion timestamps over the last 60 minutes. Zero means no qualifying events were recorded in that interval; search-request telemetry is not yet persisted. These are observed rolling averages, not load-test capacity.</p></section>
 </main>
@@ -90,13 +90,13 @@ async function refresh(){
   const completedRuns=(sourceRuns.data||[]).filter(x=>String(x.status||'').toLowerCase()==='succeeded');
   const fetched=completedRuns.reduce((n,x)=>n+Number(x.fetched_count||0),0);
   const inserted=completedRuns.reduce((n,x)=>n+Number(x.inserted_count||0),0);
-  const verifiedRecent=(submissionRows.data||[]).filter(x=>x.submitted_at&&x.submission_reference&&(x.submission_evidence_url||x.verified_submission_url));
+  const verifiedRecent=[]; // No independently verified receipt ledger is connected; references/URLs alone are not proof.
   $('sourceRunsPerMin').textContent=perMinute(completedRuns).toFixed(2);
   $('recordsFetchedPerMin').textContent=(fetched/60).toFixed(2);
   $('recordsInsertedPerMin').textContent=(inserted/60).toFixed(2);
   $('prepReadyPerMin').textContent=(prepReadyLast60m/60).toFixed(2);
   $('verifiedSubmissionsPerMin').textContent=perMinute(verifiedRecent).toFixed(2);
-  $('throughputWindow').textContent='Rolling 60-minute window ending '+new Date().toLocaleString()+'. Completed source runs: '+fmt(completedRuns.length)+'. Fetched: '+fmt(fetched)+'. Inserted: '+fmt(inserted)+'. Preparation jobs marked ready: '+fmt(prepReadyLast60m)+'. Receipt-evidenced submissions: '+fmt(verifiedRecent.length)+'. Search requests remain uninstrumented.';
+  $('throughputWindow').textContent='Rolling 60-minute window ending '+new Date().toLocaleString()+'. Completed source runs: '+fmt(completedRuns.length)+'. Fetched: '+fmt(fetched)+'. Inserted: '+fmt(inserted)+'. Preparation jobs marked ready: '+fmt(prepReadyLast60m)+'. Independently verified receipts: '+fmt(verifiedRecent.length)+'. Search requests remain uninstrumented.';
   $('sectorCount').textContent=fmt(new Set((sectorRows.data||[]).map(x=>x.sector).filter(Boolean)).size);$('countryCount').textContent=fmt(new Set((countryRows.data||[]).map(x=>x.country_code).filter(Boolean)).size);
    const sourceList=sourceRows.data||[];const enabledSources=sourceList.filter(x=>x.enabled);const healthyEnabled=enabledSources.filter(x=>x.health_status==='healthy').length;const degradedEnabled=enabledSources.filter(x=>x.health_status==='degraded').length;const authRequired=sourceList.filter(x=>x.health_status==='auth_required').length;const notTested=sourceList.filter(x=>x.health_status==='not_tested').length;const disabledSources=sourceList.length-enabledSources.length;
    $('sourceBreakdown').textContent='Enabled '+enabledSources.length+' ('+healthyEnabled+' healthy, '+degradedEnabled+' degraded) · Disabled '+disabledSources+' · Auth required '+authRequired+' · Not tested '+notTested;
