@@ -1,9 +1,11 @@
 import { withSupabase } from "npm:@supabase/server@1";
+import { captureRunLedgerFailure } from "../velora-scheduled-ted-discovery/run-ledger.ts";
 
 const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
 const API_BASE = "https://search.worldbank.org/api/v2/procnotices";
 const SOURCE = "World Bank Group Procurement Notice dataset";
-const SOURCE_URL = "https://projects.worldbank.org/en/projects-operations/procurement?srce=both";
+const SOURCE_URL = API_BASE;
+const ADAPTER_VERSION = "worldbank-procnotices-v1";
 const TERMS_URL = "https://financesone.worldbank.org/d/DS00979";
 
 const sectors: [string,string[]][] = [
@@ -35,6 +37,11 @@ function str(v: unknown): string {
  }
  return "";
 }
+async function sha256Hex(value: unknown): Promise<string> {
+ const bytes = new TextEncoder().encode(JSON.stringify(value));
+ const digest = await crypto.subtle.digest("SHA-256", bytes);
+ return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
 function dateIso(v: unknown): string|null {
  const s=str(v).trim(); if(!s)return null;
  const d=new Date(s); return Number.isNaN(d.getTime())?null:d.toISOString();
@@ -57,11 +64,12 @@ export default {
   if(req.method!=="POST")return Response.json({error:"POST required."},{status:405});
   const db=ctx.supabaseAdmin;
   const body=await req.json().catch(()=>({}));
+  const triggerType=body?.trigger_type==="manual_authenticated"?"manual":"scheduled";
   const {data:permission,error:permissionError}=await db.from("sector_source_registry")
    .select("enabled,rights_status,health_status")
    .eq("organization_id",ORG_ID).eq("source_name",SOURCE).eq("source_url",SOURCE_URL).maybeSingle();
   if(permissionError)return Response.json({ok:false,error:"Source permission preflight failed; no publisher request made."},{status:503});
-  if(permission?.enabled!==true||permission?.rights_status!=="open_data"||permission?.health_status!=="healthy")
+  if(permission?.enabled!==true||permission?.rights_status!=="open_data"||!["healthy","degraded"].includes(permission.health_status))
    return Response.json({ok:true,skipped:true,reason:"World Bank source is not enabled, rights-approved and healthy; no publisher request made."},{status:409});
   const runKey=crypto.randomUUID();
   const started=new Date().toISOString();
@@ -69,7 +77,7 @@ export default {
   try {
    const {data:run,error:runError}=await db.from("sector_source_runs").insert({
     organization_id:ORG_ID,source_name:SOURCE,importer_key:"worldbank",
-    trigger_type:"scheduled",status:"running",idempotency_key:runKey,
+    trigger_type:triggerType,status:"running",idempotency_key:runKey,
     attempt_number:1,started_at:started,created_by:null
    }).select("id").single();
    if(runError)throw runError;
@@ -169,22 +177,36 @@ export default {
      source_url: String(row.source_url)
     }));
 
-   if(runId) {
-    const {error}=await db.from("sector_source_runs").update({
-     status:"succeeded",fetched_count:records.length,candidate_count:rows.length,
-     inserted_count:inserted,duplicate_count:Math.max(0,rows.length-inserted),
-     rejected_count:Math.max(0,records.length-rows.length),completed_at:new Date().toISOString(),
-     result_summary:{page_size:pageSize,pages_fetched:Math.ceil(records.length/pageSize),window_records:records.length,dataset_count:datasetCount,offset:skip,latest_window:true,contract_awards_excluded:true,non_award_candidates:rows.length}
-    }).eq("id",runId);
-    if(error)throw error;
-   }
-   // Provenance is written only after all opportunity batches and the source-run
-   // success record have been persisted. The RPC compares the API title and URL
-   // with the stored opportunity before setting source_verified.
-   const { data: sourceVerifiedCount, error: verifyError } = await db.rpc("mark_worldbank_source_verified", {
-    p_notices: verificationNotices
+
+   // Record the publisher response as append-only source evidence before opportunity provenance.
+   // The digest covers the raw notice records returned by the official API; it does not prove eligibility.
+   const evidenceDigest = await sha256Hex({ source: SOURCE, endpoint: API_BASE, records });
+   const { data: evidenceId, error: evidenceError } = await db.rpc("record_source_verification_evidence", {
+    p_source_name: SOURCE,
+    p_official_endpoint: SOURCE_URL,
+    p_adapter_version: ADAPTER_VERSION,
+    p_evidence_digest: evidenceDigest
    });
-   if(verifyError)throw verifyError;
+   if(evidenceError || !evidenceId)throw evidenceError ?? new Error("World Bank verification evidence writer returned no evidence ID.");
+
+
+
+   // Provenance and run success commit in one database transaction.
+   if(!runId)throw new Error("World Bank run ID is missing at finalization.");
+   const {data:finalized,error:finalizationError}=await db.rpc("finalize_worldbank_import_run",{
+    p_run_id:runId,
+    p_notices:verificationNotices,
+    p_fetched_count:records.length,
+    p_candidate_count:rows.length,
+    p_inserted_count:inserted,
+    p_duplicate_count:Math.max(0,rows.length-inserted),
+    p_rejected_count:Math.max(0,records.length-rows.length),
+    p_result_summary:{finalization_confirmed:true,page_size:pageSize,pages_fetched:Math.ceil(records.length/pageSize),window_records:records.length,dataset_count:datasetCount,offset:skip,latest_window:true,contract_awards_excluded:true,non_award_candidates:rows.length}
+   });
+   if(finalizationError)throw finalizationError;
+   if(!finalized)throw new Error("World Bank atomic finalizer returned no result.");
+   const sourceVerifiedCount=Number(finalized.source_verified_count??0);
+   
    return Response.json({
     ok:true,importer:"World Bank",run_id:runId,records_returned:records.length,
     valid_records:rows.length,inserted,duplicates_or_existing:Math.max(0,rows.length-inserted),
@@ -193,13 +215,16 @@ export default {
    });
   } catch(e) {
    const message=e instanceof Error?e.message:"World Bank scheduled import failed.";
-   if(runId)await db.from("sector_source_runs").update({
-    status:"failed",error_count:1,error_summary:message.slice(0,1000),
-    completed_at:new Date().toISOString(),
-    next_retry_at:new Date(Date.now()+15*60*1000).toISOString()
-   }).eq("id",runId);
+   let runLedgerFailure:string|null=null;
+   if(runId)runLedgerFailure=await captureRunLedgerFailure(()=>
+    db.from("sector_source_runs").update({
+     status:"failed",error_count:1,error_summary:message.slice(0,1000),
+     completed_at:new Date().toISOString(),
+     next_retry_at:new Date(Date.now()+15*60*1000).toISOString()
+    }).eq("id",runId).eq("status","running").select("id").maybeSingle()
+   );
    // Preserve the source registry state on importer errors; do not auto-disable it here.
-   return Response.json({ok:false,importer:"World Bank",run_id:runId,error:message},{status:502});
+   return Response.json({ok:false,importer:"World Bank",run_id:runId,error:message,run_ledger_update_error:runLedgerFailure},{status:502});
   }
  })
 };

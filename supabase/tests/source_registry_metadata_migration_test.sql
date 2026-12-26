@@ -21,6 +21,11 @@ begin
      or has_table_privilege('authenticated','public.sector_source_registry','TRIGGER') then
     raise exception 'authenticated must not have truncate, references or trigger privileges';
   end if;
+  if has_table_privilege('service_role','public.sector_source_registry','TRUNCATE')
+     or has_table_privilege('service_role','public.sector_source_registry','REFERENCES')
+     or has_table_privilege('service_role','public.sector_source_registry','TRIGGER') then
+    raise exception 'service_role must not bypass row guards with truncate or trigger privileges';
+  end if;
   for v_column in
     select column_name from information_schema.columns
     where table_schema='public' and table_name='sector_source_registry'

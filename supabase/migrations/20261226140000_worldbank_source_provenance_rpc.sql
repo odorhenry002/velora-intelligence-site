@@ -92,9 +92,10 @@ revoke execute on function public.mark_worldbank_source_verified(text[], timesta
   from public, anon, authenticated, service_role;
 
 revoke execute on function public.mark_worldbank_source_verified(jsonb)
-  from public, anon, authenticated;
+  from public, anon, authenticated, service_role;
 
-grant execute on function public.mark_worldbank_source_verified(jsonb) to service_role;
+-- The transactional SECURITY DEFINER finalizer invokes this as its owner.
+-- Do not expose the lower-level provenance mutator directly to service_role.
 
 comment on function public.mark_worldbank_source_verified(jsonb) is
-  'Service-role-only World Bank provenance check. Marks a row verified only when notice ID, normalized publisher-returned title, and exact official URL match. Does not validate deadline, current open status, or bidder eligibility.';
+  'Internal World Bank provenance mutator invoked by the transactional SECURITY DEFINER finalizer. Marks a row verified only when notice ID, normalized publisher-returned title, and exact official URL match. Does not validate deadline, current open status, or bidder eligibility.';

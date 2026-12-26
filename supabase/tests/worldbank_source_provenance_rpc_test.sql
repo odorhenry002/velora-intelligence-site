@@ -42,8 +42,8 @@ select is(
 );
 select is(
   pg_catalog.has_function_privilege('service_role','public.mark_worldbank_source_verified(jsonb)','EXECUTE'),
-  true,
-  'service_role can execute provenance RPC'
+  false,
+  'service_role cannot invoke the lower-level provenance RPC directly'
 );
 select is(
   pg_catalog.has_function_privilege('service_role','public.mark_worldbank_source_verified(text[],timestamp with time zone)','EXECUTE'),
