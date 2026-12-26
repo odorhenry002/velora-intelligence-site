@@ -273,19 +273,19 @@ begin
 end $$;
 
 -- Privileged application workers can append/read audit events, but cannot mutate history.
-do $
+do $$
 begin
   if has_table_privilege('service_role','public.velora_action_audit','UPDATE')
      or has_table_privilege('service_role','public.velora_action_audit','DELETE')
      or has_table_privilege('service_role','public.velora_action_audit','TRUNCATE') then
     raise exception 'FAIL: service_role retains audit mutation privileges';
   end if;
-end $;
+end $$;
 
 -- Even an accidental future re-grant cannot bypass the append-only triggers.
 grant update, delete, truncate on public.velora_action_audit to service_role;
 set role service_role;
-do $
+do $$
 begin
   begin
     update public.velora_action_audit set details='{"tampered":true}'::jsonb
@@ -303,7 +303,7 @@ begin
     raise exception 'FAIL: service_role truncated the audit table';
   exception when insufficient_privilege then null;
   end;
-end $;
+end $$;
 reset role;
 revoke update, delete, truncate on public.velora_action_audit from service_role;
 
