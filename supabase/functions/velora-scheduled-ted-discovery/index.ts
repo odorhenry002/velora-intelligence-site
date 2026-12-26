@@ -330,36 +330,31 @@ export default {
         completed_at: iterationComplete ? new Date().toISOString() : null,
         last_error: null
       };
-      const completedAt = new Date().toISOString();
-      const { data: registryHealth, error: registryHealthError } = await db.from("sector_source_registry")
-        .update({ health_status: "healthy", last_checked_at: completedAt, last_success_at: completedAt, last_error: null })
-        .eq("organization_id", ORG_ID).eq("source_name", SOURCE).eq("source_url", SOURCE_URL)
-        .eq("enabled", true).eq("rights_status", "open_data")
-        .select("id").maybeSingle();
-      if (registryHealthError) throw registryHealthError;
-      if (!registryHealth) throw new Error("TED registry permission gate changed before health finalization.");
-      const { data: committedState, error: stateUpdateError } = await db.from("ted_iteration_state")
-        .update(stateUpdate).eq("id", state.id).eq("status", "running").eq("updated_at", leaseUpdatedAt)
-        .select("id").maybeSingle();
-      if (stateUpdateError) throw stateUpdateError;
-      if (!committedState) throw new Error("TED iteration lease was lost before cursor commit; refusing to overwrite a newer worker cursor.");
-      if (runId) {
-        // This is deliberately the final database write: a run cannot be marked
-        // succeeded until publisher evidence, registry health and cursor commit
-        // have all completed successfully.
-        const { data: ledgerRun, error: ledgerError } = await db.from("sector_source_runs").update({
-          status: "succeeded", fetched_count: notices.length, candidate_count: rows.length,
-          inserted_count: inserted, duplicate_count: Math.max(0, rows.length - inserted),
-          rejected_count: Math.max(0, notices.length - rows.length),
-          completed_at: new Date().toISOString(),
-          result_summary: { query, requested_days: days, limit: pageLimit, pages_fetched_this_batch: pagesFetched,
-            cumulative_pages_fetched: stateUpdate.pages_fetched, total_matching_notices: totalNoticeCount,
-            retrieved_notices_this_batch: notices.length, cumulative_retrieved_notices: stateUpdate.notices_fetched,
-            pagination_mode: "ITERATION", iteration_complete: iterationComplete, state_id: state.id }
-        }).eq("id", runId).select("id").maybeSingle();
-        if (ledgerError) throw ledgerError;
-        if (!ledgerRun) throw new Error("TED successful-run ledger update matched no row.");
-      }
+      if (!runId || !leaseUpdatedAt) throw new Error("TED run or iteration lease is missing at finalization.");
+      const { data: finalized, error: finalizationError } = await db.rpc("finalize_ted_import_run", {
+        p_run_id: runId,
+        p_state_id: state.id,
+        p_lease_updated_at: leaseUpdatedAt,
+        p_iteration_next_token: token,
+        p_pages_fetched: stateUpdate.pages_fetched,
+        p_notices_fetched: stateUpdate.notices_fetched,
+        p_first_total_notice_count: totalNoticeCount,
+        p_iteration_status: stateUpdate.status,
+        p_iteration_completed_at: stateUpdate.completed_at,
+        p_fetched_count: notices.length,
+        p_candidate_count: rows.length,
+        p_inserted_count: inserted,
+        p_duplicate_count: Math.max(0, rows.length - inserted),
+        p_rejected_count: Math.max(0, notices.length - rows.length),
+        p_result_summary: {
+          query, requested_days: days, limit: pageLimit, pages_fetched_this_batch: pagesFetched,
+          cumulative_pages_fetched: stateUpdate.pages_fetched, total_matching_notices: totalNoticeCount,
+          retrieved_notices_this_batch: notices.length, cumulative_retrieved_notices: stateUpdate.notices_fetched,
+          pagination_mode: "ITERATION", iteration_complete: iterationComplete, state_id: state.id
+        }
+      });
+      if (finalizationError) throw finalizationError;
+      if (!finalized) throw new Error("TED atomic finalizer returned no result.");
       return Response.json({
         ok: true, importer: "TED", organization_id: ORG_ID, run_id: runId, state_id: state.id,
         notices_returned: notices.length, valid_records: rows.length,

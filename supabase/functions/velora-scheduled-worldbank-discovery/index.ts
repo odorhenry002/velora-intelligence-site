@@ -190,25 +190,22 @@ export default {
 
 
 
-   // Provenance is written after opportunity batches and publisher-response evidence.
-   // The RPC compares the API title and URL with the stored opportunity before
-   // setting source_verified; the source-run is marked successful only afterward.
-   const { data: sourceVerifiedCount, error: verifyError } = await db.rpc("mark_worldbank_source_verified", {
-    p_notices: verificationNotices
+   // Provenance and run success commit in one database transaction.
+   if(!runId)throw new Error("World Bank run ID is missing at finalization.");
+   const {data:finalized,error:finalizationError}=await db.rpc("finalize_worldbank_import_run",{
+    p_run_id:runId,
+    p_notices:verificationNotices,
+    p_fetched_count:records.length,
+    p_candidate_count:rows.length,
+    p_inserted_count:inserted,
+    p_duplicate_count:Math.max(0,rows.length-inserted),
+    p_rejected_count:Math.max(0,records.length-rows.length),
+    p_result_summary:{page_size:pageSize,pages_fetched:Math.ceil(records.length/pageSize),window_records:records.length,dataset_count:datasetCount,offset:skip,latest_window:true,contract_awards_excluded:true,non_award_candidates:rows.length}
    });
-   if(verifyError)throw verifyError;
-
-   // Mark the run successful only after evidence and opportunity provenance persist.
-   if(runId) {
-    const {data:ledgerRun,error}=await db.from("sector_source_runs").update({
-     status:"succeeded",fetched_count:records.length,candidate_count:rows.length,
-     inserted_count:inserted,duplicate_count:Math.max(0,rows.length-inserted),
-     rejected_count:Math.max(0,records.length-rows.length),completed_at:new Date().toISOString(),
-     result_summary:{page_size:pageSize,pages_fetched:Math.ceil(records.length/pageSize),window_records:records.length,dataset_count:datasetCount,offset:skip,latest_window:true,contract_awards_excluded:true,non_award_candidates:rows.length}
-    }).eq("id",runId).select("id").maybeSingle();
-    if(error)throw error;
-    if(!ledgerRun)throw new Error("World Bank successful-run ledger update matched no row.");
-   }
+   if(finalizationError)throw finalizationError;
+   if(!finalized)throw new Error("World Bank atomic finalizer returned no result.");
+   const sourceVerifiedCount=Number(finalized.source_verified_count??0);
+   
    return Response.json({
     ok:true,importer:"World Bank",run_id:runId,records_returned:records.length,
     valid_records:rows.length,inserted,duplicates_or_existing:Math.max(0,rows.length-inserted),
