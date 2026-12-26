@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const migration = await readFile("supabase/migrations/20261226200000_protect_opportunity_verification_and_source_rights.sql", "utf8");
+const page = await readFile("discovery-quality-centre.html", "utf8");
+const sqlTest = await readFile("supabase/tests/opportunity_verification_write_guards_test.sql", "utf8");
+
+test("authenticated opportunity inserts cannot self-attest verification", () => {
+  assert.match(migration, /new\.source_verified := false/);
+  assert.match(migration, /new\.current_status_verification := 'unverified'/);
+  assert.match(migration, /new\.current_status_checked_at := null/);
+  assert.match(migration, /new\.eligibility_status := 'unassessed'/);
+  assert.match(migration, /new\.eligible_countries := array\[\]::text\[\]/);
+});
+
+test("members cannot directly update opportunity verification fields", () => {
+  assert.match(migration, /revoke update on public\.sector_opportunities from public, anon, authenticated/i);
+  assert.match(migration, /drop policy if exists sector_opportunities_update_member/i);
+  assert.match(migration, /velora_guard_sector_opportunity_verification/);
+});
+
+test("owner review RPC requires evidence and cannot change system verification", () => {
+  assert.match(migration, /Only the workspace owner may record verified eligibility reviews/);
+  assert.match(migration, /p_evidence_url is null or p_evidence_note is null/);
+  assert.match(migration, /Eligibility cannot be marked verified before trusted source verification/);
+  assert.match(migration, /Qualification requires trusted source verification/);
+  assert.match(migration, /set eligibility_status = v_eligibility,[\s\S]*?status = v_status/);
+  assert.doesNotMatch(migration, /set source_verified\s*=/);
+  assert.match(migration, /sector_opportunity_review_events/);
+});
+
+test("member-created source registry entries cannot claim reuse rights", () => {
+  assert.match(migration, /new\.rights_status := 'unreviewed'/);
+  assert.match(migration, /new\.permitted_fields := array\[\]::text\[\]/);
+  assert.match(migration, /Source identity, access and reuse rights are controlled by trusted administrators/);
+});
+
+test("Discovery Quality Centre uses the owner evidence RPC, not direct flag writes", () => {
+  assert.match(page, /db\.rpc\('velora_record_sector_opportunity_review'/);
+  assert.doesNotMatch(page, /from\('sector_opportunities'\)\.update/);
+  assert.doesNotMatch(page, /source_verified\s*:\s*true/);
+  assert.match(page, /System source\/current-status verification flags were not changed/);
+});
+
+test("PostgreSQL regression fixture covers forged insert, member denial, trusted writer and owner audit", () => {
+  assert.match(sqlTest, /forged INSERT verification fields were not reset/);
+  assert.match(sqlTest, /member directly updated source_verified/);
+  assert.match(sqlTest, /member changed source rights status/);
+  assert.match(sqlTest, /non-owner invoked eligibility review RPC/);
+  assert.match(sqlTest, /service_role/);
+  assert.match(sqlTest, /owner review audit evidence missing/);
+});
