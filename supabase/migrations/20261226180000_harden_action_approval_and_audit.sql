@@ -207,6 +207,34 @@ drop policy if exists "members create action audit" on public.velora_action_audi
 revoke all on table public.velora_action_audit from public, anon, authenticated;
 grant select on table public.velora_action_audit to authenticated;
 
+-- The audit stream is append-only even for the privileged application role.
+-- Service workers may read and append, but cannot rewrite or erase history.
+revoke update, delete, truncate, references, trigger on table public.velora_action_audit
+  from service_role;
+grant select, insert on table public.velora_action_audit to service_role;
+
+create or replace function public.velora_reject_action_audit_mutation()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  raise insufficient_privilege using message = 'Action audit is append-only';
+end;
+$;
+revoke all on function public.velora_reject_action_audit_mutation()
+  from public, anon, authenticated, service_role;
+
+drop trigger if exists trg_velora_action_audit_no_row_mutation on public.velora_action_audit;
+create trigger trg_velora_action_audit_no_row_mutation
+before update or delete on public.velora_action_audit
+for each row execute function public.velora_reject_action_audit_mutation();
+
+drop trigger if exists trg_velora_action_audit_no_truncate on public.velora_action_audit;
+create trigger trg_velora_action_audit_no_truncate
+before truncate on public.velora_action_audit
+for each statement execute function public.velora_reject_action_audit_mutation();
+
 -- Keep existing action-request SELECT/INSERT/UPDATE behavior, but remove
 -- non-RLS privileges that are not needed by the browser.
 revoke truncate, references, trigger on table public.velora_action_requests
