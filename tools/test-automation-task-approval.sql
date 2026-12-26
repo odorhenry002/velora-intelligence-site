@@ -188,7 +188,7 @@ INSERT INTO public.automation_jobs(
   requires_human_approval,idempotency_key,task_family
 ) VALUES (
   '88888888-8888-4888-8888-888888888888',:'organization_id',:'user_id','application_draft','Reject fixture','Approval required',
-  '[]'::jsonb,'{"execution_state":"awaiting_human_approval}'::jsonb,'waiting_human',50,true,'reject-fixture','application_submission'
+  '[]'::jsonb,'{"execution_state":"awaiting_human_approval"}'::jsonb,'waiting_human',50,true,'reject-fixture','application_submission'
 );
 SET ROLE service_role;
 SELECT public.velora_decide_automation_job_approval(
