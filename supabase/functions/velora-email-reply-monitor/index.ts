@@ -22,27 +22,15 @@ function payloadHeader(payload: any, name: string) {
   return (payload?.headers || []).find((h: any) => String(h.name || "").toLowerCase() === name.toLowerCase())?.value || "";
 }
 async function scanDeliveryNotifications(db: any, token: string, actions: any[]) {
-  const result = { listed: 0, fetched: 0, inserted: 0, already_seen: 0, errors: 0, unlinked: 0, more_available: false };
+  const result = { listed: 0, fetched: 0, inserted: 0, already_seen: 0, errors: 0, unlinked: 0, more_available: false, pages: 0 };
   const q = "from:(mailer-daemon OR postmaster) newer_than:30d";
-  const list = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?q=" + encodeURIComponent(q) + "&maxResults=500", {
-    headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(20000)
-  });
-  if (!list.ok) throw new Error("Gmail delivery-notification search failed with HTTP " + list.status);
-  const listing = await list.json();
-  result.more_available = Boolean(listing.nextPageToken);
-  const refs = (listing.messages || []).filter((m: any) => m.id);
-  result.listed = refs.length;
-  const ids = refs.map((m: any) => String(m.id));
-  const existingResult = ids.length
-    ? await db.from("velora_email_delivery_review").select("gmail_message_id")
-        .eq("organization_id", ORG_ID).eq("mailbox_email", SENDER).in("gmail_message_id", ids)
-    : { data: [], error: null };
-  if (existingResult.error) throw new Error("Could not check previously reviewed delivery notifications.");
-  const seen = new Set((existingResult.data || []).map((x: any) => x.gmail_message_id));
-  result.already_seen = seen.size;
+  const { data: scanState, error: stateError } = await db.from("velora_email_delivery_scan_state")
+    .select("next_page_token").eq("organization_id", ORG_ID).eq("mailbox_email", SENDER).maybeSingle();
+  if (stateError) throw new Error("Could not load delivery-notification scan cursor.");
+  let pageToken = scanState?.next_page_token || null;
+  const pageBudget = 5;
 
-  // Revisit the bounded pending queue on every scan, including when Gmail has no new messages.
-  // Conditional updates below preserve any concurrent human review/dismissal.
+  // Revisit pending notices on every run; conditional updates preserve human decisions.
   const { data: pendingRows, error: pendingError } = await db.from("velora_email_delivery_review")
     .select("id,gmail_thread_id,action_request_id,review_status")
     .eq("organization_id", ORG_ID).eq("mailbox_email", SENDER).eq("review_status", "pending")
@@ -55,10 +43,48 @@ async function scanDeliveryNotifications(db: any, token: string, actions: any[])
     if (linkError) result.errors++;
   }
 
-  if (!refs.length) return result;
-  const pending = refs.filter((m: any) => !seen.has(String(m.id)));
-  for (let i = 0; i < pending.length; i += 10) {
-    const batch = await Promise.all(pending.slice(i, i + 10).map(async (ref: any) => {
+  for (let page = 0; page < pageBudget; page++) {
+    const pageUrl = "https://gmail.googleapis.com/gmail/v1/users/me/messages?q=" + encodeURIComponent(q) +
+      "&maxResults=500" + (pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : "");
+    const list = await fetch(pageUrl, {
+      headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(20000)
+    });
+    if (!list.ok) {
+      // Gmail page tokens can expire. Restart from page one; the unique message
+      // key makes the replay safe. Do not silently discard a persisted cursor.
+      if (pageToken && list.status === 400) {
+        const { error: resetError } = await db.from("velora_email_delivery_scan_state")
+          .upsert({ organization_id: ORG_ID, mailbox_email: SENDER, next_page_token: null, updated_at: new Date().toISOString() },
+            { onConflict: "organization_id,mailbox_email" });
+        if (resetError) throw new Error("Expired delivery cursor could not be reset.");
+        pageToken = null;
+        page--;
+        continue;
+      }
+      throw new Error("Gmail delivery-notification search failed with HTTP " + list.status);
+    }
+    const listing = await list.json();
+    const refs = (listing.messages || []).filter((m: any) => m.id);
+    result.pages++;
+    result.listed += refs.length;
+    if (!refs.length) {
+      pageToken = listing.nextPageToken || null;
+      const { error: cursorError } = await db.from("velora_email_delivery_scan_state")
+        .upsert({ organization_id: ORG_ID, mailbox_email: SENDER, next_page_token: pageToken, updated_at: new Date().toISOString() },
+          { onConflict: "organization_id,mailbox_email" });
+      if (cursorError) result.errors++;
+      if (!pageToken) break;
+      continue;
+    }
+
+    const ids = refs.map((m: any) => String(m.id));
+    const existingResult = await db.from("velora_email_delivery_review").select("gmail_message_id")
+      .eq("organization_id", ORG_ID).eq("mailbox_email", SENDER).in("gmail_message_id", ids);
+    if (existingResult.error) throw new Error("Could not check previously reviewed delivery notifications.");
+    const seen = new Set((existingResult.data || []).map((x: any) => x.gmail_message_id));
+    result.already_seen += seen.size;
+    const pending = refs.filter((m: any) => !seen.has(String(m.id)));
+    const batch = await Promise.all(pending.map(async (ref: any) => {
       try {
         const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/" + encodeURIComponent(ref.id) + "?format=full", {
           headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(15000)
@@ -89,16 +115,33 @@ async function scanDeliveryNotifications(db: any, token: string, actions: any[])
     result.fetched += rows.length;
     result.errors += batch.length - rows.length;
     if (rows.length) {
-      const { error: insertError } = await db.from("velora_email_delivery_review").upsert(rows, {
+      const { data: insertedRows, error: insertError } = await db.from("velora_email_delivery_review").upsert(rows, {
         onConflict: "organization_id,mailbox_email,gmail_message_id", ignoreDuplicates: true
-      });
+      }).select("gmail_message_id");
       if (insertError) result.errors += rows.length;
       else {
-        result.inserted += rows.length;
-        result.unlinked += rows.filter((x: any) => !x.action_request_id).length;
+        result.inserted += (insertedRows || []).length;
+        result.already_seen += rows.length - (insertedRows || []).length;
+        result.unlinked += (insertedRows || []).filter((x: any) => {
+          const row = rows.find((candidate: any) => candidate.gmail_message_id === x.gmail_message_id);
+          return row && !row.action_request_id;
+        }).length;
       }
     }
+
+    // Persist continuation only after every detail read and database write on
+    // this page succeeded. A retry replays the page and relies on the unique key.
+    const nextToken = listing.nextPageToken || null;
+    if (result.errors === 0) {
+      const { error: cursorError } = await db.from("velora_email_delivery_scan_state")
+        .upsert({ organization_id: ORG_ID, mailbox_email: SENDER, next_page_token: nextToken, updated_at: new Date().toISOString() },
+          { onConflict: "organization_id,mailbox_email" });
+      if (cursorError) result.errors++;
+    }
+    pageToken = nextToken;
+    if (result.errors > 0 || !pageToken) break;
   }
+  result.more_available = Boolean(pageToken);
   return result;
 }
 
