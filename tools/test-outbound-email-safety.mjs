@@ -69,8 +69,9 @@ test("manual dispatcher restores approval only for pre-provider OAuth failure an
   assert.ok(claim >= 0 && provider > claim, "manual route must run the shared safety-and-claim gate before the provider callback");
   assert.match(source, /kind==="oauth_error"[\s\S]*?status:"approved"/, "OAuth failure before Gmail send may safely restore approval");
   assert.match(source, /kind==="provider_error"[\s\S]*?status:"send_uncertain"/, "provider failure must enter send_uncertain");
-  assert.match(source, /const result=\{provider:"gmail",provider_message_id:sent\.id[\s\S]*?status:"executed",executed_at:/, "execution requires a provider message ID");
-  assert.match(source, /status:"executed",executed_at:[\s\S]*?\.eq\("id",action\.id\)\.eq\("status","sending"\)/, "successful completion must only update the action still owned in sending state");
+  assert.match(source, /db\.rpc\("velora_finalize_action_email_send",\{[\s\S]*?p_provider_message_id:sent\.id/, "provider acceptance must be finalized through the trusted atomic RPC with Gmail's message ID");
+  assert.match(source, /finalizeError\|\|!result[\s\S]*?status:"send_uncertain"/, "failed finalization after provider acceptance must remain quarantined");
+  assert.doesNotMatch(source, /status:"executed",executed_at:/, "the dispatcher must not perform a non-atomic client-side success update");
   assert.doesNotMatch(source, /kind==="provider_error"[\s\S]{0,500}status:"approved"/, "provider failure must never reset to approved");
 });
 
