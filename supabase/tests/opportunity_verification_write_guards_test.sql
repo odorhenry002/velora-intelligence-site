@@ -131,13 +131,20 @@ begin
  end if;
  if has_table_privilege('authenticated','public.sector_opportunities','UPDATE')
    or has_column_privilege('authenticated','public.sector_opportunities','source_verified','UPDATE')
-   or has_column_privilege('authenticated','public.sector_opportunities','eligibility_status','UPDATE') then
+   or has_column_privilege('authenticated','public.sector_opportunities','eligibility_status','UPDATE')
+   or has_table_privilege('authenticated','public.sector_opportunities','TRUNCATE')
+   or has_table_privilege('authenticated','public.sector_source_registry','TRUNCATE') then
    raise exception 'FAIL: authenticated retains direct opportunity UPDATE';
  end if;
  begin
    update public.sector_opportunities set source_verified=true
    where id='22222222-2222-4222-8222-222222222222';
    raise exception 'FAIL: member directly updated source_verified';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+   truncate table public.sector_opportunities;
+   raise exception 'FAIL: member truncated opportunity records';
  exception when insufficient_privilege then null;
  end;
  begin
@@ -193,6 +200,11 @@ begin
    update public.sector_source_registry set health_status='healthy',last_success_at=now()
    where source_name='Member proposed source';
    raise exception 'FAIL: member self-attested source health';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+   truncate table public.sector_source_registry;
+   raise exception 'FAIL: member truncated source registry';
  exception when insufficient_privilege then null;
  end;
 end $$;
