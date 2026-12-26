@@ -8,7 +8,7 @@ const API="https://api.ted.europa.eu/v3/notices/search";
 const SOURCE="TED Europe public procurement Search API";
 const TERMS="https://docs.ted.europa.eu/api/latest/search.html";
 const fields=["publication-number","notice-type","notice-title","buyer-name","buyer-country","publication-date","deadline-receipt-tender-date-lot","estimated-value-proc","estimated-value-cur-proc","classification-cpv"];
-const sectors=[
+const sectors: [string,string[]][]=[
 ["real_estate",["real estate","property","housing","building","land development"]],
 ["aviation",["aviation","airport","aircraft","aerospace","air navigation"]],
 ["energy",["energy","oil","gas","power","electricity","solar","renewable","grid","pipeline"]],
@@ -27,11 +27,38 @@ const sectors=[
 ["hospitality",["hotel","hospitality","tourism","resort","travel"]],
 ["public_sector",["government","municipal","public sector","ministry","public works"]]
 ];
-function textFor(v){if(v==null)return "";if(typeof v==="string")return v;if(Array.isArray(v))return v.map(textFor).filter(Boolean).join("; ");if(typeof v==="object"){for(const k of ["eng","en","und"])if(v[k])return textFor(v[k]);return Object.values(v).map(textFor).filter(Boolean).join("; ")}return String(v)}
-function list(v){return Array.isArray(v)?v.map(textFor).filter(Boolean):v==null?[]:[textFor(v)].filter(Boolean)}
-function classify(s){const t=s.toLowerCase();let best={sector:"public_sector",hits:[]};for(const [sector,words] of sectors){const hits=words.filter(w=>t.includes(w));if(hits.length>best.hits.length)best={sector,hits}}return best}
-function dateIso(v){if(!v)return null;let s=String(v).trim();if(/^\\d{4}-\\d{2}-\\d{2}[+-]\\d{2}:\\d{2}$/.test(s))s=s.replace(/([+-]\\d{2}:\\d{2})$/,"T00:00:00$1");const d=new Date(s);return Number.isNaN(d.getTime())?null:d.toISOString()}
-function noticeLink(n){const links=n.links||{};const html=links.html||links.HTML||links;const candidate=textFor(html);if(/^https:\/\//i.test(candidate))return candidate;const id=encodeURIComponent(String(n["publication-number"]||""));return id?"https://ted.europa.eu/en/notice/-/detail/"+id:null}
+function textFor(v: unknown): string {
+ if(v==null)return "";
+ if(typeof v==="string")return v;
+ if(Array.isArray(v))return v.map(textFor).filter(Boolean).join("; ");
+ if(typeof v==="object"){
+  const obj=v as Record<string,unknown>;
+  for(const k of ["eng","en","und"])if(obj[k])return textFor(obj[k]);
+  return Object.values(obj).map(textFor).filter(Boolean).join("; ");
+ }
+ return String(v);
+}
+function list(v: unknown): string[] {
+ return Array.isArray(v)?v.map(textFor).filter(Boolean):v==null?[]:[textFor(v)].filter(Boolean);
+}
+function classify(s: string): {sector:string;hits:string[]} {
+ const t=s.toLowerCase();let best:{sector:string;hits:string[]}={sector:"public_sector",hits:[]};
+ for(const [sector,words] of sectors){const hits=words.filter(w=>t.includes(w));if(hits.length>best.hits.length)best={sector,hits};}
+ return best;
+}
+function dateIso(v: unknown): string|null {
+ if(!v)return null;let s=String(v).trim();
+ if(/^\\d{4}-\\d{2}-\\d{2}[+-]\\d{2}:\\d{2}$/.test(s))s=s.replace(/([+-]\\d{2}:\\d{2})$/,"T00:00:00$1");
+ const d=new Date(s);return Number.isNaN(d.getTime())?null:d.toISOString();
+}
+function noticeLink(n: Record<string,unknown>): string|null {
+ const links=(n.links as Record<string,unknown>)||{};
+ const html=links.html||links.HTML||links;
+ const candidate=textFor(html);
+ if(/^https:\/\//i.test(candidate))return candidate;
+ const id=encodeURIComponent(String(n["publication-number"]||""));
+ return id?"https://ted.europa.eu/en/notice/-/detail/"+id:null;
+}
 
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
