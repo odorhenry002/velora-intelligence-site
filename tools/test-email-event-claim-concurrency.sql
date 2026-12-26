@@ -24,8 +24,8 @@ on conflict (id) do update set
 
 select dblink_connect('event_claim_a','host=localhost port=5432 dbname=velora_test user=postgres password=postgres');
 select dblink_connect('event_claim_b','host=localhost port=5432 dbname=velora_test user=postgres password=postgres');
-select dblink_exec('event_claim_a', $$select set_config('request.jwt.claim.role','service_role',false)$$);
-select dblink_exec('event_claim_b', $$select set_config('request.jwt.claim.role','service_role',false)$$);
+select dblink_exec('event_claim_a', 'set request.jwt.claim.role = service_role');
+select dblink_exec('event_claim_b', 'set request.jwt.claim.role = service_role');
 
 -- Both independent PostgreSQL sessions issue the same RPC before either result
 -- is collected. FOR UPDATE SKIP LOCKED must allow exactly one session to win.
