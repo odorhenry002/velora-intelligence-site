@@ -129,12 +129,13 @@ on public.global_revenue_ledger for update to authenticated
 using (private.is_org_member(organization_id))
 with check (private.is_org_member(organization_id));
 
-grant usage on schema auth, private, public to authenticated;
-grant execute on function auth.role() to authenticated;
+grant usage on schema auth, private, public to authenticated, service_role;
+grant execute on function auth.role() to authenticated, service_role;
 grant execute on function auth.uid() to authenticated;
 grant execute on function private.is_org_member(uuid,text[]) to authenticated;
-grant select,insert,update on public.global_revenue_ledger to authenticated;
+grant select,insert,update on public.global_revenue_ledger to authenticated, service_role;
 grant select on public.client_portal_access to authenticated;
+grant select on public.invoice_payment_allocations to authenticated, service_role;
 
 insert into auth.users(id) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
