@@ -97,53 +97,6 @@ declare
 begin
   v_role := pg_catalog.current_setting('request.jwt.claim.role', true);
 
-  -- Workspace members may manage ordinary source metadata, but they must not
-  -- create or rewrite the identity/rights controls used by the trusted writer.
-  -- Otherwise a member could manufacture an open_data + enabled registry row
-  -- that satisfies the allowlist lookup without an administrator-approved seed.
-  if v_role is distinct from 'service_role' then
-    if tg_op = 'INSERT' then
-      if new.source_name in (
-        'TED Europe public procurement Search API',
-        'World Bank Group Procurement Notice dataset'
-      ) or new.source_url in (
-        'https://api.ted.europa.eu/v3/notices/search',
-        'https://projects.worldbank.org/en/projects-operations/procurement?srce=both'
-      ) then
-        raise exception 'trusted publisher registry identities are server-managed'
-          using errcode = '42501';
-      end if;
-    elsif (
-      old.source_name in (
-        'TED Europe public procurement Search API',
-        'World Bank Group Procurement Notice dataset'
-      )
-      or new.source_name in (
-        'TED Europe public procurement Search API',
-        'World Bank Group Procurement Notice dataset'
-      )
-      or old.source_url in (
-        'https://api.ted.europa.eu/v3/notices/search',
-        'https://projects.worldbank.org/en/projects-operations/procurement?srce=both'
-      )
-      or new.source_url in (
-        'https://api.ted.europa.eu/v3/notices/search',
-        'https://projects.worldbank.org/en/projects-operations/procurement?srce=both'
-      )
-    ) and (
-      new.organization_id is distinct from old.organization_id
-      or new.source_name is distinct from old.source_name
-      or new.source_url is distinct from old.source_url
-      or new.enabled is distinct from old.enabled
-      or new.rights_status is distinct from old.rights_status
-      or new.adapter_version is distinct from old.adapter_version
-      or new.freshness_sla_hours is distinct from old.freshness_sla_hours
-    ) then
-      raise exception 'trusted publisher identity and rights controls are server-managed'
-        using errcode = '42501';
-    end if;
-  end if;
-
   if v_role is distinct from 'service_role' then
     raise exception 'source evidence writer requires service_role'
       using errcode = '42501';
