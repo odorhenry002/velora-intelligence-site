@@ -31,7 +31,7 @@ The Treasury Control page is a separate owner-attested cash-planning register. I
 
 Read-only Supabase inventory:
 
-- 10 store orders pending, with NGN 250,000 pending checkout value.
+- 10 store orders pending, with NGN 2,500 pending checkout value.
 - 0 paid orders, 0 fulfilment rows, 0 global revenue ledger rows, 0 invoice payment allocations and 0 CRM client records.
 - Therefore provider-confirmed revenue is NGN 0 on this snapshot. Pending checkout value is not revenue.
 - Paystack webhook and verification Edge Functions are deployed and active, but no successful live payment has been evidenced in production data.
