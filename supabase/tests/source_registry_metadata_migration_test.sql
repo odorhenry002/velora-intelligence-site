@@ -174,6 +174,14 @@ begin
   exception when insufficient_privilege then null;
   end;
 
+  -- Deleting a source row must not cascade-delete its append-only evidence.
+  begin
+    delete from public.sector_source_registry
+    where id='00000000-0000-0000-0000-000000000001';
+    raise exception 'expected source deletion with retained evidence to be blocked';
+  exception when foreign_key_violation then null;
+  end;
+
   update public.sector_source_registry
   set source_lifecycle_state='live_verified',adapter_version='adapter-1',live_verification_evidence_id=v_good_id
   where id='00000000-0000-0000-0000-000000000001';
