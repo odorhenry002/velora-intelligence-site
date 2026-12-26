@@ -23,7 +23,7 @@ async function requestJson(url: string, init: RequestInit, options: Required<Pic
       const timeout = setTimeout(() => controller.abort("provider_timeout"), options.timeoutMs);
       let payload: any;
       try {
-        response = await options.fetchImpl(url, { ...init, signal: controller.signal });
+        response = await options.fetchImpl(url, { ...init, redirect: "error", signal: controller.signal });
         try {
           payload = await response.json();
         } catch (bodyError) {
