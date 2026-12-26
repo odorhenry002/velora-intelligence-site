@@ -234,20 +234,9 @@ begin
   exception when insufficient_privilege then null;
   end;
 
-  -- Evidence must match the adapter version recorded on the registry row.
-  update public.sector_source_registry set adapter_version='ted-notices-v0'
-  where source_name='TED Europe public procurement Search API';
-  begin
-    perform public.record_source_verification_evidence(
-      'TED Europe public procurement Search API',
-      'https://api.ted.europa.eu/v3/notices/search',
-      'ted-notices-v1', repeat('a',64)
-    );
-    raise exception 'registry adapter mismatch unexpectedly accepted';
-  exception when insufficient_privilege then null;
-  end;
-  update public.sector_source_registry set adapter_version='ted-notices-v1'
-  where source_name='TED Europe public procurement Search API';
+  -- Adapter mismatch is rejected by the exact source/endpoint/adapter allowlist
+  -- above. The protected registry row itself must not be mutated by service_role
+  -- merely to manufacture a negative test fixture.
 
   -- The World Bank fixture is deliberately disabled before the guard migration.
   -- Its exact API endpoint must remain ineligible for evidence while disabled.
