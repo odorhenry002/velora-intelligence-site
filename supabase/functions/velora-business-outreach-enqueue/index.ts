@@ -27,7 +27,7 @@ Deno.serve(async (req: Request) => {
 
   const expected = Deno.env.get("VELORA_OUTREACH_ENQUEUE_SECRET") || "";
   const supplied = req.headers.get("x-velora-outreach-enqueue-secret") || "";
-  if (!expected) return reply(503, { error: "Enqueue worker secret is not configured; no queue action was created." });
+  if (expected.length < 32) return reply(503, { error: "A strong enqueue worker secret is not configured; no queue action was created." });
   if (!equalSecret(expected, supplied)) return reply(401, { error: "Unauthorized enqueue request." });
 
   const url = Deno.env.get("SUPABASE_URL") || "";
@@ -35,14 +35,19 @@ Deno.serve(async (req: Request) => {
   if (!url || !serviceRoleKey) return reply(503, { error: "Trusted database configuration is unavailable." });
 
   let limit = 5;
-  try {
-    const body = await req.json();
-    if (body && Number.isInteger(body.limit)) limit = Math.min(Math.max(body.limit, 1), 5);
-    if (body && body.organization_id && body.organization_id !== ORG_ID) {
+  const rawBody = await req.text();
+  if (rawBody.length > 2048) return reply(413, { error: "Request body is too large." });
+  if (rawBody.trim()) {
+    let body: any;
+    try { body = JSON.parse(rawBody); }
+    catch { return reply(400, { error: "Invalid JSON request body." }); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return reply(400, { error: "A JSON object is required." });
+    }
+    if (Number.isInteger(body.limit)) limit = Math.min(Math.max(body.limit, 1), 5);
+    if (body.organization_id && body.organization_id !== ORG_ID) {
       return reply(403, { error: "Workspace override is not permitted." });
     }
-  } catch {
-    // Empty request body is valid; the producer has a hard maximum of five.
   }
 
   const db = createClient(url, serviceRoleKey, {
