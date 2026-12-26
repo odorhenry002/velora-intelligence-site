@@ -61,6 +61,35 @@ begin
     raise exception 'authenticated call unexpectedly succeeded';
   exception when insufficient_privilege then null;
   end;
+
+  begin
+    update public.sector_source_registry set rights_status='restricted'
+    where source_name='TED Europe public procurement Search API';
+    raise exception 'member changed trusted publisher rights status';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.sector_source_registry set enabled=false
+    where source_name='TED Europe public procurement Search API';
+    raise exception 'member disabled trusted publisher';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.sector_source_registry set adapter_version='attacker-adapter'
+    where source_name='TED Europe public procurement Search API';
+    raise exception 'member changed trusted publisher adapter';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.sector_source_registry
+      (organization_id,sector,source_name,source_type,source_url,enabled,health_status,rights_status,adapter_version)
+    values
+      ('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector',
+       'User-created publisher alias','api','https://api.ted.europa.eu/v3/notices/search',
+       true,'healthy','open_data','ted-notices-v1');
+    raise exception 'member inserted row using trusted publisher endpoint';
+  exception when insufficient_privilege then null;
+  end;
 end
 $assert$;
 reset role;
