@@ -252,9 +252,9 @@ export default {
         }
       }
 
-      // Registry health is finalized after opportunity persistence, publisher evidence,
-      // and source-run success. The iteration cursor advances only after health
-      // finalization. Never rewrite administrator-controlled rights fields here.
+      // Registry health is finalized after opportunity persistence and publisher
+      // evidence. The iteration cursor commits next; only then is the run marked
+      // succeeded as the final database write. Never rewrite administrator rights.
 
       const rows = [];
       for (const notice of notices) {
