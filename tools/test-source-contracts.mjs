@@ -187,14 +187,25 @@ check("action dispatch requires a durable workspace-owner approval record", () =
   assert.doesNotMatch(actionCentre, /source_current_verified|eligibility_verified|official_email_route_verified/);
   assert.doesNotMatch(actionCentre, /application_route:'Official email'/);
   assert.match(actionDispatcher, /action\.approved_by!==org\.owner_id\|\|!action\.approved_at/);
-  assert.match(actionDispatcher, /event_type","human_approved"/);
+  assert.match(actionDispatcher, /db\.rpc\("velora_verify_action_approval"/);
   assert.match(actionApprovalAuditMigration, /new\.status := 'pending_approval'/);
   assert.match(actionApprovalAuditMigration, /revoke all on table public\.velora_action_audit from public, anon, authenticated/i);
-  assert.match(actionApprovalAuditMigration, /Approved action content is immutable/);
+  assert.match(actionApprovalAuditMigration, /Approved action content and digest are immutable/);
+  assert.match(actionApprovalAuditMigration, /approval_digest/);
+  assert.match(actionApprovalAuditMigration, /velora_verify_action_approval/);
   assert.match(actionApprovalAuditMigration, /velora_finalize_action_email_send/);
   assert.ok(actionApprovalAuditMigration.includes("grant execute on function public.velora_finalize_action_email_send") && actionApprovalAuditMigration.includes("to service_role"));
   assert.ok(actionDispatcher.includes('db.rpc("velora_finalize_action_email_send"'));
   assert.doesNotMatch(actionDispatcher, /event_type:"email_sent"/);
+  assert.match(actionApprovalAuditMigration, /velora_auto_email_authorizations/);
+  assert.match(actionApprovalAuditMigration, /velora_authorize_auto_email_action/);
+  assert.match(actionApprovalAuditMigration, /pg_advisory_xact_lock/);
+  assert.match(actionApprovalAuditMigration, /email_auto_sent/);
+  assert.match(emailSender, /new Set\(\["business_outreach"\]\)/);
+  assert.match(emailSender, /db\.rpc\("velora_claim_auto_email_action"/);
+  assert.match(emailSender, /db\.rpc\("velora_finalize_auto_email_send"/);
+  assert.doesNotMatch(emailSender, /category==="job_application"/);
+  assert.doesNotMatch(emailSender, /event_type:"email_provider_accepted"/);
 });
 
 check("Action Centre starts the deployed Gmail OAuth function", () => {
