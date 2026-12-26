@@ -368,3 +368,81 @@ Deno.test("expired temporary deferral does not block scheduled sender provider c
   if (!preflight.ok || providerCalls !== 1)
     throw new Error("expired deferral should permit exactly one mocked provider callback: " + JSON.stringify({ preflight, providerCalls }));
 });
+
+
+// Complete scheduled-sender route matrix. The production route performs this
+// queued preflight and then rechecks the recipient immediately before its
+// provider callback. All callbacks below are mocks; no Gmail request is made.
+for (const [name, suppression, prospect, actionStatus] of [
+  ["active suppression", { data: { reason: "hard_bounce", hold_until: null }, error: null }, { data: base, error: null }, "queued"],
+  ["suppression lookup failure", { data: null, error: { message: "database unavailable" } }, { data: base, error: null }, "queued"],
+  ["missing prospect", { data: null, error: null }, { data: null, error: null }, "queued"],
+  ["unverified prospect", { data: null, error: null }, { data: { ...base, verification_status: "in_review" }, error: null }, "queued"],
+  ["prospect not approved for contact", { data: null, error: null }, { data: { ...base, lead_status: "qualified" }, error: null }, "queued"],
+  ["do-not-contact prospect", { data: null, error: null }, { data: { ...base, lead_status: "do_not_contact" }, error: null }, "queued"],
+  ["already claimed action", { data: null, error: null }, { data: base, error: null }, "sending"]
+] as const) {
+  Deno.test("scheduled-sender route never invokes provider for " + name, async () => {
+    const db = fakeRouteDb(suppression, prospect, actionStatus);
+    const input = { organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1" };
+    let providerCalls = 0;
+    const preflight = await checkAndClaimEmailAction(db, input, "action-1", "queued");
+    if (preflight.ok) {
+      const send = await sendWithOutboundSafety(db, input, async () => {
+        providerCalls++;
+        return { id: "mock-only" };
+      });
+      if (!send.ok) throw new Error("unexpected second safety-gate result: " + send.reason);
+    }
+    if (preflight.ok || providerCalls !== 0)
+      throw new Error(name + " passed the scheduled-sender route gate: " + JSON.stringify({ preflight, providerCalls }));
+  });
+}
+
+Deno.test("scheduled-sender route invokes only its mocked provider for a valid approved queued action", async () => {
+  const db = fakeRouteDb({ data: null, error: null }, { data: base, error: null }, "queued");
+  const input = { organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1" };
+  let providerCalls = 0;
+  const preflight = await checkAndClaimEmailAction(db, input, "action-1", "queued");
+  if (!preflight.ok) throw new Error("valid queued action failed preflight: " + preflight.reason);
+  const result = await sendWithOutboundSafety(db, input, async () => {
+    providerCalls++;
+    return { id: "mock-only" };
+  });
+  if (!result.ok || result.value.id !== "mock-only" || providerCalls !== 1 || db.row.status !== "sending")
+    throw new Error("scheduled sender did not invoke exactly one mocked provider after claim: " + JSON.stringify({ preflight, result, providerCalls, row: db.row }));
+});
+
+Deno.test("scheduled-sender route prevents concurrent workers from invoking provider twice", async () => {
+  const db = fakeRouteDb({ data: null, error: null }, { data: base, error: null }, "queued");
+  const input = { organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1" };
+  let providerCalls = 0;
+  const worker = async () => {
+    const preflight = await checkAndClaimEmailAction(db, input, "action-1", "queued");
+    if (!preflight.ok) return { claimed: false };
+    const result = await sendWithOutboundSafety(db, input, async () => {
+      providerCalls++;
+      return { id: "mock-only" };
+    });
+    return { claimed: true, sent: result.ok };
+  };
+  const results = await Promise.all([worker(), worker()]);
+  if (results.filter(x => x.claimed).length !== 1 || providerCalls !== 1)
+    throw new Error("concurrent scheduled sender workers invoked provider more than once: " + JSON.stringify({ results, providerCalls }));
+}
+
+// The manual dispatcher has a separate live-prospect lookup failure case in
+// addition to suppression lookup failure; neither may reach its mock provider.
+Deno.test("action-dispatcher route never invokes provider when the live prospect lookup fails", async () => {
+  const db = fakeRouteDb({ data: null, error: null }, { data: null, error: { message: "database unavailable" } });
+  let providerCalls = 0;
+  const result = await claimAndSendEmailAction(
+    db,
+    { organizationId: "o1", recipient: "sales@example.com", businessOutreach: true, prospectId: "p1" },
+    "action-1",
+    "approved",
+    async () => { providerCalls++; return { id: "mock-only" }; }
+  );
+  if (result.ok || providerCalls !== 0)
+    throw new Error("dispatcher reached provider after prospect lookup failure: " + JSON.stringify({ result, providerCalls }));
+});
