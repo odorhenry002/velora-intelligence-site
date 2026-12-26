@@ -189,9 +189,9 @@ export default {
 
 
 
-   // Provenance is written only after all opportunity batches and the source-run
-   // success record have been persisted. The RPC compares the API title and URL
-   // with the stored opportunity before setting source_verified.
+   // Provenance is written after opportunity batches and publisher-response evidence.
+   // The RPC compares the API title and URL with the stored opportunity before
+   // setting source_verified; the source-run is marked successful only afterward.
    const { data: sourceVerifiedCount, error: verifyError } = await db.rpc("mark_worldbank_source_verified", {
     p_notices: verificationNotices
    });
