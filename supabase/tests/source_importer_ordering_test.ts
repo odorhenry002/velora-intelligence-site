@@ -221,3 +221,18 @@ Deno.test("TED reports registry-health compensation failures without masking the
   assert(source.includes("registry_health_update_error: registryHealthFailure"), "TED failure response exposes health-update compensation errors");
   assert(catchBlock.includes("const message = error instanceof Error ? error.message : \"Scheduled TED import failed.\""), "original publisher/importer failure remains primary");
 });
+
+Deno.test("TED and World Bank require run-ledger updates to affect a row before reporting success", async () => {
+  const ted = await Deno.readTextFile(
+    new URL("../functions/velora-scheduled-ted-discovery/index.ts", import.meta.url),
+  );
+  const worldBank = await Deno.readTextFile(
+    new URL("../functions/velora-scheduled-worldbank-discovery/index.ts", import.meta.url),
+  );
+  assert(ted.includes('if (!ledgerRun) throw new Error("TED successful-run ledger update matched no row.")'), "TED success is rejected when its run row is missing");
+  assert(worldBank.includes('if(!ledgerRun)throw new Error("World Bank successful-run ledger update matched no row.")'), "World Bank success is rejected when its run row is missing");
+  assert(ted.includes('if (!skipLedger) throw new Error("TED skipped-run ledger update matched no row.")'), "TED skip paths require a persisted run row");
+  assert(ted.includes('if (!recentSkipLedger) throw new Error("TED recent-skip ledger update matched no row.")'), "TED recent-skip path requires a persisted run row");
+  assert((ted.match(/\.select\("id"\)\.maybeSingle\(\)/g) ?? []).length >= 5, "TED run and health updates request affected-row confirmation");
+  assert(worldBank.includes('.eq("id",runId).select("id").maybeSingle()'), "World Bank success and failure compensation request affected-row confirmation");
+});
