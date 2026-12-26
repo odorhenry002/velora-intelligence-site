@@ -111,3 +111,12 @@ Deno.test("TED scheduled importer stays within a bounded Edge Function runtime b
   assert(source.includes("batchPage < 3"), "each scheduled invocation processes at most three sequential pages");
   assert(source.includes("Three sequential pages per invocation"), "the runtime budget is documented beside pagination");
 });
+
+
+Deno.test("TED resumes only the running iteration for the requested query", async () => {
+  const source = await Deno.readTextFile(
+    new URL("../functions/velora-scheduled-ted-discovery/index.ts", import.meta.url),
+  );
+  const runningLookup = source.indexOf('.eq("query_text", requestedQuery).eq("status", "running")');
+  assert(runningLookup >= 0, "running iteration lookup is scoped to the requested query");
+});
