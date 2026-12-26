@@ -43,5 +43,5 @@ as $legacy$
 $legacy$;
 
 -- Apply the exact unshipped candidate RPC, then execute the pgTAP test.
-\\ir ../../docs/drafts/worldbank_source_provenance_rpc.sql
-\\ir worldbank_source_provenance_rpc_test.sql
+\ir ../../docs/drafts/worldbank_source_provenance_rpc.sql
+\ir worldbank_source_provenance_rpc_test.sql
