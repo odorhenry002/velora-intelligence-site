@@ -106,7 +106,10 @@ Deno.test("manual protected importers cannot report success without finalized le
   assert(dispatcher.includes('typeof payload?.run_id !== "string" || !payload.run_id'), "dispatcher validates the run ID before querying its ledger");
   assert(ted.includes("finalization_confirmed: true"), "TED finalizer writes an explicit confirmation marker");
   assert(wb.includes("finalization_confirmed:true"), "World Bank finalizer writes an explicit confirmation marker");
-  assert(dispatcher.includes("if (payload?.skipped === true)"), "a skipped protected run is returned as skipped before ledger lookup");
+  const skipResponse = dispatcher.indexOf('if (payload?.ok === true && payload?.skipped === true && !payload?.error)');
+  const httpFailure = dispatcher.indexOf('if (!response.ok || payload?.ok !== true || payload?.error)');
+  assert(skipResponse >= 0 && httpFailure > skipResponse, "an explicit successful skip is recognized before HTTP failure handling");
+  assert(dispatcher.includes('status: "skipped"'), "a skipped protected run is not represented as a successful import");
   assert((await Deno.readTextFile(new URL("../functions/velora-discovery-dispatcher/protected-importer.ts", import.meta.url))).includes('typeof payload?.run_id !== "string"'), "missing protected run IDs fail closed");
 });
 
