@@ -291,14 +291,27 @@ check("CanadaBuys triage queue refresh only releases current verified-open recor
 });
 
 const worldBankScheduled = read("supabase/functions/velora-scheduled-worldbank-discovery/index.ts");
-check("World Bank procurement discovery uses the public Procurement Notices API envelope and current field names", () => {
+check("World Bank scheduled discovery enforces administrator-controlled source permission before publisher access", () => {
+  assert.match(worldBankScheduled, /\.select\("enabled,rights_status,health_status"\)/);
+  assert.match(worldBankScheduled, /permission\?\.enabled!==true/);
+  assert.match(worldBankScheduled, /permission\?\.rights_status!=="open_data"/);
+  assert.match(worldBankScheduled, /permission\?\.health_status!=="healthy"/);
+  assert.ok(worldBankScheduled.indexOf('.select("enabled,rights_status,health_status")') < worldBankScheduled.indexOf("fetch(API_BASE"));
+  assert.match(worldBankScheduled, /no publisher request made/);
+  assert.doesNotMatch(worldBankScheduled, /from\("sector_source_registry"\)\s*\.upsert/);
+  assert.doesNotMatch(worldBankScheduled, /enabled:\s*true/);
+  assert.doesNotMatch(worldBankScheduled, /health_status:\s*"healthy"/);
+});
+
+check("World Bank scheduled discovery uses the bounded public Procurement Notices API and current field names", () => {
   assert.match(worldBankScheduled, /https:\/\/search\.worldbank\.org\/api\/v2\/procnotices/);
+  assert.match(worldBankScheduled, /pagesToFetch=1/);
   assert.match(worldBankScheduled, /payload\.procnotices/);
-  assert.match(worldBankScheduled, /probe\.total/);
   assert.match(worldBankScheduled, /submission_deadline_date/);
   assert.match(worldBankScheduled, /project_ctry_name/);
   assert.match(worldBankScheduled, /noticedate/);
   assert.match(worldBankScheduled, /procurement-detail/);
+  assert.doesNotMatch(worldBankScheduled, /probe\.total/);
   assert.doesNotMatch(worldBankScheduled, /datacatalogapi\.worldbank\.org\/dexapps\/fone\/api\/apiservice/);
 });
 
