@@ -84,6 +84,8 @@ for each row execute function public.velora_guard_sector_opportunity_verificatio
 
 -- Remove broad member UPDATE access. Importers and trusted verifiers use service_role.
 revoke update on public.sector_opportunities from public, anon, authenticated;
+revoke truncate, references, trigger on public.sector_opportunities from public, anon, authenticated;
+revoke truncate, references, trigger on public.sector_source_registry from public, anon, authenticated;
 revoke update (source_verified, current_status_verification, current_status_checked_at, eligibility_status, eligible_countries)
   on public.sector_opportunities from public, anon, authenticated;
 drop policy if exists sector_opportunities_update_member on public.sector_opportunities;
