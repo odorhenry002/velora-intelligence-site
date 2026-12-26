@@ -131,7 +131,8 @@ test("portal agent flags receipt-page candidates without self-certifying submiss
   assert.match(agent, /receiptCandidate/);
   assert.match(background, /receiptCandidate/);
   assert.match(consolePage, /latestReport\.receiptCandidate/);
-  assert.match(consolePage, /Record detected receipt/);
+  assert.match(consolePage, /Save receipt candidate for review/);
+  assert.match(consolePage, /sendReport\("receipt_candidate"/);
 });
 
 test("unified submission cases normalize jobs, grants, tenders, freelance and suppliers", () => {
