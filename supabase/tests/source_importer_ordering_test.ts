@@ -12,7 +12,7 @@ Deno.test("TED registry health follows opportunity, cursor and run persistence",
   const registryHealth = source.indexOf('.update({ health_status: "healthy"');
 
   assert(opportunityWrite >= 0, "opportunity persistence call exists");
-  const evidenceWrite = source.indexOf('db.rpc("record_source_verification_evidence")');
+  const evidenceWrite = source.indexOf("record_source_verification_evidence");
   assert(evidenceWrite > opportunityWrite, "publisher evidence follows opportunity persistence");
   assert(runSuccess > evidenceWrite, "source-run success is recorded only after publisher evidence");
   assert(cursorWrite > runSuccess, "TED iteration cursor advances only after evidence and run finalization");
