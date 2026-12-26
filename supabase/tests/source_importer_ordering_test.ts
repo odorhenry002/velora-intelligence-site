@@ -86,3 +86,17 @@ Deno.test("World Bank writes publisher evidence before opportunity provenance", 
   assert(source.includes('const ADAPTER_VERSION = "worldbank-procnotices-v1"'), "World Bank adapter version is explicit");
   assert(source.includes("crypto.subtle.digest"), "World Bank evidence uses SHA-256");
 });
+
+Deno.test("TED iteration lease prevents overlapping workers and permits stale recovery", async () => {
+  const source = await Deno.readTextFile(
+    new URL("../functions/velora-scheduled-ted-discovery/index.ts", import.meta.url),
+  );
+  const lease = source.indexOf("const leaseMs = 15 * 60 * 1000");
+  const compareAndSet = source.indexOf('.eq("id", state.id).eq("status", "running").eq("updated_at", state.updated_at)');
+  const lostClaimGuard = source.indexOf("if (!claimedState)");
+  const pageRequest = source.indexOf("const requestPage = async");
+  assert(lease >= 0, "TED uses a bounded 15-minute iteration lease");
+  assert(compareAndSet > lease, "stale iteration lease is claimed with a compare-and-set update");
+  assert(lostClaimGuard > compareAndSet && lostClaimGuard < pageRequest, "a worker that loses the lease exits before any publisher request");
+  assert(source.includes("An active worker currently owns the TED iteration lease."), "fresh running iterations are skipped instead of processed concurrently");
+});
