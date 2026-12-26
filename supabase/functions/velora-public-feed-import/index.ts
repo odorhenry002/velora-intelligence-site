@@ -9,7 +9,7 @@ const cors = {
 const FEED_URL = "https://ustda.gov/feed/?post_type=trade_lead";
 const TERMS_URL = "https://ustda.gov/ustda-developer-application-programming-interfaces-apis/";
 const SOURCE_NAME = "USTDA Trade Leads public XML feed";
-const sectors = [
+const sectors: [string, string[]][] = [
   ["real_estate", ["real estate","property","housing","building","commercial space","land development"]],
   ["aviation", ["aviation","airport","aircraft","airline","aerospace","hangar","air navigation"]],
   ["energy", ["energy","oil","gas","power","electricity","solar","renewable","grid","pipeline","refinery"]],
