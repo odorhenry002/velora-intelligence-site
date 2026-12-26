@@ -867,3 +867,27 @@ No independent review was recorded on the checked release-impacting PRs #73, #78
 2. Resolve Vercel build-rate-limit through existing quota availability or an explicitly approved plan decision; do not bypass it.
 3. Obtain independent reviews on PRs #78, #83, #90, #91 and #92 against their final exact heads.
 4. Keep all PRs open pending explicit merge approval; do not activate production cron schedules, migrations or deployment.
+
+
+## Authoritative continuation refresh — 2026-12-26 (latest verification)
+
+This section supersedes earlier PR #83/#93 status and the prior report-head CI status above.
+
+### Exact-head verification completed
+
+- **Integrated PR #98** remains OPEN, DRAFT, unmerged, at exact head `9a6a7055de660e19a8f962702b41e2d7316246f2`. Workflow run `51910774688` completed successfully with all six jobs: source validation, provider-confirmed revenue PostgreSQL migration test, general PostgreSQL migration test, Shopify OAuth E2E, Shopify Vault runtime and Shopify migration. The checks include isolated database fixtures; they do not prove a production migration, live Paystack transaction, merchant connection, or functional preview.
+- **PR #83** is now CLOSED, UNMERGED, superseded by PR #98. Its latest Paystack type-fix workflow `51910790368` also completed all five jobs successfully, but the parent PR was closed as part of consolidation. Do not reopen or merge it.
+- **PR #93** is now CLOSED, UNMERGED, superseded by PR #98. Its type corrections are included in the integrated candidate. No separate follow-up merge is needed.
+- **Readiness report PR #78** current head before this append was `9fff6b09c3054c162cf440400ca9ddb5dee4f004`. Exact-head workflow `51911371132` completed all five jobs successfully: source validation, PostgreSQL migration, Shopify OAuth E2E, Shopify Vault runtime and Shopify migration. This append changes the report head; exact-head validation must be checked again after the update.
+- **PR #98 independent review**: review query returned no submitted reviews. The PR remains draft and mergeable; mergeability is not approval.
+
+### Hosting limitation
+
+- PR #98 still has no Vercel preview deployment for its exact head. The Vercel status context reports the Hobby build-rate limit. No paid upgrade or workaround was attempted.
+- The organisation Vercel project's SSO protection and the custom-domain/repository mismatch described above remain unresolved. No public or authenticated functional test is claimed.
+
+### Current disposition
+
+- PR #98 is the single integrated Paystack/revenue-operations candidate. Keep it draft until an independent security review, production-equivalent migration/restore rehearsal, and an accessible preview with functional tests are complete.
+- PR #78 remains an open documentation PR; its prior exact-head CI passed, and this appended revision requires its own exact-head result.
+- Production decision remains **NOT PRODUCTION READY**. No PR merge, production migration, production deployment, live payment, email, application submission, purchase or financial/legal action was performed.
