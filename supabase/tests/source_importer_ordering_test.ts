@@ -12,11 +12,10 @@ Deno.test("TED registry health follows opportunity, cursor and run persistence",
   const registryHealth = source.indexOf('.update({ health_status: "healthy"');
 
   assert(opportunityWrite >= 0, "opportunity persistence call exists");
-  assert(cursorWrite > opportunityWrite, "cursor state is persisted after opportunity writes");
-  assert(runSuccess > cursorWrite, "source-run success is recorded after cursor state");
   const evidenceWrite = source.indexOf('db.rpc("record_source_verification_evidence")');
-  assert(evidenceWrite > runSuccess, "publisher evidence is recorded after source-run persistence");
-  assert(cursorWrite > evidenceWrite, "TED iteration cursor advances only after publisher evidence is recorded");
+  assert(evidenceWrite > opportunityWrite, "publisher evidence follows opportunity persistence");
+  assert(runSuccess > evidenceWrite, "source-run success is recorded only after publisher evidence");
+  assert(cursorWrite > runSuccess, "TED iteration cursor advances only after evidence and run finalization");
   assert(registryHealth > runSuccess, "registry health is updated only after the run is finalized");
 });
 
@@ -69,8 +68,10 @@ Deno.test("TED writes server-created publisher evidence after run persistence an
   const runSuccess = source.indexOf('status: "succeeded", fetched_count: notices.length');
   const evidenceWrite = source.indexOf('db.rpc("record_source_verification_evidence"');
   const healthWrite = source.indexOf('.update({ health_status: "healthy"');
-  assert(runSuccess >= 0 && evidenceWrite > runSuccess, "TED evidence follows successful run persistence");
-  assert(healthWrite > evidenceWrite, "TED evidence precedes health finalization");
+  const cursorWrite = source.indexOf('.from("ted_iteration_state").update(stateUpdate)');
+  assert(runSuccess >= 0 && runSuccess > evidenceWrite, "TED run success follows evidence persistence");
+  assert(cursorWrite > runSuccess, "TED cursor advances after evidence and run finalization");
+  assert(healthWrite > cursorWrite, "TED health finalization follows cursor persistence");
   assert(source.includes('const ADAPTER_VERSION = "ted-notices-v1"'), "TED adapter version is explicit");
   assert(source.includes("crypto.subtle.digest"), "TED evidence uses SHA-256");
 });
