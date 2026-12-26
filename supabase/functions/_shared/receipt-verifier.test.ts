@@ -50,6 +50,10 @@ Deno.test("keeps stale evidence pending review", async () => {
   const result = await verifyProviderReceipt({ ...input, observedAt: "2026-12-01T00:00:00.000Z" }, adapter(), options);
   if (result.status !== "candidate_pending_review" || result.reason !== "stale_evidence") throw new Error("stale evidence not held");
 });
+Deno.test("keeps stale provider-side receipt observations pending review", async () => {
+  const result = await verifyProviderReceipt(input, adapter({ ...good, providerObservedAt: "2026-12-01T00:00:00.000Z" }), options);
+  if (result.status !== "candidate_pending_review" || result.reason !== "stale_evidence") throw new Error("stale provider observation not held");
+});
 Deno.test("keeps provider timeout pending review", async () => {
   const broken = { ...adapter(), verify: async () => { throw new Error("provider timeout"); } };
   const result = await verifyProviderReceipt(input, broken, options);
