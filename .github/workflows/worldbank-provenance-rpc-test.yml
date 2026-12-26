@@ -5,7 +5,7 @@ on:
       - main
       - feature/global-country-sector-platform-channel-coverage
     paths:
-      - "docs/drafts/worldbank_source_provenance_rpc.sql"
+      - "supabase/migrations/20261226140000_worldbank_source_provenance_rpc.sql"
       - "supabase/tests/worldbank_source_provenance_rpc_test.sql"
       - "supabase/tests/worldbank_source_provenance_rpc_setup.sql"
       - ".github/workflows/worldbank-provenance-rpc-test.yml"
