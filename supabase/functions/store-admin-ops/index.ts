@@ -8,6 +8,7 @@ const _secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPAB
 
 const ALLOWED_ORIGINS = new Set([
   "https://velora-intelligence-site.vercel.app",
+  "https://velora-intelligence-site-org.vercel.app",
   "https://velora-intelligence-org.github.io",
   "https://velora-intelligence-site.netlify.app",
   "https://odorhenry002.github.io"
