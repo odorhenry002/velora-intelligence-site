@@ -41,7 +41,8 @@ security invoker
 set search_path = ''
 as $$
 begin
-  if coalesce(auth.role(), '') = 'service_role' then
+  if current_user in ('postgres', 'service_role')
+     or coalesce(auth.role(), '') = 'service_role' then
     return new;
   end if;
 
