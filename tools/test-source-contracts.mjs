@@ -321,6 +321,21 @@ check("World Bank scheduled discovery uses the bounded public Procurement Notice
 });
 
 
+const scheduledRemoteWork = read("supabase/functions/velora-scheduled-remote-work-discovery/index.ts");
+check("scheduled remote-work discovery gates exact feeds and excludes unapproved Remote OK before publisher requests", () => {
+  assert.match(scheduledRemoteWork, /from\("sector_source_registry"\)/);
+  assert.match(scheduledRemoteWork, /rights_status/);
+  assert.match(scheduledRemoteWork, /health_status/);
+  assert.match(scheduledRemoteWork, /Jobicy/);
+  assert.match(scheduledRemoteWork, /Himalayas/);
+  assert.match(scheduledRemoteWork, /jobicyDue/);
+  assert.match(scheduledRemoteWork, /himalayasDue/);
+  assert.match(scheduledRemoteWork, /https:\/\/jobicy\.com\/api\/jobs\?count=50/);
+  assert.match(scheduledRemoteWork, /https:\/\/himalayas\.app\/jobs\/api\?limit=20/);
+  assert.match(scheduledRemoteWork, /Promise\.resolve\(\{name:"Remote OK",items:\[\],error:null/);
+  assert.doesNotMatch(scheduledRemoteWork, /get\("Remote OK"/);
+});
+
 check("operations dashboard reads preparation metrics through a membership-scoped aggregate RPC, not direct RLS-blocked job rows", () => {
   assert.match(preparationMetricsMigration, /security definer/i);
   assert.match(preparationMetricsMigration, /set search_path to ''/i);
