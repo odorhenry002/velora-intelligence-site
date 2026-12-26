@@ -277,9 +277,9 @@ export default {
                 p_evidence: { subject: subject.slice(0,300), snippet: snippet.slice(0,240), action_request_id: a.id, classification }
               });
               if (suppressionError) {
-                summary.errors++;
+                summary.errors++; actionHadErrors = true;
                 const { error: eventUpdateError } = await db.from("velora_email_events").update({ classification: "suppression_record_failed_review_required" }).eq("gmail_message_id",m.id);
-                if (eventUpdateError) summary.errors++;
+                if (eventUpdateError) { summary.errors++; actionHadErrors = true; }
               }
             }
           }
