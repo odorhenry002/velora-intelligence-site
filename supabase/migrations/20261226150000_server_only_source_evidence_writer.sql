@@ -22,11 +22,7 @@ begin
       using errcode = '42501';
   end if;
 
-  if v_role = 'service_role' then
-    return new;
-  end if;
-
-  if v_role not in ('anon', 'authenticated') then
+  if v_role not in ('anon', 'authenticated', 'service_role') then
     raise exception 'unrecognized database API role for trusted publisher registry guard'
       using errcode = '42501';
   end if;
