@@ -175,15 +175,7 @@ export default {
      source_url: String(row.source_url)
     }));
 
-   if(runId) {
-    const {error}=await db.from("sector_source_runs").update({
-     status:"succeeded",fetched_count:records.length,candidate_count:rows.length,
-     inserted_count:inserted,duplicate_count:Math.max(0,rows.length-inserted),
-     rejected_count:Math.max(0,records.length-rows.length),completed_at:new Date().toISOString(),
-     result_summary:{page_size:pageSize,pages_fetched:Math.ceil(records.length/pageSize),window_records:records.length,dataset_count:datasetCount,offset:skip,latest_window:true,contract_awards_excluded:true,non_award_candidates:rows.length}
-    }).eq("id",runId);
-    if(error)throw error;
-   }
+
    // Record the publisher response as append-only source evidence before opportunity provenance.
    // The digest covers the raw notice records returned by the official API; it does not prove eligibility.
    const evidenceDigest = await sha256Hex({ source: SOURCE, endpoint: API_BASE, records });
@@ -194,6 +186,16 @@ export default {
     p_evidence_digest: evidenceDigest
    });
    if(evidenceError || !evidenceId)throw evidenceError ?? new Error("World Bank verification evidence writer returned no evidence ID.");
+
+   if(runId) {
+    const {error}=await db.from("sector_source_runs").update({
+     status:"succeeded",fetched_count:records.length,candidate_count:rows.length,
+     inserted_count:inserted,duplicate_count:Math.max(0,rows.length-inserted),
+     rejected_count:Math.max(0,records.length-rows.length),completed_at:new Date().toISOString(),
+     result_summary:{page_size:pageSize,pages_fetched:Math.ceil(records.length/pageSize),window_records:records.length,dataset_count:datasetCount,offset:skip,latest_window:true,contract_awards_excluded:true,non_award_candidates:rows.length}
+    }).eq("id",runId);
+    if(error)throw error;
+   }
 
    // Provenance is written only after all opportunity batches and the source-run
    // success record have been persisted. The RPC compares the API title and URL
