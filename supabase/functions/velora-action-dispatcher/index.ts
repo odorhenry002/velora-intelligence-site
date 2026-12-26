@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { claimAndSendEmailAction } from "../_shared/outbound-email-safety.ts";
 const ALLOWED_ORIGINS = new Set([
  "https://velora-intelligence-site.vercel.app",
+  "https://velora-intelligence-org.github.io",
  "https://odorhenry002.github.io",
  "https://velora-intelligence-site.netlify.app"
 ]);
