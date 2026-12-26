@@ -128,6 +128,12 @@ function fakeClaimDb(initialStatus = "approved", initialExecutedAt: string | nul
   const row: any = { id: "action-1", status: initialStatus, executed_at: initialExecutedAt };
   return {
     row,
+    async rpc(name: string, _args: any) {
+      if (name !== "velora_claim_approved_email_action") throw new Error("unexpected RPC " + name);
+      if (row.status !== "approved" || row.executed_at !== null) return { data: false, error: null };
+      row.status = "sending";
+      return { data: true, error: null };
+    },
     from(table: string) {
       if (table !== "velora_action_requests") throw new Error("unexpected table " + table);
       const filters: Record<string, unknown> = {};
