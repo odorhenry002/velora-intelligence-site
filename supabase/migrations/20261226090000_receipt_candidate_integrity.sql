@@ -20,13 +20,23 @@ as $guard$
 begin
   if current_user in ('anon','authenticated') then
     if tg_op='INSERT' then
-      if coalesce(new.execution_state,'') in ('receipt_detected','submitted') then
-        raise insufficient_privilege using message='Worker execution state can only be written by trusted execution functions';
+      if coalesce(new.execution_state,'') in ('receipt_detected','submitted')
+         or new.status='Submitted'
+         or new.submitted_at is not null
+         or new.submission_reference is not null
+         or new.submission_evidence_url is not null then
+        raise insufficient_privilege using message='Worker execution state and submission evidence require a trusted execution function or completed human-confirmation handoff';
       end if;
     elsif (coalesce(new.execution_state,'') in ('receipt_detected','submitted')
            and new.execution_state is distinct from old.execution_state)
-       or new.execution_last_report is distinct from old.execution_last_report then
-      raise insufficient_privilege using message='Worker execution state and reports can only be written by trusted execution functions';
+       or new.execution_last_report is distinct from old.execution_last_report
+       or (
+         (new.submitted_at is distinct from old.submitted_at
+          or new.submission_reference is distinct from old.submission_reference
+          or new.submission_evidence_url is distinct from old.submission_evidence_url)
+         and new.status is distinct from 'Submitted'
+       ) then
+      raise insufficient_privilege using message='Worker execution state and submission evidence require a trusted execution function or completed human-confirmation handoff';
     end if;
   end if;
   return new;
