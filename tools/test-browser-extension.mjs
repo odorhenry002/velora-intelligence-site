@@ -226,3 +226,14 @@ test("queue refuses to open an application without a verified official HTTPS sub
   assert.match(queueEndpoint, /verified official HTTPS submission route/);
   assert.match(queueEndpoint, /lease_released:true/);
 });
+
+
+test("browser execution queue allows the current organization GitHub Pages origin explicitly", () => {
+  for (const origin of [
+    "https://velora-intelligence-org.github.io",
+    "https://velora-intelligence-site.vercel.app",
+    "https://velora-intelligence-site.netlify.app"
+  ]) assert.ok(queueEndpoint.includes(origin), "missing exact browser queue origin: " + origin);
+  assert.match(queueEndpoint, /if\(origin&&!origins\.has\(origin\)\)/);
+  assert.doesNotMatch(queueEndpoint, /Access-Control-Allow-Origin[^\n]*\*/);
+});
