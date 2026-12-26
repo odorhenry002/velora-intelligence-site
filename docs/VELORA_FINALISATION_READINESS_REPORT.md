@@ -400,3 +400,9 @@ Next milestone is **security-first staging**, not deployment: obtain a realistic
 - PR #59 current head has push run **965 success** for source validation and the isolated migration harness. Its current source contains strict HTTPS host validation, unique-only Gmail thread linking, mocked provider no-send tests and temporary-deferral expiry coverage. The old review comments were left on an earlier head, and no current-head review is recorded. Realistic deployed-RLS staging remains outstanding.
 - PR #77 exact-head run **1041 passed all five jobs**, but its recorded approval predates the current head. A fresh exact-head independent review is still required.
 - PR #82 remains action_required with no job result or review. Its Pages hostname correction is not yet verified.
+
+### Additional Edge Function authentication scan
+
+- All 72 deployed Edge Functions were inventoried. **32 have verify_jwt=false**.
+- Static inspection of all 32 found an alternate detectable gate in each: a server-held secret wrapper, authenticated-user validation, signed webhook/HMAC verification, or one-time OAuth-state validation. No secret values were read or printed.
+- This is static source evidence only. It does not replace runtime unauthenticated/forged-token tests, tenant-isolation tests, CORS/SSRF testing or a penetration test. Keep the 32 endpoints in the explicit security-test matrix; do not treat verify_jwt=false as inherently safe or inherently vulnerable.
