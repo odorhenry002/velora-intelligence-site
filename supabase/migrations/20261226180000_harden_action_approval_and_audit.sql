@@ -9,6 +9,17 @@ create extension if not exists pgcrypto with schema extensions;
 alter table public.velora_action_requests
   add column if not exists approval_digest text;
 
+-- The scheduled sender uses held for recipient-safety and policy blocks.
+-- Keep the production status constraint aligned with the sender's fail-closed states.
+alter table public.velora_action_requests
+  drop constraint if exists velora_action_requests_status_check;
+alter table public.velora_action_requests
+  add constraint velora_action_requests_status_check
+  check (status = any (array[
+    'draft','pending_approval','approved','rejected','executing','completed',
+    'failed','cancelled','queued','sending','executed','send_uncertain','held'
+  ]::text[]));
+
 create or replace function public.velora_action_content_digest(p_action public.velora_action_requests)
 returns text
 language sql
