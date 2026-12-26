@@ -1,4 +1,5 @@
 import { withSupabase } from "npm:@supabase/server@1";
+import { captureRunLedgerFailure } from "./run-ledger.ts";
 
 const ORG_ID = "fe577b61-ce5a-4a47-9663-32cf9a19b2d7";
 const API = "https://api.ted.europa.eu/v3/notices/search";
@@ -51,23 +52,6 @@ async function sha256Hex(value: unknown): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-// Capture both PostgREST error results and rejected writes so compensation can
-// never replace the original importer failure.
-async function captureRunLedgerFailure(
-  writeFailure: () => PromiseLike<{ error: unknown }>,
-): Promise<string | null> {
-  try {
-    const { error } = await writeFailure();
-    if (!error) return null;
-    return error instanceof Error
-      ? error.message.slice(0, 500)
-      : String((error as { message?: unknown }).message ?? "Unable to persist TED run failure status.").slice(0, 500);
-  } catch (error) {
-    return error instanceof Error
-      ? error.message.slice(0, 500)
-      : "TED run failure update rejected unexpectedly.";
-  }
-}
 function classify(value: string) {
   const source = value.toLowerCase();
   let best: { sector: string; hits: string[] } = { sector: "public_sector", hits: [] };
