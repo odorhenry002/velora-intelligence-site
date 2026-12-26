@@ -122,6 +122,7 @@ set search_path = ''
 as $function$
 declare
   v_run public.sector_source_runs%rowtype;
+  v_registry_id uuid;
   v_verified_count integer;
   v_key text;
 begin
@@ -154,6 +155,19 @@ begin
      or v_run.source_name <> 'World Bank Group Procurement Notice dataset'
      or v_run.importer_key <> 'worldbank' or v_run.status <> 'running' then
     raise exception 'World Bank run identity or status precondition failed' using errcode = '55000';
+  end if;
+
+  -- Hold the trusted registry row stable while provenance and run success commit.
+  select r.id into v_registry_id
+    from public.sector_source_registry as r
+   where r.organization_id = v_run.organization_id
+     and r.source_name = v_run.source_name
+     and r.source_url = 'https://search.worldbank.org/api/v2/procnotices'
+     and r.enabled is true
+     and r.rights_status = 'open_data'
+   for share;
+  if v_registry_id is null then
+    raise exception 'World Bank registry permission gate is disabled, restricted, or mismatched' using errcode = '55000';
   end if;
 
   v_verified_count := public.mark_worldbank_source_verified(p_notices);

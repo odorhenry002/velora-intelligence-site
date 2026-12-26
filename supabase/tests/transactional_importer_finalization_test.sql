@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(27);
 select is(pg_catalog.has_function_privilege('anon','public.finalize_ted_import_run(uuid,uuid,timestamp with time zone,text,integer,bigint,bigint,text,timestamp with time zone,integer,integer,integer,integer,integer,jsonb)','EXECUTE'),false,'anon cannot execute TED finalizer');
 select is(pg_catalog.has_function_privilege('authenticated','public.finalize_worldbank_import_run(uuid,jsonb,integer,integer,integer,integer,integer,jsonb)','EXECUTE'),false,'authenticated cannot execute World Bank finalizer');
 select is(pg_catalog.has_function_privilege('service_role','public.finalize_ted_import_run(uuid,uuid,timestamp with time zone,text,integer,bigint,bigint,text,timestamp with time zone,integer,integer,integer,integer,integer,jsonb)','EXECUTE'),true,'service_role can execute TED finalizer');
@@ -14,6 +14,8 @@ select throws_ok($query$select public.finalize_worldbank_import_run(null,'[]'::j
 select pg_catalog.set_config('request.jwt.claim.role','service_role',true);
 insert into public.sector_source_registry(organization_id,source_name,source_url,enabled,rights_status,health_status)
 values('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','TED Europe public procurement Search API','https://api.ted.europa.eu/v3/notices/search',true,'open_data','degraded');
+insert into public.sector_source_registry(organization_id,source_name,source_url,enabled,rights_status,health_status)
+values('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','World Bank Group Procurement Notice dataset','https://search.worldbank.org/api/v2/procnotices',true,'open_data','degraded');
 insert into public.sector_source_runs(id,organization_id,source_name,importer_key,status)
 values('10000000-0000-0000-0000-000000000001','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','TED Europe public procurement Search API','ted','running');
 insert into public.ted_iteration_state(id,organization_id,source_name,status,updated_at)
@@ -38,6 +40,30 @@ select is((public.finalize_worldbank_import_run(
 select is((select status from public.sector_source_runs where id='30000000-0000-0000-0000-000000000001'),'succeeded','World Bank run is marked succeeded');
 select is((select source_verified from public.sector_opportunities where source_record_id='WB-ATOMIC-1'),true,'World Bank provenance is committed');
 select is((select eligibility_status from public.sector_opportunities where source_record_id='WB-ATOMIC-1'),'unassessed','World Bank finalization does not assert eligibility');
+update public.sector_source_registry set enabled=false where source_name='World Bank Group Procurement Notice dataset';
+insert into public.sector_source_runs(id,organization_id,source_name,importer_key,status)
+values('30000000-0000-0000-0000-000000000003','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','World Bank Group Procurement Notice dataset','worldbank','running');
+insert into public.sector_opportunities(organization_id,sector,opportunity_type,title,source_name,source_url,source_record_id,duplicate_key)
+values('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector','World Bank test','Disabled Gate Test','World Bank Group Procurement Notice dataset','https://projects.worldbank.org/en/projects-operations/procurement-detail/WB-DISABLED-1','WB-DISABLED-1','WB:DISABLED:1');
+select throws_ok($query$select public.finalize_worldbank_import_run(
+ '30000000-0000-0000-0000-000000000003',
+ '[{"id":"WB-DISABLED-1","title":"Disabled Gate Test","source_url":"https://projects.worldbank.org/en/projects-operations/procurement-detail/WB-DISABLED-1"}]'::jsonb,
+ 1,1,1,0,0,'{"window_records":1}'::jsonb)$query$,'55000','World Bank registry permission gate is disabled, restricted, or mismatched','World Bank finalizer rejects disabled registry');
+select is((select status from public.sector_source_runs where id='30000000-0000-0000-0000-000000000003'),'running','disabled registry leaves World Bank run unchanged');
+select is((select source_verified from public.sector_opportunities where source_record_id='WB-DISABLED-1'),false,'disabled registry cannot create provenance');
+
+update public.sector_source_registry set enabled=true, rights_status='restricted' where source_name='World Bank Group Procurement Notice dataset';
+insert into public.sector_source_runs(id,organization_id,source_name,importer_key,status)
+values('30000000-0000-0000-0000-000000000004','fe577b61-ce5a-4a47-9663-32cf9a19b2d7','World Bank Group Procurement Notice dataset','worldbank','running');
+insert into public.sector_opportunities(organization_id,sector,opportunity_type,title,source_name,source_url,source_record_id,duplicate_key)
+values('fe577b61-ce5a-4a47-9663-32cf9a19b2d7','public_sector','World Bank test','Restricted Gate Test','World Bank Group Procurement Notice dataset','https://projects.worldbank.org/en/projects-operations/procurement-detail/WB-RESTRICTED-1','WB-RESTRICTED-1','WB:RESTRICTED:1');
+select throws_ok($query$select public.finalize_worldbank_import_run(
+ '30000000-0000-0000-0000-000000000004',
+ '[{"id":"WB-RESTRICTED-1","title":"Restricted Gate Test","source_url":"https://projects.worldbank.org/en/projects-operations/procurement-detail/WB-RESTRICTED-1"}]'::jsonb,
+ 1,1,1,0,0,'{"window_records":1}'::jsonb)$query$,'55000','World Bank registry permission gate is disabled, restricted, or mismatched','World Bank finalizer rejects restricted rights');
+select is((select status from public.sector_source_runs where id='30000000-0000-0000-0000-000000000004'),'running','restricted rights leaves World Bank run unchanged');
+select is((select source_verified from public.sector_opportunities where source_record_id='WB-RESTRICTED-1'),false,'restricted rights cannot create provenance');
+
 select is((public.finalize_worldbank_import_run(
  '30000000-0000-0000-0000-000000000001',
  '[{"id":"WB-ATOMIC-1","title":"Atomic Procurement Test","source_url":"https://projects.worldbank.org/en/projects-operations/procurement-detail/WB-ATOMIC-1"}]'::jsonb,
