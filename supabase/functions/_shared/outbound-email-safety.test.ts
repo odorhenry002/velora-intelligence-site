@@ -241,6 +241,7 @@ function fakeRouteDb(suppression: any, prospect: any, actionStatus = "approved")
   const claimDb = fakeClaimDb(actionStatus);
   return {
     row: claimDb.row,
+    rpc(name: string, args: any) { return claimDb.rpc(name, args); },
     from(table: string) {
       return table === "velora_action_requests" ? claimDb.from(table) : recipientDb.from(table);
     }
