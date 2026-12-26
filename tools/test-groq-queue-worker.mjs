@@ -14,7 +14,7 @@ test("worker is live by default with an explicit emergency pause before claiming
 });
 test("worker refuses unverified or stale listings before any provider call",()=>{
  const gate=source.indexOf("const listingIsCurrentAndOpen");
- const providerCall=source.indexOf("generateDraft(userPrompt");
+ const providerCall=source.indexOf("generateDraft(");
  assert.ok(gate>=0&&providerCall>gate);
  assert.match(source,/WAITING_FOR_SOURCE_VERIFICATION/);
  assert.match(source,/2099-12-31T23:59:59\.000Z/);
