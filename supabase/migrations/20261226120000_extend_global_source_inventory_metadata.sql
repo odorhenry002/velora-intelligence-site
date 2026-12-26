@@ -31,7 +31,7 @@ begin
   end if;
   if not exists (select 1 from pg_catalog.pg_constraint where conrelid='public.sector_source_registry'::regclass and conname='sector_source_registry_m49_codes_check') then
     alter table public.sector_source_registry add constraint sector_source_registry_m49_codes_check
-      check (pg_catalog.array_to_json(country_area_m49_codes)::text ~ '^(\\[\\]|\\["[0-9]{3}"(,"[0-9]{3}")*\\])$');
+      check (pg_catalog.array_to_json(country_area_m49_codes)::text ~ '^(\[\]|\["[0-9]{3}"(,"[0-9]{3}")*\])$');
   end if;
   if not exists (select 1 from pg_catalog.pg_constraint where conrelid='public.sector_source_registry'::regclass and conname='sector_source_registry_live_evidence_check') then
     alter table public.sector_source_registry add constraint sector_source_registry_live_evidence_check
