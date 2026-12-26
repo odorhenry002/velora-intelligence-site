@@ -600,7 +600,7 @@ begin
   if not exists(select 1 from public.velora_action_requests a
     join public.velora_auto_email_authorizations z on z.action_request_id=a.id
     where a.organization_id='11111111-1111-4111-8111-111111111111'
-      and a.action_type='email' and a.title='Partnership introduction'
+      and a.action_type='email' and a.subject='Partnership introduction'
       and a.application_id is null and a.requires_human_approval=false
       and a.status='queued' and z.category='business_outreach') then
     raise exception 'FAIL: trusted business outreach authorization was not persisted';
