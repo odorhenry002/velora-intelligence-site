@@ -38,7 +38,8 @@ test("direct authenticated table writes cannot forge execution or receipt fields
   assert.match(migration, /current_user in \('anon','authenticated'\)/);
   assert.match(migration, /new\.submitted_at is distinct from old\.submitted_at/);
   assert.match(migration, /new\.execution_state is distinct from old\.execution_state/);
-  assert.match(migration, /execution_state:\s*"ready"/);
+  assert.match(migration, /coalesce\(new\.execution_state,\x27\x27\) in \(\x27receipt_detected\x27,\x27submitted\x27\)/);
+  assert.match(browserConsole, /execution_state:"ready"/);
 });
 
 test("browser queue validates receipt candidate evidence without claiming independent verification", () => {
