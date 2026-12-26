@@ -66,7 +66,7 @@ BEGIN
   SELECT deadline_at, current_status_verification, current_status_checked_at
   INTO r FROM public.sector_opportunities WHERE source_record_id = 'REF-BAD';
   IF r.deadline_at IS DISTINCT FROM '2027-02-02T18:00:00Z'::timestamptz
-     OR r.current_status_verification <> 'verified_open'
+     OR r.current_status_verification <> 'unverified'
      OR r.current_status_checked_at IS DISTINCT FROM '2026-12-20T12:00:00Z'::timestamptz THEN
     RAISE EXCEPTION 'FAIL: malformed-date inconclusive attempt did not mark status unverified or preserve deadline/freshness';
   END IF;
