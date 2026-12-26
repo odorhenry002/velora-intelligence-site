@@ -81,7 +81,7 @@ set source_url = 'https://search.worldbank.org/api/v2/procnotices',
     official_documentation_url = 'https://projects.worldbank.org/en/projects-operations/procurement?srce=both'
 where organization_id = 'fe577b61-ce5a-4a47-9663-32cf9a19b2d7'::uuid
   and source_name = 'World Bank Group Procurement Notice dataset'
-  and source_url = 'https://search.worldbank.org/api/v2/procnotices';
+  and source_url = 'https://projects.worldbank.org/en/projects-operations/procurement?srce=both';
 
 -- Narrow, server-only evidence writer for the two approved scheduled publisher importers.
 -- It records an immutable digest of the response captured by the importer. It does not
