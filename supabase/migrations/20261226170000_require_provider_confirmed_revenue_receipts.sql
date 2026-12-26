@@ -73,7 +73,7 @@ begin
          'server_to_server_success',
          'owner_reconciliation_server_to_server_success'
        )
-       or not pg_catalog.pg_input_is_valid(provider_evidence ->> 'transaction_id', 'bigint')
+       or not coalesce(pg_catalog.pg_input_is_valid(provider_evidence ->> 'transaction_id', 'bigint'), false)
        or (provider_evidence ->> 'transaction_id')::bigint <= 0 then
       raise exception 'Verified receipts require a successful live Paystack server-to-server transaction.';
     end if;
@@ -156,7 +156,7 @@ begin
        'server_to_server_success',
        'owner_reconciliation_server_to_server_success'
      )
-     or not pg_catalog.pg_input_is_valid(provider_evidence ->> 'transaction_id', 'bigint')
+     or not coalesce(pg_catalog.pg_input_is_valid(provider_evidence ->> 'transaction_id', 'bigint'), false)
      or (provider_evidence ->> 'transaction_id')::bigint <= 0 then
     raise exception 'Only provider-confirmed receipts can be allocated';
   end if;
