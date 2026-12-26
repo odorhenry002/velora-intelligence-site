@@ -1,42 +1,54 @@
 # Global Source Registry Schema Compatibility and Security Audit
 
 **Audit date:** 26 December 2026  
-**Scope:** Read-only compatibility review of PR #103's proposed additive metadata migration against the current Supabase schema.  
+**Scope:** Read-only compatibility review of PR #103's proposed additive metadata migration against the current Supabase schema, followed by branch-only hardening.  
 **Project:** `gecptrxvdjwdtlktmmry`  
-**Status:** Audit only. No migration or production change was made.
+**Status:** Candidate migration and disposable-database tests are in PR #103. Nothing has been applied to production.
 
 ## Executive result
 
-The proposed `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` statements are structurally compatible with the currently observed `public.sector_source_registry` table: none of the ten proposed column names currently exists, and the table already has workspace-scoped RLS policies and the expected organization key.
+The live `public.sector_source_registry` table has 24 existing columns. The candidate migration adds metadata without renaming or replacing existing fields. The follow-up hardening now:
 
-**Do not apply the migration yet.** The lifecycle comment currently says that `live_verified` requires successful production ingestion evidence, but the proposed SQL does not enforce that statement. Existing source-run recording is not sufficient proof: `public.record_sector_source_run(...)` is SECURITY DEFINER, checks that the caller is authenticated and a workspace member, but accepts caller-supplied status and fetched/candidate/inserted counts. A member could therefore record a successful-looking run without an independently verified fetch. The existing registry UPDATE policy also permits an organization member to update the row, including new lifecycle metadata, unless a database guard is added.
+1. Constrains UN M49 area codes to three-character numeric strings, preserving leading zeroes (for example, `004`). This validates format, not whether each code is currently assigned by UN Statistics.
+2. Adds a protected `sector_source_verification_evidence` table. Only the server `service_role` receives table SELECT/INSERT privileges; ordinary `anon` and `authenticated` roles receive none.
+3. Prevents direct inserts into `live_verified`, and prevents ordinary authenticated users from changing lifecycle verification fields.
+4. Requires a successful evidence record matching the exact source row, organization, official HTTPS endpoint, and adapter version before a service-role update can set `live_verified`.
+5. Derives `live_verified_at` from the matched server-created evidence timestamp. Changing the source endpoint or adapter version while live-verified requires fresh matching evidence. Leaving the live-verified state clears the current verification timestamp.
+
+**This remains a candidate design.** The server-side evidence record is only as trustworthy as the service-role code that writes it. A future production adapter must create evidence only after it independently fetches and validates the official source response; caller-supplied source-run counts are not acceptable evidence.
 
 ## Existing schema observations
 
-- `public.sector_source_registry` currently has 24 columns, including `organization_id`, `sector`, `source_name`, `source_type`, `source_url`, `enabled`, `health_status`, `coverage_scope`, `country_codes`, `rights_status`, `permitted_fields`, refresh interval and rate-limit metadata.
-- Its current sector constraint is a 17-value internal taxonomy. The proposed ISIC A-U array is additive and should not replace the original sector field.
-- RLS is enabled. SELECT is scoped through `private.is_org_member(organization_id)`; INSERT requires workspace membership and `created_by = auth.uid()`; UPDATE has membership predicates in both USING and WITH CHECK; DELETE is limited to owner/admin.
-- Existing UPDATE membership policy is not a field-level lifecycle authorization rule.
-- `public.sector_source_runs` records counts and statuses, but the public recording RPC accepts those values from the authenticated caller. Treat those rows as operational telemetry, not independently verified proof of source delivery.
-- The table grants currently include TRUNCATE for both `anon` and `authenticated`. PostgreSQL TRUNCATE is not protected by row-level security. This is a separate high-priority privilege issue and must be reviewed in a dedicated security change; this PR does not alter grants.
+- The production table has 24 columns, including `organization_id`, `sector`, `source_name`, `source_type`, `source_url`, `enabled`, `health_status`, `coverage_scope`, `country_codes`, `rights_status`, `permitted_fields`, refresh interval and rate-limit metadata.
+- The existing sector constraint is a 17-value internal taxonomy. ISIC Rev.4 A-U codes remain additive and do not replace the existing sector field.
+- Existing RLS is workspace-scoped for ordinary source registry access. Membership-based UPDATE policy is not, by itself, a field-level lifecycle authorization rule.
+- `public.record_sector_source_run(...)` accepts caller-supplied statuses and counts; those rows are operational telemetry, not independent proof of source delivery.
+- The table's existing TRUNCATE grants to `anon` and `authenticated` remain a separate high-priority privilege issue. This PR does not change those grants; address them in a dedicated, separately tested security migration.
 
-## Required changes before migration approval
+## Branch-only migration test coverage
 
-1. Define the evidence contract for each lifecycle transition. In particular, `live_verified` must require a trusted server-side verification event tied to the exact source row, workspace, adapter version, official endpoint, timestamp and ingestion result.
-2. Do not use caller-supplied `sector_source_runs` counts as the sole proof of `live_verified`. Introduce a server-controlled evidence record or an equivalent protected verification mechanism.
-3. Add a database guard that prevents ordinary workspace members from promoting lifecycle state or overwriting trusted verification timestamps/evidence. Keep ordinary metadata editing separate from privileged verification transitions.
-4. Validate M49 identifiers as three-digit codes and preserve the distinction between M49 country/area codes and ISO alpha-2 codes. Do not backfill unknown geography.
-5. Review and revoke unnecessary `TRUNCATE` grants from `anon` and `authenticated` on the source registry (and audit other exposed tables) in a separate, tested security migration.
-6. Add migration tests for idempotency, constraints, workspace isolation and prohibited lifecycle promotion before any production application.
+A new isolated PostgreSQL 17 workflow reconstructs the observed 24-column registry shape, applies the candidate migration, reapplies it to check idempotency, and tests:
 
-## Verification limits
+- Valid three-digit M49 strings including leading zeroes.
+- Rejection of two-character, four-digit and alphanumeric M49 values.
+- Rejection of direct `live_verified` inserts.
+- Rejection of lifecycle promotion and source endpoint changes by an ordinary authenticated role.
+- Denial of ordinary authenticated reads from the protected evidence table.
+- Rejection of evidence with a mismatched endpoint.
+- Acceptance of successful evidence matching organization, source row, endpoint and adapter version.
+- Evidence-derived verification timestamp and timestamp clearing when leaving `live_verified`.
 
-- Schema, migration history, constraints, RLS policy expressions, grants, source-run columns and recorder function definition were inspected read-only.
-- The draft migration was not applied.
-- No live endpoint was fetched and no source record was independently verified.
-- No RLS impersonation tests, SQL migration tests, browser tests or deployment tests were run.
-- The proposed dashboard remains a static dated snapshot, not a live Supabase-connected dashboard.
+These checks are pending CI for the latest branch commit until the workflow reports success. The fixture reconstructs the observed table shape; it is not a full production database clone and does not prove every production RLS policy interaction.
+
+## Verification limits and safety
+
+- The live schema inspection was read-only.
+- The candidate migration and new test fixture/workflow exist only on PR #103's feature branch.
+- No migration was applied to Supabase production.
+- No production source rows, statuses, credentials, scheduled functions, or deployments were changed.
+- No live source endpoint was fetched by this migration test.
+- The new evidence record is not populated by any production adapter yet; no source should be described as newly live-verified because this schema candidate exists.
 
 ## Decision
 
-**Compatibility: structurally plausible. Security/readiness: not approved for application.** Keep PR #103 draft until the lifecycle evidence and privilege issues are addressed and tested.
+**Compatibility: structurally plausible. Candidate security controls: implemented in branch, pending isolated PostgreSQL CI. Production readiness: not approved.** Keep PR #103 draft and unmerged until the new migration workflow passes, the full production policy interactions are tested, and a separate review addresses the existing TRUNCATE grants.
