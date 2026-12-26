@@ -93,6 +93,13 @@ test("legacy verification values are snapshotted and reset without deleting oppo
   assert.match(legacyMigration, /current_status_verification = 'unverified'/);
   assert.match(legacyMigration, /eligibility_status = 'unassessed'/);
   assert.match(legacyMigration, /eligible_countries = array\[\]::text\[\]/);
+  assert.match(legacyMigration, /workflow_status text not null/);
+  assert.match(legacyMigration, /workflow_status, snapshot_reason/);
+  assert.match(legacyMigration, /status = case when status = 'qualified' then 'screening' else status end/);
+  assert.match(sqlTest, /workflow_status='qualified'/);
+  assert.match(sqlTest, /status='screening'/);
+  assert.match(sqlTest, /workspace owner modified immutable snapshot/);
+  assert.match(sqlTest, /ordinary member read owner-only legacy snapshot/);
   assert.match(legacyMigration, /Legacy verification snapshot is append-only/);
   assert.match(legacyMigration, /on delete restrict/i);
   assert.match(migration, /on delete restrict/i);
