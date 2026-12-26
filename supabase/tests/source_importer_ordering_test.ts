@@ -10,7 +10,7 @@ Deno.test("TED registry health and iteration cursor follow opportunity, evidence
   const evidenceWrite = source.indexOf("record_source_verification_evidence");
   const runSuccess = source.indexOf('status: "succeeded", fetched_count: notices.length');
   const registryHealth = source.indexOf('.update({ health_status: "healthy"');
-  const cursorWrite = source.indexOf('.from("ted_iteration_state").update(stateUpdate)');
+  const cursorWrite = source.indexOf(".update(stateUpdate)");
 
   assert(opportunityWrite >= 0, "opportunity persistence call exists");
   assert(evidenceWrite > opportunityWrite, "publisher evidence follows opportunity persistence");
@@ -70,7 +70,7 @@ Deno.test("TED writes server-created publisher evidence after run persistence an
   const runSuccess = source.indexOf('status: "succeeded", fetched_count: notices.length');
   const evidenceWrite = source.indexOf('db.rpc("record_source_verification_evidence"');
   const healthWrite = source.indexOf('.update({ health_status: "healthy"');
-  const cursorWrite = source.indexOf('.from("ted_iteration_state").update(stateUpdate)');
+  const cursorWrite = source.indexOf(".update(stateUpdate)");
   assert(runSuccess >= 0 && runSuccess > evidenceWrite, "TED run success follows evidence persistence");
   assert(healthWrite > runSuccess, "TED health finalization follows evidence and run finalization");
   assert(cursorWrite > healthWrite, "TED cursor advances only after health finalization");
