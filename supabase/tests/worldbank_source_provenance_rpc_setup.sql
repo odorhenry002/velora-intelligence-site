@@ -15,6 +15,7 @@ $roles$;
 
 grant usage on schema public to anon, authenticated, service_role;
 grant usage on schema extensions to anon, authenticated, service_role;
+set search_path = extensions, public;
 
 create table public.sector_opportunities (
   id bigint generated always as identity primary key,
