@@ -50,6 +50,8 @@ const workerLeaseMigration = read("supabase/migrations/20261220180000_worker_hea
 const workerRollback = read("docs/rollback/20261220180000_worker_heartbeat_and_retry_jitter.sql");
 const replyMonitor = read("supabase/functions/velora-email-reply-monitor/index.ts");
 const receiptVerificationLedger = read("supabase/migrations/20261226120000_velora_submission_receipt_verification_ledger.sql");
+const receiptRpcGuard = read("supabase/migrations/20261226130000_block_unverified_receipt_rpc_promotion.sql");
+const browserAgentQueue = read("supabase/functions/velora-browser-agent-queue/index.ts");
 
 check("one automatic Pages deployment workflow", () => {
   assert.match(deploy, /push:\s*\n\s*branches:\s*\[main\]/);
@@ -405,6 +407,15 @@ check("receipt metrics distinguish human attestations from independently verifie
   assert.match(receiptVerificationLedger, /0::bigint as confirmed_submissions/);
   assert.match(receiptVerificationLedger, /confirmed_submissions remains zero until independently verified receipt evidence/);
   assert.match(applicationEngine, /Submitted \(self-attested; not independently verified\)/);
+});
+
+
+check("worker receipt reports fail closed at the database and Edge Function boundaries", () => {
+  assert.match(receiptRpcGuard, /velora_report_browser_application_task/);
+  assert.match(receiptRpcGuard, /velora_report_submission_task/);
+  assert.equal((receiptRpcGuard.match(/Receipt candidates require the trusted independent verifier/g) || []).length, 2);
+  assert.match(browserAgentQueue, /Receipt reports are temporarily blocked until the trusted independent portal verifier is implemented/);
+  assert.match(browserAgentQueue, /},409,origin\)/);
 });
 
 console.log("Velora source contract checks passed: " + checks.length);
