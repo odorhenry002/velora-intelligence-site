@@ -474,7 +474,7 @@ begin
      or v_action.status <> 'queued' or v_action.action_type <> 'email'
      or v_action.requires_human_approval
      or v_action.application_id is not null
-     or v_action.payload->>'auto_send_category' <> 'business_outreach'
+     or v_action.payload->>'auto_send_category' is distinct from 'business_outreach'
      or v_action.risk_level = 'high'
      or coalesce(v_action.payload->>'contains_price_or_terms', 'false') = 'true'
      or coalesce(v_action.payload->>'contract_related', 'false') = 'true'
@@ -532,7 +532,7 @@ begin
      or coalesce(v_policy.max_auto_emails_per_day, 0) < 1 then return false; end if;
   if v_action.status <> 'queued' or v_action.action_type <> 'email'
      or v_action.requires_human_approval or v_action.application_id is not null
-     or v_action.payload->>'auto_send_category' <> 'business_outreach'
+     or v_action.payload->>'auto_send_category' is distinct from 'business_outreach'
      or v_auth.category <> 'business_outreach'
      or v_auth.authorized_by is distinct from (select o.owner_id from public.organizations o where o.id = v_action.organization_id)
      or v_auth.content_digest <> public.velora_action_content_digest(v_action) then return false; end if;
