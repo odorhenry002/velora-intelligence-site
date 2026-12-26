@@ -102,13 +102,15 @@ export default {
    if(!Array.isArray(records))throw new Error("World Bank API returned an unrecognised data shape.");
    const now=new Date().toISOString();
    const rows=[];
+   const seenNoticeIds = new Set<string>();
    for(const n of records) {
     const noticeType=str(n.notice_type);
     if(/contract\s*award/i.test(noticeType))continue;
     const title=str(pick(n,["bid_description","description","project_name","title"])).trim();
     const id=str(pick(n,["id","notice_id","procurement_notice_id"])).trim();
     const sourceUrl=canonical(pick(n,["url","notice_url","link"])) || (/^OP\d+$/i.test(id) ? "https://projects.worldbank.org/en/projects-operations/procurement-detail/"+encodeURIComponent(id) : null);
-    if(!title||!id||!sourceUrl)continue;
+    if(!title||!id||!sourceUrl||seenNoticeIds.has(id))continue;
+    seenNoticeIds.add(id);
     const deadline=dateIso(pick(n,["submission_deadline_date","deadline_date","submission_deadline","bid_deadline"]));
     const published=dateIso(pick(n,["noticedate","publication_date","published_date","notice_date"]));
     const country=str(pick(n,["project_ctry_name","country_name","country"]))||null;
@@ -156,11 +158,16 @@ export default {
     if(error)throw error;
     inserted+=data?.length??0;
    }
-   const verificationNotices = rows.map((row:any) => ({
-    id: String(row.source_record_id),
-    title: String(row.title),
-    source_url: String(row.source_url)
-   }));
+   // Only official World Bank project URLs are eligible for provenance marking.
+   // Other HTTPS links may remain stored as source links, but are not asserted as
+   // World Bank-hosted notice URLs.
+   const verificationNotices = rows
+    .filter((row:any) => String(row.source_url).startsWith("https://projects.worldbank.org/"))
+    .map((row:any) => ({
+     id: String(row.source_record_id),
+     title: String(row.title),
+     source_url: String(row.source_url)
+    }));
 
    if(runId) {
     const {error}=await db.from("sector_source_runs").update({
