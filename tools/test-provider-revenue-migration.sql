@@ -201,7 +201,7 @@ end $$;
 set role authenticated;
 select set_config('request.jwt.claim.role','authenticated',false);
 select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
-do $$
+do $owner_checks$
 begin
   begin
     insert into public.global_revenue_ledger(id,organization_id,created_by,entry_type,status,evidence_notes)
@@ -229,9 +229,9 @@ begin
     raise exception 'FAIL: owner edited a provider-confirmed receipt';
   exception when others then
     if sqlerrm like 'FAIL:%' then raise; end if;
-    if sqlerrm not like 'Provider-confirmed receipts cannot be changed%' then raise; end if;
+    if sqlerrm not like 'Provider-confirmed receipts are immutable; use a separate reversal or adjustment entry.%' then raise; end if;
   end;
-end $;
+end $owner_checks$;
 
 -- New invoice allocations must reject legacy/manual receipts, but accept a
 -- provider-confirmed receipt. The old allocated manual row above is preserved.
@@ -275,7 +275,7 @@ begin
     raise exception 'FAIL: owner reconciliation actor was not preserved by the verification trigger';
   end if;
 end $verified_by$;
-do $$
+do $service_role_checks$
 begin
   begin
     insert into public.global_revenue_ledger(id,organization_id,created_by,entry_type,status,evidence_notes)
@@ -297,7 +297,7 @@ begin
     if sqlerrm like 'FAIL:%' then raise; end if;
     if sqlerrm not like 'Verified receipts require a successful live Paystack%' then raise; end if;
   end;
-end $$;
+end $service_role_checks$;
 reset role;
 
 -- Customer portal sees only the live provider-backed receipt, not manual or
