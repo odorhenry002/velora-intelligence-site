@@ -891,3 +891,40 @@ This section supersedes earlier PR #83/#93 status and the prior report-head CI s
 - PR #98 is the single integrated Paystack/revenue-operations candidate. Keep it draft until an independent security review, production-equivalent migration/restore rehearsal, and an accessible preview with functional tests are complete.
 - PR #78 remains an open documentation PR; its prior exact-head CI passed, and this appended revision requires its own exact-head result.
 - Production decision remains **NOT PRODUCTION READY**. No PR merge, production migration, production deployment, live payment, email, application submission, purchase or financial/legal action was performed.
+
+
+## Production-schema compatibility and security review — 2026-12-26
+
+### PR #98 compatibility review
+
+- Reviewed the integrated candidate migration `20261226170000_require_provider_confirmed_revenue_receipts.sql` against the live PostgreSQL 17 schema. The migration version is **not present** in production migration history; no production DDL or data change was applied.
+- Live schema confirms `public.global_revenue_ledger` and `public.invoice_payment_allocations` exist, both have RLS enabled, and the unique index `global_revenue_ledger_org_store_order_key` supports the candidate's `ON CONFLICT (organization_id, store_order_id)` receipt upsert.
+- Existing live triggers are `guard_global_revenue_verification`, `guard_allocated_ledger_changes`, `validate_invoice_payment_allocation` and `validate_revenue_ledger_client`. The live definitions are the older owner-verification/receipt-allocation versions; the candidate replaces the first and third and adds stricter provider evidence/immutability. Production currently has zero revenue-ledger rows, so the candidate legacy-row demotion has no current rows to alter, but must still be rehearsed against a realistic snapshot before release.
+- The live `VELORA INTELLIGENCE` organization name currently resolves to exactly one row, with ID `fe577b61-ce5a-4a47-9663-32cf9a19b2d7`; dynamic lookup in the candidate webhook is therefore compatible with the current production data and removes the stale hardcoded tenant reference.
+- The live `global_revenue_ledger` unique index and existing trigger names align with the candidate migration. The candidate is still **not production-verified**: disposable PostgreSQL 17 CI is not a production clone, and no staging restore/replay was run.
+- The Paystack webhook updates the order, queues fulfilment, then writes the revenue ledger. If the ledger write fails, it returns HTTP 500 so Paystack can retry; the upsert is idempotent. This is recoverable by retry but is not a single database transaction across order, fulfilment and ledger writes. Preserve retry/reconciliation monitoring and verify crash/failure recovery in staging.
+- The owner reconciliation handler also updates order/fulfilment before ledger insertion; it returns an error if ledger insertion fails and permits a retry while the order remains paid. Verify this retry path with injected failures before release.
+- Currency conversion uses the currency's minor-unit fraction digits; the current setup document says the store initially accepts NGN only. Keep currency allowlisting explicit if additional currencies are later enabled.
+
+### CORS correction on the integrated branch
+
+- The live Vercel organisation project is `velora-intelligence-site-org`; its canonical domain is `https://velora-intelligence-site-org.vercel.app`. The earlier PR #98 allowlist included `https://velora-intelligence-site.vercel.app`, which belongs to the legacy project linked to the personal repository, and omitted the organisation project's canonical domain.
+- Corrected the PR #98 feature branch to add the canonical organisation domain while retaining the legacy origin for compatibility. Added an explicit regression assertion to `tools/test-store-admin-ops-cors.mjs`.
+- Updated PR #98 head is now `d0c0bc65d0f408d1f8982cb8b36f7977f42a7d83`. Exact-head workflow `51911743879` was still running at this report update; source validation had already passed the new CORS test and other source checks, while PostgreSQL and Shopify jobs remained in progress. Do not claim full CI success until all six jobs finish.
+
+### Private-schema RLS finding — qualified access review
+
+- Supabase's all-schema inventory and security advisor identify two project-owned tables with RLS disabled: `private.uk_procurement_fetch_queue` (907 rows) and `private.velora_platform_token_vault` (0 rows).
+- The private schema has USAGE granted to authenticated users, but read-only `has_table_privilege` checks returned **false** for anon, authenticated and service_role for SELECT/INSERT (and service_role UPDATE) on both tables; `information_schema.role_table_grants` showed only the postgres owner grants. No RLS policies exist on either table.
+- Therefore, the advisor's generic "fully exposed" wording is **not independently confirmed as direct table access** in the current privilege snapshot. The missing RLS remains a critical defense-in-depth finding, especially for the token vault. Several token-vault routines are SECURITY DEFINER, owned by postgres, and EXECUTE is granted only to service_role/postgres; their bodies and caller authorization still require independent review. The two UK queue routines are SECURITY INVOKER with PUBLIC EXECUTE but direct table privileges are absent for API roles; verify actual API schema exposure and worker call path before changing grants.
+- Do not blindly enable RLS or add broad policies. The advisor's suggested SQL is:
+  `ALTER TABLE private.uk_procurement_fetch_queue ENABLE ROW LEVEL SECURITY;`
+  `ALTER TABLE private.velora_platform_token_vault ENABLE ROW LEVEL SECURITY;`
+  This SQL has **not** been executed. First document trusted worker ownership, function execution identity, API-exposed schemas and required service access; then propose narrowly scoped policies/grants and test them in staging.
+
+### Current disposition
+
+- PR #98 remains open/draft. No independent review, staging clone/restore rehearsal or accessible Vercel functional preview is evidenced.
+- The current integrated branch contains the canonical Vercel CORS origin correction; exact-head CI is pending.
+- The private-schema RLS finding is open for a separately reviewed security change. No production changes, secrets access, payment, email, application submission, merge or deployment occurred.
+- Production decision remains **NOT PRODUCTION READY**.
