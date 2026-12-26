@@ -46,11 +46,13 @@ async function runProtectedImporter(item: typeof IMPORTERS[number], organization
     // Validate the HTTP envelope before looking up the run. The shared classifier
     // requires a finalized ledger row, so calling it with a null row here would
     // incorrectly reject every otherwise-valid success response.
+    // World Bank currently uses HTTP 409 for an intentional, no-fetch skip.
+    // Accept only an explicit successful skip envelope; errors remain failures.
+    if (payload?.ok === true && payload?.skipped === true && !payload?.error) {
+      return { importer: item.key, status: "skipped", reason: String(payload?.reason ?? "Protected importer skipped this run.") };
+    }
     if (!response.ok || payload?.ok !== true || payload?.error) {
       return { importer: item.key, status: "failed", error: String(payload?.error ?? payload?.message ?? "Protected importer request failed."), response: payload };
-    }
-    if (payload?.skipped === true) {
-      return { importer: item.key, status: "skipped", reason: String(payload?.reason ?? "Protected importer skipped this run.") };
     }
     if (typeof payload?.run_id !== "string" || !payload.run_id) {
       return { importer: item.key, status: "failed", error: "Protected importer did not return a finalized run ID.", response: payload };
