@@ -1,0 +1,151 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const secretKeys = (() => {
+  try { return JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); }
+  catch { return {}; }
+})();
+const publishableKeys = (() => {
+  try { return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}"); }
+  catch { return {}; }
+})();
+const publishableKey =
+  Deno.env.get("SUPABASE_ANON_KEY") ||
+  Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ||
+  publishableKeys.default ||
+  "";
+const serviceKey =
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ||
+  Deno.env.get("SUPABASE_SECRET_KEY") ||
+  secretKeys.default ||
+  "";
+
+const allowedOrigins = new Set([
+  "https://odorhenry002.github.io",
+  "https://velora-intelligence-site.vercel.app",
+  "https://velora-intelligence-site.netlify.app",
+]);
+const corsHeadersFor = (req: Request) => {
+  const origin = req.headers.get("Origin") || "";
+  return {
+    "Access-Control-Allow-Origin": allowedOrigins.has(origin) ? origin : "https://velora-intelligence-site.vercel.app",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+};
+
+Deno.serve(async (req: Request) => {
+  const corsHeaders = corsHeadersFor(req);
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+
+  try {
+    const requestOrigin = req.headers.get("Origin") || "https://velora-intelligence-site.vercel.app";
+    if (!allowedOrigins.has(requestOrigin)) return json({ error: "Origin not allowed." }, 403);
+    const authorization = req.headers.get("Authorization") || "";
+    if (!authorization.startsWith("Bearer ")) {
+      return json({ error: "Sign in to verify this order." }, 401);
+    }
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const paystackKey = Deno.env.get("PAYSTACK_SECRET_KEY");
+    if (!supabaseUrl || !publishableKey || !serviceKey || !paystackKey) {
+      return json({ error: "Payment verification is not configured." }, 503);
+    }
+
+    const userClient = createClient(supabaseUrl, publishableKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false },
+    });
+    const { data: { user }, error: userError } = await userClient.auth.getUser();
+    if (userError || !user) {
+      return json({ error: "Your session is invalid. Sign in again." }, 401);
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const reference = typeof body?.reference === "string" ? body.reference : "";
+    if (!/^VELORA-[A-F0-9]{32}$/.test(reference)) {
+      return json({ error: "Invalid payment reference." }, 400);
+    }
+
+    const admin = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false },
+    });
+    const { data: order, error: orderError } = await admin
+      .from("store_orders")
+      .select("id,user_id,amount_kobo,currency_code,paystack_reference,status,store_products(product_type)")
+      .eq("paystack_reference", reference)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (orderError || !order) {
+      return json({ error: "Order not found for this account." }, 404);
+    }
+
+    const response = await fetch(
+      "https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference),
+      { headers: { Authorization: "Bearer " + paystackKey } },
+    );
+    const verified = await response.json().catch(() => null);
+    const tx = verified?.data;
+
+    // A browser redirect is never proof of payment. Only an exact, successful,
+    // LIVE Paystack transaction matching this user's order can unlock delivery.
+    const matchesPaidOrder =
+      response.ok &&
+      verified?.status === true &&
+      tx?.status === "success" &&
+      tx?.domain === "live" &&
+      tx?.reference === order.paystack_reference &&
+      Number.isSafeInteger(Number(tx?.amount)) &&
+      Number.isSafeInteger(Number(order.amount_kobo)) &&
+      Number.isSafeInteger(Number(tx?.amount)) &&
+      Number(tx.amount) === Number(order.amount_kobo) &&
+      Number.isSafeInteger(Number(tx?.id)) && Number(tx.id) > 0 &&
+      typeof tx?.paid_at === "string" && Number.isFinite(Date.parse(tx.paid_at)) &&
+      tx?.currency === order.currency_code;
+
+    if (!matchesPaidOrder) {
+      return json({
+        status: order.status,
+        paid: order.status === "paid",
+        message: "Paystack has not confirmed a matching successful live payment. Your order remains unpaid.",
+      });
+    }
+
+    // This customer-facing endpoint is deliberately read-only. A successful
+    // server-to-server Paystack lookup is useful status evidence, but it is not
+    // allowed to mutate payment state or create accounting/fulfilment records.
+    // Only the database-owned, raw-webhook-signature verifier may perform those
+    // writes atomically after validating the signed provider event.
+    if (order.status === "paid") {
+      return json({
+        status: "paid",
+        paid: true,
+        provider_verified: true,
+        reconciliation: "status_only",
+        reference,
+        message: "Paystack confirms this transaction and the order is already marked paid. This status check does not create or verify a receipt or fulfilment record; check My Downloads or contact support if delivery is unavailable.",
+      });
+    }
+
+    return json({
+      status: order.status,
+      paid: false,
+      provider_verified: true,
+      reconciliation: "pending_signed_webhook",
+      reference,
+      message: "Paystack confirms the transaction, but the order remains unchanged until the signed webhook processor atomically records payment, receipt and fulfilment. Do not retry checkout or submit another payment.",
+    }, 202);
+  } catch (error) {
+    console.error("Paystack verification error:", error);
+    return json({
+      error: error instanceof Error ? error.message : "Could not verify payment.",
+    }, 400);
+  }
+});

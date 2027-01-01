@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Live public availability checks for Velora website, store catalogue and public backend read access.">
+<title>Velora Service Status</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52;--warn:#ffd27a;--bad:#ff9d9d}*{box-sizing:border-box}body{margin:0;padding:24px 14px 50px;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink);font:16px/1.55 system-ui,Arial,sans-serif}main{width:min(900px,100%);margin:auto}a{color:var(--accent)}h1{font-size:clamp(2rem,5vw,3rem);margin:.3em 0}.muted{color:var(--muted)}.panel,.check{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}.check{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}.state{font-weight:800}.ok{color:var(--accent)}.bad{color:var(--bad)}.pending{color:var(--warn)}button{border:0;border-radius:8px;padding:11px 16px;background:var(--accent);color:#062018;font:inherit;font-weight:800;cursor:pointer}button:disabled{opacity:.55}.small{font-size:.88rem}.stamp{color:var(--muted);font-size:.88rem}
+</style>
+</head>
+<body><main>
+<p><a href="index.html">← Velora home</a> · <a href="store.html">Store</a> · <a href="global-command-dashboard.html">Command dashboard</a></p>
+<p class="muted">VELORA INTELLIGENCE · PUBLIC SERVICE MONITOR</p>
+<h1>Service availability</h1>
+<p class="muted">This page checks whether key public pages respond and whether the published store catalogue can be read using the public browser key. It does not test signed-in features, payment processing, or private workspace data.</p>
+<div class="panel"><div id="overall" class="state pending" role="status" aria-live="polite">Checks have not run yet.</div><p id="updated" class="stamp">Last checked: not yet checked</p><button id="refresh" type="button">Run checks now</button></div>
+<div id="checks" aria-live="polite">
+<div class="check"><span>Homepage</span><span class="state pending">Waiting</span></div>
+<div class="check"><span>Store page</span><span class="state pending">Waiting</span></div>
+<div class="check"><span>Global command dashboard</span><span class="state pending">Waiting</span></div>
+<div class="check"><span>Published catalogue read access</span><span class="state pending">Waiting</span></div>
+</div>
+<div class="panel small"><strong>Important limitations</strong><p class="muted">A successful page response does not prove every feature works. Catalogue read access does not prove a successful checkout or payment. Paystack transactions must be verified server-side; live payments remain disabled until the owner completes and approves the required test and launch checks. This monitor runs when opened and can be refreshed manually; it does not send background notifications.</p></div>
+</main>
+<script>
+const BASE='https://gecptrxvdjwdtlktmmry.supabase.co';
+const PUBLIC_KEY='sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM';
+const checksEl=document.getElementById('checks'),overall=document.getElementById('overall'),updated=document.getElementById('updated'),button=document.getElementById('refresh');
+const items=[
+ {name:'Homepage',run:()=>pageCheck('./index.html')},
+ {name:'Store page',run:()=>pageCheck('./store.html')},
+ {name:'Global command dashboard',run:()=>pageCheck('./global-command-dashboard.html')},
+ {name:'Published catalogue read access',run:catalogueCheck}
+];
+async function pageCheck(path){
+ const response=await fetch(path,{method:'HEAD',cache:'no-store'});
+ if(!response.ok)throw new Error('HTTP '+response.status);
+ return 'HTTP '+response.status+' · page responded';
+}
+async function catalogueCheck(){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+ try{
+  const url=BASE+'/rest/v1/store_products?select=slug&is_published=eq.true&limit=1';
+  const response=await fetch(url,{method:'GET',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+PUBLIC_KEY},cache:'no-store',signal:controller.signal});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const rows=await response.json();
+  return Array.isArray(rows)&&rows.length?'Public catalogue read succeeded':'Backend responded; no published products returned';
+ }finally{clearTimeout(timer)}
+}
+function draw(results){
+ checksEl.replaceChildren();
+ results.forEach(result=>{
+  const row=document.createElement('div');row.className='check';
+  const label=document.createElement('span');label.textContent=result.name;
+  const value=document.createElement('span');value.className='state '+(result.ok?'ok':'bad');value.textContent=result.ok?'AVAILABLE':'UNAVAILABLE';
+  const detail=document.createElement('div');detail.className='stamp';detail.style.width='100%';detail.textContent=result.detail;
+  row.append(label,value,detail);checksEl.append(row);
+ });
+ const good=results.filter(x=>x.ok).length;
+ overall.className='state '+(good===results.length?'ok':good?'pending':'bad');
+ overall.textContent=good===results.length?'All public checks passed':good+' of '+results.length+' public checks passed';
+ updated.textContent='Last checked: '+new Date().toLocaleString();
+}
+async function run(){
+ button.disabled=true;overall.className='state pending';overall.textContent='Running public checks…';
+ const results=await Promise.all(items.map(async item=>{
+  try{return {name:item.name,ok:true,detail:await item.run()}}
+  catch(error){return {name:item.name,ok:false,detail:error?.name==='AbortError'?'Request timed out':(error?.message||'Request failed')}}
+ }));
+ draw(results);button.disabled=false;
+}
+button.addEventListener('click',run);run();
+</script>
+</body></html>

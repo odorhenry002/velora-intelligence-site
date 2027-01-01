@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Private Velora founder approval queue for commercial documents, contract review and signature tracking.">
+<title>Founder Approvals & Signatures | Velora Intelligence</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#102137;--ink:#edf4ff;--muted:#a9b9cc;--line:#2a4058;--accent:#63e6be;--warn:#ffd27a;--danger:#ff9d9d}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07111f,#122943);color:var(--ink);font:15px/1.55 system-ui,Arial,sans-serif}
+main{width:min(1120px,95%);margin:auto;padding:22px 0 60px}a{color:var(--accent)}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;margin:.35em 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;margin:15px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.metric{background:#172e46;border-radius:10px;padding:14px}.metric strong{display:block;color:var(--accent);font-size:1.7rem}
+.muted,.small{color:var(--muted)}.small{font-size:.88rem}.notice{background:#172e46;border-radius:8px;padding:12px;margin:10px 0;white-space:pre-wrap}
+label{display:block;margin:10px 0 4px;font-weight:650}input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#081626;color:var(--ink);font:inherit}
+textarea{min-height:88px;resize:vertical}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+button,.btn{display:inline-block;border:0;border-radius:8px;padding:10px 14px;background:var(--accent);color:#062018;font-weight:800;cursor:pointer;text-decoration:none;margin:7px 6px 0 0}
+button.alt,.btn.alt{background:transparent;border:1px solid var(--line);color:var(--ink)}button.danger{background:#4a2228;color:#ffe3e3;border:1px solid #8d414b}
+button:disabled{opacity:.5;cursor:wait}.card{border:1px solid var(--line);border-radius:12px;padding:15px;margin:12px 0;background:#0b1a2b}
+.card h3{margin:0 0 6px}.tag{display:inline-block;border:1px solid var(--line);border-radius:18px;padding:2px 9px;font-size:.8rem;margin:2px 4px 2px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#071421;border:1px solid var(--line);padding:12px;border-radius:8px;max-height:360px;overflow:auto}
+.hidden{display:none}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+@media(max-width:600px){main{width:94%}.panel{padding:13px}}
+</style>
+</head>
+<body><main>
+<nav><a href="global-command-dashboard.html">← Global Command Dashboard</a> · <a href="commercial-sales-pipeline.html">Commercial Pipeline</a> · <a href="proposal-quotation-studio.html">Proposal Studio</a> · <a href="platform-execution-log.html">Execution Log</a></nav>
+<p class="muted">VELORA INTELLIGENCE · FOUNDER CONTROL</p>
+<h1>Approvals & Contract Signatures</h1>
+<p class="muted">Your private action queue for RFQs, proposals, outreach, bids, payments, fulfilment and contracts. Nothing is sent or signed automatically.</p>
+<section class="panel"><div id="status" class="notice">Connecting to your secure workspace…</div><button id="refresh" class="alt" type="button">Refresh queue</button></section>
+<section class="grid" id="metrics">
+<div class="metric"><strong id="mReview">—</strong><span>Awaiting your review</span></div>
+<div class="metric"><strong id="mSign">—</strong><span>Ready for your signature</span></div>
+<div class="metric"><strong id="mSigned">—</strong><span>Signed copies recorded</span></div>
+<div class="metric"><strong id="mDone">—</strong><span>Completed</span></div>
+</section>
+<section class="panel">
+<h2>Create an approval request</h2>
+<p class="small muted">Use this for a real document or decision that needs your attention. A draft is not a contract until both parties accept and execute it.</p>
+<form id="requestForm">
+<div class="two">
+<div><label for="actionType">Action type</label><select id="actionType" required>
+<option value="contract_review">Contract review</option><option value="contract_signature">Contract signature</option>
+<option value="rfq_approval">RFQ approval</option><option value="proposal_approval">Proposal approval</option>
+<option value="buyer_outreach">Buyer outreach</option><option value="supplier_outreach">Supplier outreach</option>
+<option value="bid_submission">Bid submission</option><option value="application_submission">Application submission</option>
+<option value="purchase_order">Purchase order</option><option value="payment_release">Payment release</option>
+<option value="fulfilment_release">Fulfilment release</option><option value="other">Other</option>
+</select></div>
+<div><label for="sector">Sector</label><select id="sector">
+<option value="">Choose sector</option><option>Real estate & property</option><option>E-commerce & retail</option><option>Technology & software</option><option>Energy, oil & gas</option><option>Construction & infrastructure</option><option>Finance & insurance</option><option>Agriculture & food</option><option>Healthcare & life sciences</option><option>Transport & logistics</option><option>Maritime & shipping</option><option>Manufacturing & industrials</option><option>Mining & minerals</option><option>Telecommunications</option><option>Education & research</option><option>Professional services</option><option>Hospitality & tourism</option><option>Government & public sector</option><option>Cross-sector</option></select></div>
+<div><label for="title">Request title</label><input id="title" maxlength="240" required placeholder="e.g. Review supply agreement — Buyer ABC"></div>
+<div><label for="counterparty">Counterparty</label><input id="counterparty" maxlength="240" placeholder="Verified buyer, seller or organisation"></div>
+<div><label for="contact">Public business contact</label><input id="contact" maxlength="240" placeholder="Business email or phone (optional)"></div>
+<div><label for="priority">Priority</label><select id="priority"><option value="5">Urgent</option><option value="4">High</option><option value="3" selected>Normal</option><option value="2">Low</option><option value="1">Backlog</option></select></div>
+<div><label for="value">Proposed value (optional)</label><input id="value" type="number" min="0" step="0.01" placeholder="0.00"></div>
+<div><label for="currency">Currency</label><select id="currency"><option>USD</option><option>NGN</option><option>EUR</option><option>GBP</option><option>GHS</option><option>KES</option><option>ZAR</option></select></div>
+<div><label for="dueAt">Decision due date</label><input id="dueAt" type="datetime-local"></div>
+</div>
+<label for="description">What needs your decision?</label><textarea id="description" maxlength="10000" placeholder="Summarise the requirement, parties, terms, obligations and decision needed."></textarea>
+<label for="evidence">Evidence and due-diligence summary</label><textarea id="evidence" maxlength="10000" placeholder="List source evidence, identity checks, scope, eligibility, risks and unknowns."></textarea>
+<div class="two">
+<div><label for="sourceUrl">Source / opportunity URL</label><input id="sourceUrl" type="url" placeholder="https://…"></div>
+<div><label for="documentUrl">Draft document URL</label><input id="documentUrl" type="url" placeholder="https://…"></div>
+</div>
+<label for="documentText">Draft contract / proposal text (optional)</label><textarea id="documentText" maxlength="100000" placeholder="Paste a draft for review, or attach a secure HTTPS document link above."></textarea>
+<label><input id="requiresSignature" type="checkbox" style="width:auto;margin-right:8px">Requires my signature / executed copy before completion</label>
+<div class="notice small">Signature handling: Velora records your approval and the URL of the fully executed document. It does not provide a legally binding electronic-signature service. Use your agreed signing method, then record the executed copy here.</div>
+<button id="saveRequest" type="submit">Add to my approval queue</button>
+</form>
+</section>
+<section class="panel"><div class="row"><h2>My action queue</h2><span class="small muted" id="queueCount">Loading…</span></div><div id="queue"><p class="muted">Loading approvals…</p></div></section>
+</main>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const db=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
+const $=id=>document.getElementById(id);
+let session=null,orgId=null,orgRole=null;
+const escText=value=>String(value??'—');
+function setStatus(message,isError=false){$('status').textContent=message;$('status').style.borderColor=isError?'#8d414b':'var(--line)';}
+function button(label,handler,kind=''){const b=document.createElement('button');b.type='button';b.textContent=label;if(kind)b.className=kind;b.addEventListener('click',handler);return b;}
+function link(url,label){if(!url)return null;const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;return a;}
+function addLine(parent,label,value){if(value===null||value===undefined||value==='')return;const p=document.createElement('p');const strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(String(value)));parent.appendChild(p);}
+async function init(){
+ try{
+  const {data,error}=await db.auth.getSession();if(error)throw error;session=data.session;
+  if(!session){setStatus('Sign in through Velora Workspace Sign In to view the founder approval queue.',true);$('requestForm').classList.add('hidden');return;}
+  const {data:members,error:memberError}=await db.from('organization_members').select('organization_id,role,organizations(name)').eq('user_id',session.user.id).order('created_at',{ascending:true});
+  if(memberError)throw memberError;
+  if(!members?.length)throw new Error('No organisation membership found for this account.');
+  const preferred=members.find(x=>String(x.organizations?.name||'').trim()==='VELORA INTELLIGENCE')||members[0];
+  orgId=preferred.organization_id;orgRole=preferred.role;
+  if(!['owner','admin'].includes(orgRole)){ $('requestForm').classList.add('hidden'); throw new Error('Only workspace owners and admins can access contract and commercial approvals.');}
+  setStatus('Connected to '+(preferred.organizations?.name||'your workspace')+'. Only owner/admin members can view or change approval records.');
+  await loadQueue();
+ }catch(e){setStatus('Workspace connection error: '+(e.message||'Unknown error'),true);}
+}
+async function loadQueue(){
+ if(!orgId)return;
+ const {data,error}=await db.from('founder_approval_queue').select('id,action_type,title,sector,counterparty_name,counterparty_contact,description,evidence_summary,source_url,document_url,document_text,proposed_value,currency_code,priority,due_at,requires_signature,status,reviewer_notes,approved_at,signed_at,signed_document_url,completed_at,created_at').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(250);
+ if(error){setStatus('Approval queue could not load: '+error.message,true);return;}
+ const rows=data||[];
+ $('mReview').textContent=rows.filter(x=>x.status==='awaiting_review'||x.status==='changes_requested').length;
+ $('mSign').textContent=rows.filter(x=>x.status==='ready_for_signature').length;
+ $('mSigned').textContent=rows.filter(x=>x.status==='signed').length;
+ $('mDone').textContent=rows.filter(x=>x.status==='completed').length;
+ $('queueCount').textContent=rows.length+' record(s)';
+ const root=$('queue');root.replaceChildren();
+ if(!rows.length){const p=document.createElement('p');p.className='muted';p.textContent='No approval requests yet. When Velora prepares a real RFQ, proposal, outreach request or contract draft, it can be added here for your decision.';root.appendChild(p);return;}
+ rows.forEach(item=>{
+  const card=document.createElement('article');card.className='card';
+  const head=document.createElement('div');head.className='row';
+  const title=document.createElement('h3');title.textContent=item.title;head.appendChild(title);
+  const tag=document.createElement('span');tag.className='tag';tag.textContent=item.status.replaceAll('_',' ');head.appendChild(tag);card.appendChild(head);
+  addLine(card,'Action',item.action_type.replaceAll('_',' '));addLine(card,'Sector',item.sector);addLine(card,'Counterparty',item.counterparty_name);addLine(card,'Contact',item.counterparty_contact);
+  addLine(card,'Proposed value',item.proposed_value===null?'':(item.currency_code||'')+' '+Number(item.proposed_value).toLocaleString());
+  addLine(card,'Priority',item.priority);addLine(card,'Due',item.due_at?new Date(item.due_at).toLocaleString():'');
+  addLine(card,'Description',item.description);addLine(card,'Evidence',item.evidence_summary);addLine(card,'Review notes',item.reviewer_notes);
+  const links=document.createElement('p');links.className='small';
+  const source=link(item.source_url,'Open source');if(source)links.append(' ',source);
+  const doc=link(item.document_url,'Open draft document');if(doc)links.append(' · ',doc);
+  const signed=link(item.signed_document_url,'Open executed copy');if(signed)links.append(' · ',signed);
+  if(links.childNodes.length)card.appendChild(links);
+  if(item.document_text){const details=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Read draft text';const pre=document.createElement('pre');pre.textContent=item.document_text;details.append(summary,pre);card.appendChild(details);}
+  const actions=document.createElement('div');actions.className='row';
+  if(item.status==='awaiting_review'||item.status==='changes_requested'){
+   actions.appendChild(button(item.requires_signature?'Approve — ready for signature':'Approve request',()=>decide(item,item.requires_signature?'ready_for_signature':'approved')));
+   actions.appendChild(button('Request changes',()=>decide(item,'changes_requested','Changes required before approval.'),'alt'));
+   actions.appendChild(button('Reject',()=>decide(item,'rejected','Rejected by workspace owner.'),'danger'));
+  }else if(item.status==='ready_for_signature'){
+   const input=document.createElement('input');input.type='url';input.placeholder='HTTPS URL of fully executed signed copy';input.setAttribute('aria-label','Signed document URL');input.style.maxWidth='440px';actions.appendChild(input);
+   actions.appendChild(button('Record signed copy',async()=>{
+    const url=input.value.trim();if(!url.startsWith('https://')){setStatus('Add the HTTPS link to the fully executed document before recording it.',true);return;}
+    await updateItem(item.id,{status:'signed',signed_document_url:url,signed_at:new Date().toISOString(),signed_by:session.user.id});
+   }));
+  }else if(item.status==='approved'||item.status==='signed'){
+   actions.appendChild(button('Mark completed',()=>updateItem(item.id,{status:'completed',completed_at:new Date().toISOString()})));
+  }
+  if(actions.childNodes.length)card.appendChild(actions);
+  root.appendChild(card);
+ });
+ setStatus('Loaded '+rows.length+' approval record(s). No document is sent, signed or accepted automatically.');
+}
+async function decide(item,status,note){
+ const payload={status,approved_by:session.user.id,approved_at:new Date().toISOString(),reviewer_notes:note||null,updated_at:new Date().toISOString()};
+ await updateItem(item.id,payload);
+}
+async function updateItem(id,changes){
+ const {error}=await db.from('founder_approval_queue').update({...changes,updated_at:new Date().toISOString()}).eq('id',id).eq('organization_id',orgId);
+ if(error){setStatus('Approval update failed: '+error.message,true);return;}
+ setStatus('Approval record updated.');await loadQueue();
+}
+$('requestForm').addEventListener('submit',async event=>{
+ event.preventDefault();if(!orgId||!session)return;
+ const title=$('title').value.trim(),source=$('sourceUrl').value.trim(),documentUrl=$('documentUrl').value.trim();
+ if(title.length<3){setStatus('Enter a clear request title.',true);return;}
+ if((source&&!source.startsWith('https://'))||(documentUrl&&!documentUrl.startsWith('https://'))){setStatus('Source and document links must use HTTPS.',true);return;}
+ const value=$('value').value.trim()===''?null:Number($('value').value);
+ if(value!==null&&(!Number.isFinite(value)||value<0)){setStatus('Proposed value must be a non-negative number.',true);return;}
+ const due=$('dueAt').value?new Date($('dueAt').value).toISOString():null;
+ const row={organization_id:orgId,created_by:session.user.id,action_type:$('actionType').value,title,sector:$('sector').value||null,counterparty_name:$('counterparty').value.trim()||null,counterparty_contact:$('contact').value.trim()||null,description:$('description').value.trim()||null,evidence_summary:$('evidence').value.trim()||null,source_url:source||null,document_url:documentUrl||null,document_text:$('documentText').value||null,proposed_value:value,currency_code:$('currency').value,priority:Number($('priority').value),due_at:due,requires_signature:$('requiresSignature').checked,status:'awaiting_review'};
+ $('saveRequest').disabled=true;const {error}=await db.from('founder_approval_queue').insert(row);$('saveRequest').disabled=false;
+ if(error){setStatus('Could not add approval request: '+error.message,true);return;}
+ $('requestForm').reset();setStatus('Added to your approval queue.');await loadQueue();
+});
+$('refresh').addEventListener('click',loadQueue);
+init();
+</script></body></html>

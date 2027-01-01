@@ -1,0 +1,28 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+supabase/.env
+supabase/functions/.env
+supabase/functions/.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.secrets/
+secrets/
+# Dependencies and build output
+node_modules/
+.next/
+dist/
+build/
+coverage/
+# Supabase local state
+supabase/.temp/
+.supabase/
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Velora in-app global opportunity alerts, tender deadlines and source reliability watchtower.">
+<title>Global Opportunity Alerts & Deadline Watchtower | Velora Intelligence</title>
+<style>
+:root{color-scheme:dark;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52;--warn:#ffd38a;--danger:#ff9d9d}
+*{box-sizing:border-box}body{margin:0;padding:18px 13px 50px;font:15px/1.5 system-ui,Arial,sans-serif;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink)}main{width:min(1120px,100%);margin:auto}.top,.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.brand{font-weight:850;letter-spacing:.06em;color:var(--accent)}h1{font-size:clamp(2rem,5vw,3rem);margin:12px 0 4px}h2{font-size:1.2rem;margin:0 0 12px}.muted,.small{color:var(--muted)}.small{font-size:.88rem}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;margin:15px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.stat{font-size:1.9rem;font-weight:850;color:var(--accent)}.label{font-size:.82rem;color:var(--muted)}.card{border-top:1px solid var(--line);padding:13px 0}.card:first-child{border-top:0}.tag{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:2px 9px;font-size:.78rem;margin:2px 4px 2px 0}.critical{color:var(--danger)}.warning{color:var(--warn)}.info{color:var(--accent)}a{color:var(--accent)}button,.btn{display:inline-block;padding:10px 13px;border:0;border-radius:8px;background:var(--accent);color:#062018;font:inherit;font-weight:750;cursor:pointer;text-decoration:none;margin:7px 6px 0 0}button.secondary,.btn.secondary{background:transparent;border:1px solid var(--line);color:var(--ink)}button:disabled{opacity:.55;cursor:wait}.status{padding:11px;background:#07111f;border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;margin:12px 0}.filters{display:flex;gap:8px;flex-wrap:wrap}.hidden{display:none}.empty{padding:20px 0;color:var(--muted)}
+</style></head><body><main>
+<div class="top"><div class="brand">VELORA INTELLIGENCE · WATCHTOWER</div><div><a href="./dashboard.html">Command Centre</a> · <a href="./global-opportunity-discovery-source-reliability-engine.html">Source Discovery</a> · <button id="refresh" class="secondary">Refresh alerts</button> <button id="signout" class="secondary">Sign out</button></div></div>
+<h1>Global Opportunity Alerts</h1><p class="muted">A private in-app watchtower for procurement notices, submission deadlines, source failures and priority signals saved in your Velora workspace.</p>
+<div id="status" class="status">Connecting to your private workspace…</div>
+<section id="app" class="hidden">
+<div class="grid">
+<div class="panel"><div class="stat" id="total">0</div><div class="label">Alerts generated</div></div>
+<div class="panel"><div class="stat" id="unread">0</div><div class="label">Unread alerts</div></div>
+<div class="panel"><div class="stat" id="criticalCount">0</div><div class="label">Critical / overdue</div></div>
+<div class="panel"><div class="stat" id="deadlineCount">0</div><div class="label">Deadlines within 7 days</div></div>
+<div class="panel"><div class="stat" id="sourceCount">0</div><div class="label">Source health alerts</div></div>
+</div>
+<div class="panel"><div class="row"><div><h2>Alert inbox</h2><div class="small muted" id="updated">Not refreshed yet.</div></div><button id="markAll" class="secondary">Mark all read</button></div>
+<div class="filters"><button class="secondary" data-filter="all">All alerts</button><button class="secondary" data-filter="unread">Unread</button><button class="secondary" data-filter="critical">Critical</button><button class="secondary" data-filter="deadline">Deadlines</button><button class="secondary" data-filter="source">Source health</button></div>
+<div id="alerts"><div class="empty">Loading alerts…</div></div></div>
+<div class="panel"><h2>What creates an alert?</h2>
+<div class="small muted">New notices saved in the last 24 hours; notices due within 7 days or already overdue; notices still marked unverified; latest failed source runs; API sources not checked for over 24 hours; and opportunity scores of 80 or above.</div>
+<p class="small warning">This page evaluates saved workspace records when opened or refreshed. It is not a background monitoring service and does not send email, SMS or push notifications. Deadline dates must be confirmed against the issuing authority and all amendments. No bid, message, payment or contract is submitted automatically.</p></div>
+</section></main>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const supabase=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
+const $=id=>document.getElementById(id);let orgId=null,userId=null,alerts=[],filter='all';
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function msg(v,bad=false){$('status').textContent=v;$('status').style.borderColor=bad?'#ff9d9d':'#263b52';}
+function dateOnly(v){const s=String(v||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(s)?s:null;}
+function dayDiff(date){const d=dateOnly(date);if(!d)return null;const now=new Date();const today=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()));const target=new Date(d+'T00:00:00Z');return Math.round((target-today)/86400000);}
+function alertRecord(type,severity,title,body,dedupe,extra={}){return {organization_id:orgId,created_by:userId,alert_type:type,severity,title,body,dedupe_key:dedupe,notice_id:extra.notice_id||null,source_code:extra.source_code||null,source_url:extra.source_url||null,metadata:extra.metadata||{}};}
+async function generateAlerts(){
+ const [nr,sr,hr,sc]=await Promise.all([
+  supabase.from('global_procurement_notices').select('id,title,buyer_name,buyer_country,submission_deadline,created_at,review_status,verification_status,source_code,source_url,category,next_action').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(500),
+  supabase.from('global_discovery_sources').select('id,source_code,display_name,source_type,integration_status,is_enabled,last_checked_at,last_success_at,last_error,source_url').eq('organization_id',orgId),
+  supabase.from('global_discovery_run_history').select('id,source_code,run_status,error_message,retrieved_at').eq('organization_id',orgId).order('retrieved_at',{ascending:false}).limit(100),
+  supabase.from('global_deal_intelligence_scores').select('id,source_record_id,source_title,source_url,overall_score,computed_at,source_kind').eq('organization_id',orgId).gte('overall_score',80).order('computed_at',{ascending:false}).limit(100)
+ ]);
+ for(const r of [nr,sr,hr,sc])if(r.error)throw r.error;
+ const notices=nr.data||[],sources=sr.data||[],runs=hr.data||[],scores=sc.data||[],out=[],now=Date.now(),today=new Date().toISOString().slice(0,10);
+ for(const n of notices){
+  const days=dayDiff(n.submission_deadline);
+  if(n.created_at&&now-new Date(n.created_at).getTime()<=86400000)out.push(alertRecord('new_notice','info','New opportunity saved',n.title+' · '+(n.buyer_name||'Buyer not stated')+'. Open the original notice and check eligibility.', 'new:'+n.id,{notice_id:n.id,source_code:n.source_code,source_url:n.source_url}));
+  if(days!==null&&days<0)out.push(alertRecord('deadline_passed','critical','Submission deadline passed',n.title+' · Deadline: '+n.submission_deadline+'. Confirm whether the notice was extended or closed.', 'passed:'+n.id+':'+n.submission_deadline,{notice_id:n.id,source_code:n.source_code,source_url:n.source_url,metadata:{deadline:n.submission_deadline,days_remaining:days}}));
+  else if(days!==null&&days<=7)out.push(alertRecord('deadline_urgent',days<=2?'critical':'warning','Deadline approaching',n.title+' · '+(days===0?'Due today':days+' day(s) remaining')+' · '+n.submission_deadline+'. Verify local time and amendments.', 'deadline:'+n.id+':'+n.submission_deadline,{notice_id:n.id,source_code:n.source_code,source_url:n.source_url,metadata:{deadline:n.submission_deadline,days_remaining:days}}));
+  if(n.verification_status==='unverified')out.push(alertRecord('verification_required','warning','Notice needs verification',n.title+' remains unverified. Confirm issuer, authenticity, status, eligibility and required documents.', 'verify:'+n.id+':'+n.verification_status,{notice_id:n.id,source_code:n.source_code,source_url:n.source_url}));
+ }
+ const latest={};for(const run of runs){if(!latest[run.source_code])latest[run.source_code]=run;}
+ for(const code of Object.keys(latest)){const r=latest[code];if(r.run_status!=='success')out.push(alertRecord('source_failure','critical','Discovery source reported a failure',code.toUpperCase()+' latest run: '+r.run_status+'. '+(r.error_message||'Inspect run history and retry when appropriate.'), 'source-fail:'+r.id,{source_code:code}));}
+ for(const s of sources){if(s.source_type==='api'&&s.is_enabled!==false&&s.last_checked_at&&now-new Date(s.last_checked_at).getTime()>86400000)out.push(alertRecord('source_stale','warning','Discovery source is stale',s.display_name+' has not been checked in more than 24 hours. Run a fresh search to update its health status.', 'source-stale:'+s.id+':'+s.last_checked_at,{source_code:s.source_code,source_url:s.source_url}));}
+ for(const score of scores){out.push(alertRecord('high_priority','info','High-priority opportunity signal',(score.source_title||'Opportunity')+' has an overall score of '+score.overall_score+'/100. Review evidence and counterparty status before taking action.', 'priority:'+score.id+':'+score.overall_score,{source_url:score.source_url,metadata:{score:score.overall_score,computed_at:score.computed_at,source_kind:score.source_kind}}));}
+ if(out.length){const {error}=await supabase.from('global_opportunity_alerts').upsert(out,{onConflict:'organization_id,dedupe_key',ignoreDuplicates:true});if(error)throw error;}
+}
+function render(){
+ const unread=alerts.filter(a=>!a.read_at);$('total').textContent=alerts.length;$('unread').textContent=unread.length;$('criticalCount').textContent=alerts.filter(a=>a.severity==='critical'&&!a.read_at).length;$('deadlineCount').textContent=alerts.filter(a=>['deadline_urgent','deadline_passed'].includes(a.alert_type)&&!a.read_at).length;$('sourceCount').textContent=alerts.filter(a=>['source_failure','source_stale'].includes(a.alert_type)&&!a.read_at).length;
+ const visible=alerts.filter(a=>filter==='all'||(filter==='unread'&&!a.read_at)||(filter==='critical'&&a.severity==='critical')||(filter==='deadline'&&['deadline_urgent','deadline_passed'].includes(a.alert_type))||(filter==='source'&&['source_failure','source_stale'].includes(a.alert_type)));
+ $('alerts').innerHTML=visible.length?visible.map(a=>'<div class="card"><div class="row"><strong class="'+esc(a.severity)+'">'+esc(a.title)+'</strong><span class="tag">'+esc(a.severity.toUpperCase())+'</span><span class="tag">'+esc(a.alert_type.replaceAll('_',' '))+'</span>'+(a.read_at?'<span class="tag">Read</span>':'<span class="tag">Unread</span>')+'</div><div>'+esc(a.body)+'</div><div class="small muted">'+new Date(a.created_at).toLocaleString()+(a.source_code?' · '+esc(a.source_code.toUpperCase()):'')+'</div><div>'+(a.source_url?'<a href="'+esc(a.source_url)+'" target="_blank" rel="noopener">Open source ↗</a>':'')+(a.notice_id?' · <a href="./global-tender-contract-radar.html">Open Tender Radar</a>':'')+'</div>'+(a.read_at?'':'<button class="secondary" data-read="'+esc(a.id)+'">Mark read</button>')+'</div>').join(''):'<div class="empty">No alerts in this view. Refresh to evaluate the latest saved records.</div>';
+ document.querySelectorAll('[data-read]').forEach(b=>b.addEventListener('click',()=>markRead(b.dataset.read)));
+}
+async function load(){
+ $('refresh').disabled=true;msg('Evaluating saved opportunities, deadlines and source health…');
+ try{await generateAlerts();const {data,error}=await supabase.from('global_opportunity_alerts').select('*').eq('organization_id',orgId).order('created_at',{ascending:false}).limit(500);if(error)throw error;alerts=data||[];render();$('updated').textContent='Evaluated '+new Date().toLocaleString()+' · Refresh while this page is open to recalculate.';msg('Watchtower refreshed. '+alerts.length+' alert record(s) in this workspace.');}
+ catch(e){msg('Could not refresh alerts: '+(e.message||e),true);}finally{$('refresh').disabled=false;}
+}
+async function markRead(id){const {error}=await supabase.from('global_opportunity_alerts').update({read_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',id).eq('organization_id',orgId);if(error){msg(error.message,true);return;}await load();}
+async function start(){
+ try{const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;if(!session)throw new Error('Sign in to Velora first.');userId=session.user.id;
+ const {data:members,error:me}=await supabase.from('organization_members').select('organization_id').eq('user_id',userId);if(me)throw me;const valid=[...new Set((members||[]).map(x=>x.organization_id).filter(x=>typeof x==='string'&&x.length>10))];if(!valid.length)throw new Error('No valid organisation membership found.');
+ const {data:orgs,error:oe}=await supabase.from('organizations').select('id,name').in('id',valid);if(oe)throw oe;if(!orgs?.length)throw new Error('Your organisation workspace could not be resolved.');const org=orgs.find(x=>x.name==='VELORA INTELLIGENCE')||orgs[0];if(!org?.id)throw new Error('Workspace ID is missing.');orgId=org.id;$('app').classList.remove('hidden');await load();
+ }catch(e){msg(e.message||'Could not connect.',true);}
+}
+$('refresh').addEventListener('click',load);$('signout').addEventListener('click',async()=>{await supabase.auth.signOut();location.href='./auth.html';});$('markAll').addEventListener('click',async()=>{const {error}=await supabase.from('global_opportunity_alerts').update({read_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('organization_id',orgId).is('read_at',null);if(error){msg(error.message,true);return;}await load();});
+document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;render();}));start();
+</script></body></html>

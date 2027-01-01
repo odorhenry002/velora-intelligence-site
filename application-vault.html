@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Private CV and application document vault for Velora Intelligence.">
+<title>Private Application Vault | Velora Intelligence</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--ink:#edf4ff;--muted:#a9b9cc;--accent:#63e6be;--line:#263b52;--danger:#ff9d9d}
+*{box-sizing:border-box}body{margin:0;padding:20px 14px 48px;font:15px/1.5 system-ui,Arial,sans-serif;background:linear-gradient(145deg,#07111f,#10243a);color:var(--ink)}
+main{width:min(850px,100%);margin:auto}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.brand{font-weight:850;letter-spacing:.06em;color:var(--accent)}h1{margin:14px 0 5px;font-size:clamp(2rem,5vw,2.7rem)}h2{font-size:1.2rem;margin:0 0 12px}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}label{display:block;margin:10px 0 5px;font-weight:650}input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#07111f;color:var(--ink);font:inherit}button,.btn{display:inline-block;padding:10px 14px;border:0;border-radius:8px;background:var(--accent);color:#062018;font:inherit;font-weight:750;cursor:pointer;text-decoration:none;margin:10px 7px 0 0}button.secondary,.btn.secondary{background:transparent;border:1px solid var(--line);color:var(--ink)}button:disabled{opacity:.55;cursor:wait}.status{padding:11px;background:#07111f;border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;margin-top:12px}.error{color:var(--danger)}.item{border-top:1px solid var(--line);padding:12px 0;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.item:first-child{border-top:0}.small{font-size:.88rem}a{color:var(--accent)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+</style>
+</head>
+<body><main>
+<div class="top"><div class="brand">VELORA INTELLIGENCE</div><div><a class="btn secondary" href="./dashboard.html">Command Centre</a><button id="signout" class="secondary">Sign out</button></div></div>
+<h1>Private Application Vault</h1>
+<p class="muted">Keep your CVs and supporting documents in your private Supabase workspace. Your files are not stored in the public GitHub repository.</p>
+<div id="status" class="status">Checking your sign-in…</div>
+<section id="app" hidden>
+<div class="panel">
+<h2>Application contact profile</h2>
+<p class="muted small">These details are saved privately to your signed-in account. Complete them accurately before applications are prepared.</p>
+<form id="profile-form">
+<div class="grid"><div><label for="full_name">Full name</label><input id="full_name" required maxlength="160"></div><div><label for="email">Application email</label><input id="email" type="email" required maxlength="254"></div><div><label for="phone">Phone</label><input id="phone" maxlength="40"></div><div><label for="location">Location</label><input id="location" maxlength="160"></div></div>
+<label for="profile_notes">Additional verified work details (optional)</label><textarea id="profile_notes" rows="3" maxlength="3000" placeholder="Only include accurate information you want used in applications."></textarea>
+<button id="save-profile">Save private profile</button>
+</form>
+</div>
+<div class="panel">
+<h2>Upload a CV or supporting document</h2>
+<p class="muted small">Accepted: PDF, DOCX, DOC or TXT. Maximum 20 MB per file. You can keep multiple tailored CVs.</p>
+<form id="upload-form">
+<label for="document_type">Document type</label><select id="document_type" required><option value="cv">CV / Resume</option><option value="cover_letter">Cover letter</option><option value="certificate">Certificate</option><option value="portfolio">Portfolio</option><option value="other">Other supporting document</option></select>
+<label for="document_title">Document title</label><input id="document_title" required maxlength="180" placeholder="e.g. AI Language Annotation CV">
+<label for="file">Choose file</label><input id="file" type="file" accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" required>
+<button id="upload-button">Upload privately</button>
+</form>
+</div>
+<div class="panel"><h2>Your private documents</h2><div id="documents" class="muted">Loading documents…</div></div>
+</section>
+<p class="small muted">Never share your password, OTP, BVN, bank PIN or Supabase secret key. Upload only documents you are comfortable storing in this private workspace.</p>
+</main>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const supabase=createClient('https://gecptrxvdjwdtlktmmry.supabase.co','sb_publishable_WrQjDmjWUQJBhOsvDK_jpg_gG_dIoJM');
+const statusNode=document.getElementById('status'), app=document.getElementById('app');
+let user=null;
+function message(s,bad=false){statusNode.textContent=s;statusNode.classList.toggle('error',bad);}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+const allowed={'application/pdf':'pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx','application/msword':'doc','text/plain':'txt'};
+async function loadProfile(){
+ const {data,error}=await supabase.from('application_profiles').select('*').eq('user_id',user.id).maybeSingle();
+ if(error)throw error;
+ if(data){document.getElementById('full_name').value=data.full_name||'';document.getElementById('email').value=data.email||'';document.getElementById('phone').value=data.phone||'';document.getElementById('location').value=data.location||'';document.getElementById('profile_notes').value=data.profile_notes||'';}
+ else document.getElementById('email').value=user.email||'';
+}
+async function loadDocuments(){
+ const {data,error}=await supabase.from('application_documents').select('id,document_type,title,storage_path,mime_type,file_size_bytes,created_at').eq('user_id',user.id).order('created_at',{ascending:false});
+ if(error)throw error;
+ const node=document.getElementById('documents');
+ if(!data.length){node.textContent='No documents uploaded yet.';return;}
+ node.innerHTML=data.map(d=>'<div class="item"><div><strong>'+esc(d.title)+'</strong><div class="small muted">'+esc(d.document_type.replace('_',' '))+' · '+(d.file_size_bytes?Math.round(d.file_size_bytes/1024)+' KB':'size unavailable')+' · '+new Date(d.created_at).toLocaleDateString()+'</div></div><div><button class="secondary" data-download="'+esc(d.id)+'">Download</button> <button class="secondary" data-delete="'+esc(d.id)+'">Delete</button></div></div>').join('');
+ node.querySelectorAll('[data-download]').forEach(btn=>btn.addEventListener('click',async()=>{btn.disabled=true;try{const doc=data.find(x=>x.id===btn.dataset.download);const {data:file,error}=await supabase.storage.from('velora-private-applications').createSignedUrl(doc.storage_path,60);if(error)throw error;window.open(file.signedUrl,'_blank','noopener');}catch(e){message(e.message||'Could not create private download link.',true);}finally{btn.disabled=false;}}));
+ node.querySelectorAll('[data-delete]').forEach(btn=>btn.addEventListener('click',async()=>{if(!confirm('Delete this document permanently?'))return;btn.disabled=true;try{const doc=data.find(x=>x.id===btn.dataset.delete);const {error:storageError}=await supabase.storage.from('velora-private-applications').remove([doc.storage_path]);if(storageError)throw storageError;const {error:rowError}=await supabase.from('application_documents').delete().eq('id',doc.id).eq('user_id',user.id);if(rowError)throw rowError;message('Document deleted.',false);await loadDocuments();}catch(e){message(e.message||'Could not delete document.',true);btn.disabled=false;}}));
+}
+document.getElementById('profile-form').addEventListener('submit',async e=>{e.preventDefault();const b=document.getElementById('save-profile');b.disabled=true;try{const payload={user_id:user.id,full_name:document.getElementById('full_name').value.trim(),email:document.getElementById('email').value.trim(),phone:document.getElementById('phone').value.trim()||null,location:document.getElementById('location').value.trim()||null,profile_notes:document.getElementById('profile_notes').value.trim()||null,updated_at:new Date().toISOString()};const {error}=await supabase.from('application_profiles').upsert(payload,{onConflict:'user_id'});if(error)throw error;message('Your private application profile has been saved.',false);}catch(err){message(err.message||'Could not save profile.',true);}finally{b.disabled=false;}});
+document.getElementById('upload-form').addEventListener('submit',async e=>{e.preventDefault();const b=document.getElementById('upload-button'),file=document.getElementById('file').files[0];if(!file)return; if(file.size>20000000){message('This file is larger than 20 MB. Choose a smaller file.',true);return;}if(!allowed[file.type]){message('Unsupported file type. Choose PDF, DOCX, DOC or TXT.',true);return;}b.disabled=true;try{const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-120);const path=user.id+'/'+crypto.randomUUID()+'_'+safeName;const {error:uploadError}=await supabase.storage.from('velora-private-applications').upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;const {error:rowError}=await supabase.from('application_documents').insert({user_id:user.id,document_type:document.getElementById('document_type').value,title:document.getElementById('document_title').value.trim(),storage_path:path,mime_type:file.type,file_size_bytes:file.size});if(rowError){await supabase.storage.from('velora-private-applications').remove([path]);throw rowError;}document.getElementById('upload-form').reset();message('Document uploaded privately.',false);await loadDocuments();}catch(err){message(err.message||'Upload failed.',true);}finally{b.disabled=false;}});
+document.getElementById('signout').addEventListener('click',async()=>{const {error}=await supabase.auth.signOut();if(error)message(error.message,true);else location.href='./auth.html';});
+async function start(){try{const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;if(!session){message('Please sign in to access your private application vault.',true);return;}user=session.user;app.hidden=false;await loadProfile();await loadDocuments();message('Securely connected. Your private document vault is ready.',false);}catch(e){message(e.message||'Could not load your private vault.',true);}}
+start();
+</script>
+</body></html>

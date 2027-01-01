@@ -1,0 +1,104 @@
+name: Velora website health check
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_run:
+    workflows: ["Deploy Velora site to GitHub Pages"]
+    types: [completed]
+jobs:
+  validate-and-check:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate HTML links, IDs, inline JavaScript and secret literals
+        run: node tools/validate-site.mjs
+      - name: Check Vercel production pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          vercel="https://velora-intelligence-site.vercel.app"
+          for path in "/" "/auth.html" "/dashboard.html" "/opportunity-desk.html" "/global-command-dashboard.html" "/global-sector-revenue-engine.html" "/global-sales-prospecting.html" "/global-business-development-network.html" "/commercial-sales-pipeline.html" "/customer-billing-invoice-builder.html" "/submission-operations.html" "/procurement-intelligence-pilot.html" "/platform-connections.html" "/action-control-centre.html" "/developer-access-centre.html"; do
+            code="000"
+            for attempt in 1 2 3 4; do
+              code="$(curl -L -sS -o /dev/null -w "%{http_code}" --connect-timeout 10 --max-time 30 "${vercel}${path}" || true)"
+              if [ "${code}" -ge 200 ] && [ "${code}" -lt 400 ]; then break; fi
+              sleep 3
+            done
+            echo "Vercel ${path} -> HTTP ${code}"
+            if [ "${code}" -lt 200 ] || [ "${code}" -ge 400 ]; then
+              echo "Vercel production health check failed for ${path} after 4 attempts"
+              exit 1
+            fi
+          done
+      - name: Verify Gmail OAuth browser origins and owner-authentication gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase="https://gecptrxvdjwdtlktmmry.supabase.co"
+          for fn in "velora-google-oauth-start" "velora-google-oauth-disconnect"; do
+            endpoint="${supabase}/functions/v1/${fn}"
+            for origin in "https://velora-intelligence-site.vercel.app" "https://odorhenry002.github.io" "https://velora-intelligence-site.netlify.app"; do
+              headers="$(mktemp)"
+              curl -sS -D "${headers}" -o /dev/null -X OPTIONS \
+                -H "Origin: ${origin}" \
+                -H "Access-Control-Request-Method: POST" \
+                -H "Access-Control-Request-Headers: authorization, apikey, content-type" \
+                "${endpoint}"
+              allowed="$(grep -i '^access-control-allow-origin:' "${headers}" | tail -n 1 | sed 's/\r$//' | awk -F': ' '{print $2}')"
+              rm -f "${headers}"
+              echo "${fn} preflight ${origin} -> ${allowed}"
+              if [ "${allowed}" != "${origin}" ]; then
+                echo "CORS allowlist mismatch for ${fn} and ${origin}"
+                exit 1
+              fi
+            done
+            code="$(curl -sS -o /dev/null -w "%{http_code}" -X POST \
+              -H "Origin: https://velora-intelligence-site.vercel.app" \
+              -H "Content-Type: application/json" -d '{}' "${endpoint}")"
+            echo "${fn} unauthenticated POST -> HTTP ${code}"
+            if [ "${code}" != "401" ]; then
+              echo "Expected unauthenticated OAuth operation to be rejected with HTTP 401"
+              exit 1
+            fi
+          done
+      - name: Verify Paystack browser origins and authentication gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase="https://gecptrxvdjwdtlktmmry.supabase.co"
+          for fn in "paystack-initialize" "paystack-verify"; do
+            endpoint="${supabase}/functions/v1/${fn}"
+            for origin in "https://velora-intelligence-site.vercel.app" "https://odorhenry002.github.io" "https://velora-intelligence-site.netlify.app"; do
+              headers="$(mktemp)"
+              curl -sS -D "${headers}" -o /dev/null -X OPTIONS \
+                -H "Origin: ${origin}" \
+                -H "Access-Control-Request-Method: POST" \
+                -H "Access-Control-Request-Headers: authorization, apikey, content-type" \
+                "${endpoint}"
+              allowed="$(grep -i '^access-control-allow-origin:' "${headers}" | tail -n 1 | sed 's/\r$//' | awk -F': ' '{print $2}')"
+              rm -f "${headers}"
+              echo "${fn} preflight ${origin} -> ${allowed}"
+              if [ "${allowed}" != "${origin}" ]; then
+                echo "CORS allowlist mismatch for ${fn} and ${origin}"
+                exit 1
+              fi
+            done
+            code="$(curl -sS -o /dev/null -w "%{http_code}" -X POST \
+              -H "Origin: https://velora-intelligence-site.vercel.app" \
+              -H "Content-Type: application/json" -d '{}' "${endpoint}")"
+            echo "${fn} unauthenticated POST -> HTTP ${code}"
+            if [ "${code}" != "401" ]; then
+              echo "Expected unauthenticated checkout/verification request to be rejected with HTTP 401"
+              exit 1
+            fi
+          done
